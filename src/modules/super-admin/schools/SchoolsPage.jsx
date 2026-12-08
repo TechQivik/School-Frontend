@@ -13,7 +13,7 @@ export default function SchoolsPage() {
     try { await api('/schools', { method: 'POST', body: f }); setShow(false); setF(blank); load() } catch (x) { setErr(x.message) } finally { setSaving(false) } }
   const setStatus = async (id, status) => { try { await api(`/schools/${id}/status`, { method: 'PATCH', body: { status } }); load() } catch (x) { setErr(x.message) } }
   const inp = (k, label, type = 'text') => <label className="field-label">{label}<input className="plain-input" type={type} required value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} /></label>
-  return <><PageHeader eyebrow="SAAS MANAGEMENT" title="Schools" description="Create schools with their first branch, admin login and subscription." action={<button className="primary-button" onClick={() => setShow(true)}><Plus size={17} /> Add school</button>} />
+  return <><PageHeader title="Schools" description="Create schools with their first branch, admin login and subscription." action={<button className="primary-button" onClick={() => setShow(true)}><Plus size={17} /> Add school</button>} />
     {err && <div className="form-error">{err}</div>}
     <section className="panel listing-panel"><div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search schools..." value={search} onChange={e => setSearch(e.target.value)} /></div></div>
       <div className="table-scroll"><table className="data-table"><thead><tr><th>School</th><th>Code</th><th>City</th><th>Status</th><th>Change status</th></tr></thead>

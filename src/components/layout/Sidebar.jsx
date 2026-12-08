@@ -31,8 +31,10 @@ export default function Sidebar({ portal }) {
         {group.items.map(([label,to,Icon])=><NavLink key={to} to={to} title={collapsed?label:undefined} className={({isActive})=>`nav-link ${isActive?'active':''}`}><Icon size={18}/>{!collapsed&&<span>{label}</span>}</NavLink>)}
       </div>)}
     </nav>
-    {!collapsed && <div className="sidebar-help"><div className="help-icon"><BookOpen size={17}/></div><strong>Need a hand?</strong><p>Visit the help centre for setup guides and tips.</p><button>Open help centre ↗</button></div>}
+    {/* {!collapsed && <div className="sidebar-help"><div className="help-icon"><BookOpen size={17}/></div><strong>Need a hand?</strong><p>Visit the help centre for setup guides and tips.</p><button>Open help centre ↗</button></div>} */}
     <button className="collapse-btn" onClick={()=>setCollapsed(!collapsed)} aria-label="Toggle sidebar">{collapsed?<ChevronDown size={17}/>:<ChevronLeft size={17}/>}</button>
-    <div className="sidebar-bottom"><Settings size={17}/>{!collapsed&&<span>Settings</span>}</div>
+    {/* <div className="sidebar-bottom">
+      <Settings size={17}/>{!collapsed&&<span>Settings</span>}
+    </div> */}
   </aside>
 }

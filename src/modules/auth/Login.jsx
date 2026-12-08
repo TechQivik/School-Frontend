@@ -20,11 +20,16 @@ export default function Login({ portal }) {
   }
   return <div className="login-page">
     <div className="login-left">
-      <div className="login-brand"><div className="brand-mark"><GraduationCap size={22}/></div><span>SchoolFlow</span></div>
-      <div className="login-promo"><div className="promo-pill"><span/> ONE PLATFORM. EVERY SCHOOL.</div><h1>Make school<br/><em>management</em><br/>feel effortless.</h1><p>Bring your school community, daily operations and academic journey together in one beautifully simple workspace.</p>
-        <div className="promo-stats"><div><strong>All in one</strong><span>Connected school tools</span></div><div><strong>Built to grow</strong><span>One school or many</span></div></div>
+      <div className="login-brand"><div className="brand-mark"><GraduationCap size={22}/></div><span>School Management</span></div>
+      <div className="login-promo">
+        {/* <div className="promo-pill"><span/> ONE PLATFORM. EVERY SCHOOL.</div> */}
+        <h1>Make school<br/><em>management</em><br/>feel effortless.</h1><p>Bring your school community, daily operations and academic journey together in one beautifully simple workspace.</p>
+        <div className="promo-stats">
+          {/* <div><strong>All in one</strong><span>Connected school tools</span></div>
+          <div><strong>Built to grow</strong><span>One school or many</span></div> */}
+        </div>
       </div>
-      <div className="login-footer">© 2026 SchoolFlow Technologies <span>•</span> Secure school management</div>
+      <div className="login-footer">© 2026 SchoolManagement Technologies <span>•</span> Secure school management</div>
     </div>
     <div className="login-right"><div className="login-card">
       <div className="login-card-icon">{isSuper?<ShieldCheck size={22}/>:<Building2 size={22}/>}</div>
@@ -39,6 +44,6 @@ export default function Login({ portal }) {
         <button className="primary-button login-submit" type="submit">Sign in <ArrowRight size={17}/></button>
       </form>
       <div className="login-switch">{isSuper?'Are you a school administrator?':'Are you the platform owner?'} <a href={isSuper?'/school/login':'/super-admin/login'}>{isSuper?'School login':'Super Admin login'}</a></div>
-    </div><div className="login-security"><ShieldCheck size={15}/> Your workspace is protected with role-based access</div></div>
+    </div><div className="login-security"><ShieldCheck size={15}/> Your school management is protected with role-based access</div></div>
   </div>
 }
