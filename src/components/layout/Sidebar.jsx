@@ -23,7 +23,7 @@ export default function Sidebar({ portal }) {
   const groups = portal === 'super-admin' ? superItems
     : schoolItems.map(g=>({...g,items:g.items.filter(([,to])=>{ const m=MODULE_OF[to.split('/').pop()]; return !m || (mods && mods.includes(m)) })})).filter(g=>g.items.length)
   return <aside className={`sidebar ${collapsed?'sidebar-collapsed':''}`}>
-    <div className="brand-row"><div className="brand-mark"><GraduationCap size={21}/></div>{!collapsed && <div><div className="brand-name">School Management</div><div className="brand-caption">SCHOOL MANAGEMENT</div></div>}</div>
+    <div className="brand-row"><div className="brand-mark"><GraduationCap size={21}/></div>{!collapsed && <div><div className="brand-name">School Management</div><div className="brand-caption">EDUCATION</div></div>}</div>
     <div className="portal-chip">{portal==='super-admin'?'SUPER ADMIN PORTAL':'SCHOOL PORTAL'}</div>
     <nav className="side-nav">
       {groups.map(group=><div className="nav-group" key={group.label}>
