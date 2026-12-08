@@ -157,3 +157,9 @@ h1,h2,h3,.brand-name,.stat-value,.page-heading h1{font-family:'Manrope','Plus Ja
 
 /* font fallback for headings that use the `font:` shorthand in styles.css */
 .panel-heading h3,.stat-value,.pricing-card h2,.revenue-summary strong,.plan-total strong,.stats-mini strong,.modal-heading h2,.login-card h2,.login-promo h1,.placeholder-card h2,.login-brand{font-family:'Manrope','Plus Jakarta Sans',system-ui,sans-serif}
+
+/* Sidebar: let the menu scroll when it is taller than the screen */
+.side-nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:4px;scrollbar-width:thin;scrollbar-color:rgba(147,197,253,.35) transparent}
+.side-nav::-webkit-scrollbar{width:6px}
+.side-nav::-webkit-scrollbar-thumb{background:rgba(147,197,253,.35);border-radius:6px}
+.side-nav::-webkit-scrollbar-track{background:transparent}
