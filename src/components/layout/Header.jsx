@@ -12,7 +12,7 @@ export default function Header({ portal }) {
       <label className="search-box"><Search size={16}/><input placeholder="Search anything..." /><kbd>⌘ K</kbd></label>
       <button className="icon-button notification-button" aria-label="Notifications"><Bell size={19}/><i/></button>
       <div className="top-divider"/>
-      <div className="profile"><div className="avatar">{(user?.email||'SA').slice(0,2).toUpperCase()}</div><div className="profile-copy"><strong>{portal==='super-admin'?'Super Admin':'School Admin'}</strong><span>{user?.email||'admin@schoolflow.app'}</span></div><button className="icon-button" onClick={signOut} title="Sign out"><LogOut size={17}/></button></div>
+      <div className="profile" style={{cursor:'pointer'}} title="Settings" onClick={()=>navigate(`/${portal}/settings`)}><div className="avatar">{(user?.email||'SA').slice(0,2).toUpperCase()}</div><div className="profile-copy"><strong>{portal==='super-admin'?'Super Admin':'School Admin'}</strong><span>{user?.email||'admin@schoolflow.app'}</span></div><button className="icon-button" onClick={signOut} title="Sign out"><LogOut size={17}/></button></div>
     </div>
   </header>
 }

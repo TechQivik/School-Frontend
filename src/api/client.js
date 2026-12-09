@@ -6,6 +6,6 @@ export async function api(path, { method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   })
   const json = await res.json().catch(() => ({}))
-  if (!res.ok) { const e = new Error(json.message || 'Request failed'); e.status = res.status; throw e }
+  if (!res.ok) { const e = new Error(res.status === 404 && /^Route not found/.test(json.message || '') ? `${json.message}\n\nYour backend server is running OLD code. Stop it, then start it again from the updated Backend folder (npm run dev) and check /api/v1/health shows build "subscriptions-v2".` : (json.message || 'Request failed')); e.status = res.status; throw e }
   return json
 }

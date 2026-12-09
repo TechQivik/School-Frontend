@@ -1,30 +1,42 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Plus, Search, School, X } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
+import { Plus, Search, School } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader'
+import { ErrorBox, Modal, OkBox, Pager, RowButtons } from '../../../components/common/ui'
 import { api } from '../../../api/client'
-const blank = { name: '', code: '', city: '', state: 'Tamil Nadu', adminName: '', adminEmail: '', adminPassword: '', planId: '' }
+
+const blank = { name: '', code: '', city: '', state: 'Tamil Nadu', phone: '', address: '', adminName: '', adminEmail: '', adminPassword: '', planId: '' }
 export default function SchoolsPage() {
-  const [rows, setRows] = useState([]), [plans, setPlans] = useState([]), [search, setSearch] = useState(''), [show, setShow] = useState(false)
-  const [f, setF] = useState(blank), [err, setErr] = useState(''), [saving, setSaving] = useState(false)
-  const load = useCallback(() => api(`/schools?limit=100${search ? `&search=${encodeURIComponent(search)}` : ''}`).then(r => setRows(r.data.items)).catch(e => setErr(e.message)), [search])
+  const [sp, setSp] = useSearchParams(), statusFilter = sp.get('status') || ''
+  const [rows, setRows] = useState([]), [pg, setPg] = useState(null), [page, setPage] = useState(1), [plans, setPlans] = useState([]), [search, setSearch] = useState('')
+  const [dlg, setDlg] = useState(null), [f, setF] = useState(blank), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false), [del, setDel] = useState(null), [code, setCode] = useState('')
+  const load = useCallback(() => api(`/schools?limit=15&page=${page}${search ? `&search=${encodeURIComponent(search)}` : ''}${statusFilter ? `&status=${statusFilter}` : ''}`).then(r => { setRows(r.data.items); setPg(r.data.pagination) }).catch(e => setErr(e.message)), [page, search, statusFilter])
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
   useEffect(() => { api('/plans').then(r => setPlans(r.data.items.filter(p => p.isActive))).catch(() => {}) }, [])
-  const create = async e => { e.preventDefault(); setSaving(true); setErr('')
-    try { await api('/schools', { method: 'POST', body: f }); setShow(false); setF(blank); load() } catch (x) { setErr(x.message) } finally { setSaving(false) } }
+  const open = s => { setErr(''); setF(s ? { name: s.name, city: s.city || '', state: s.state || '', phone: s.phone || '', address: s.address || '', email: s.email || '' } : blank); setDlg(s ? { edit: s } : {}) }
+  const save = async e => { e.preventDefault(); setBusy(true); setErr('')
+    try { if (dlg.edit) await api(`/schools/${dlg.edit._id}`, { method: 'PATCH', body: f }); else await api('/schools', { method: 'POST', body: f })
+      setOk(dlg.edit ? 'School updated.' : 'School created with main branch, admin login and subscription.'); setDlg(null); load() } catch (x) { setErr(x.message) } finally { setBusy(false) } }
   const setStatus = async (id, status) => { try { await api(`/schools/${id}/status`, { method: 'PATCH', body: { status } }); load() } catch (x) { setErr(x.message) } }
-  const inp = (k, label, type = 'text') => <label className="field-label">{label}<input className="plain-input" type={type} required value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} /></label>
-  return <><PageHeader title="Schools" description="Create schools with their first branch, admin login and subscription." action={<button className="primary-button" onClick={() => setShow(true)}><Plus size={17} /> Add school</button>} />
-    {err && <div className="form-error">{err}</div>}
-    <section className="panel listing-panel"><div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search schools..." value={search} onChange={e => setSearch(e.target.value)} /></div></div>
-      <div className="table-scroll"><table className="data-table"><thead><tr><th>School</th><th>Code</th><th>City</th><th>Status</th><th>Change status</th></tr></thead>
+  const doDelete = async e => { e.preventDefault(); setBusy(true); setErr('')
+    try { const r = await api(`/schools/${del._id}`, { method: 'DELETE', body: { confirmCode: code } }); setOk(r.message); setDel(null); setCode(''); load() } catch (x) { setErr(x.message) } finally { setBusy(false) } }
+  const inp = (k, label, type = 'text', req = true) => <label className="field-label">{label}<input className="plain-input" type={type} required={req} value={f[k] ?? ''} onChange={e => setF({ ...f, [k]: e.target.value })} /></label>
+  return <><PageHeader title="Schools" description="Create, edit, suspend or delete schools." action={<button className="primary-button" onClick={() => open()}><Plus size={17} /> Add school</button>} />
+    <OkBox msg={ok} /><ErrorBox msg={!dlg && !del ? err : ''} />
+    <section className="panel listing-panel"><div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search schools…" value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} /></div>
+        <select className="plain-input" style={{ width: 160 }} value={statusFilter} onChange={e => { e.target.value ? setSp({ status: e.target.value }) : setSp({}); setPage(1) }}><option value="">All statuses</option><option>ACTIVE</option><option>PENDING</option><option>SUSPENDED</option></select></div>
+      <div className="table-scroll"><table className="data-table"><thead><tr><th>School</th><th>Code</th><th>City</th><th>Status</th><th className="action-col">Action</th></tr></thead>
         <tbody>{rows.map(r => <tr key={r._id}><td><div className="school-cell"><div className="school-avatar blue"><School size={17} /></div><strong>{r.name}</strong></div></td><td>{r.code}</td><td>{r.city || '—'}</td>
-          <td><span className={`status-pill ${r.status.toLowerCase()}`}><i />{r.status}</span></td>
-          <td><select className="plain-input" value={r.status} onChange={e => setStatus(r._id, e.target.value)}><option>ACTIVE</option><option>PENDING</option><option>SUSPENDED</option></select></td></tr>)}</tbody></table>
-        {!rows.length && <div className="empty-state">No schools yet.</div>}</div></section>
-    {show && <div className="modal-backdrop" onClick={() => setShow(false)}><div className="modal-card" onClick={e => e.stopPropagation()}>
-      <div className="modal-heading"><div><h2>Add a school</h2><p>Creates main branch, admin and subscription.</p></div><button className="icon-button" onClick={() => setShow(false)}><X size={19} /></button></div>
-      <form onSubmit={create}>{inp('name', 'School name')}{inp('code', 'School code')}{inp('city', 'City')}{inp('adminName', 'Admin name')}{inp('adminEmail', 'Admin email', 'email')}{inp('adminPassword', 'Admin password (10+ chars)', 'password')}
-        <label className="field-label">Plan<select className="plain-input" required value={f.planId} onChange={e => setF({ ...f, planId: e.target.value })}><option value="">Select plan</option>{plans.map(p => <option key={p._id} value={p._id}>{p.name} — ₹{p.price}/{p.billingCycle.toLowerCase()}</option>)}</select></label>
-        {err && <div className="form-error">{err}</div>}
-        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShow(false)}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? 'Creating…' : 'Create school'}</button></div></form></div></div>}</>
+          <td><select className="plain-input" style={{ width: 140, height: 36 }} value={r.status} onChange={e => setStatus(r._id, e.target.value)}><option>ACTIVE</option><option>PENDING</option><option>SUSPENDED</option></select></td>
+          <td><RowButtons onEdit={() => open(r)} onDelete={() => { setErr(''); setCode(''); setDel(r) }} /></td></tr>)}</tbody></table>
+        {!rows.length && <div className="empty-state">No schools yet.</div>}</div><Pager pagination={pg} onPage={setPage} /></section>
+    {dlg && <Modal title={dlg.edit ? `Edit ${dlg.edit.name}` : 'Add a school'} subtitle={dlg.edit ? `Code ${dlg.edit.code} cannot be changed` : 'Creates main branch, admin login and subscription.'} onClose={() => setDlg(null)}>
+      <form onSubmit={save}>{inp('name', 'School name')}{!dlg.edit && inp('code', 'School code')}{inp('city', 'City', 'text', false)}{inp('state', 'State', 'text', false)}{inp('phone', 'Phone', 'text', false)}{inp('address', 'Address', 'text', false)}
+        {!dlg.edit && <>{inp('adminName', 'Admin name')}{inp('adminEmail', 'Admin email', 'email')}{inp('adminPassword', 'Admin password (10+ chars)', 'password')}
+          <label className="field-label">Plan<select className="plain-input" required value={f.planId} onChange={e => setF({ ...f, planId: e.target.value })}><option value="">Select plan</option>{plans.map(p => <option key={p._id} value={p._id}>{p.name} — ₹{p.price}/{p.billingCycle.toLowerCase()}</option>)}</select></label></>}
+        <ErrorBox msg={err} /><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setDlg(null)}>Cancel</button><button className="primary-button" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div></form></Modal>}
+    {del && <Modal title="Delete school permanently" subtitle="This removes the school and ALL its data." onClose={() => setDel(null)}>
+      <form onSubmit={doDelete}><p style={{ fontSize: 13, lineHeight: 1.6, margin: 0 }}>Branches, logins, subscriptions, students, fees, exams and every other record of <strong>{del.name}</strong> will be erased and cannot be recovered. To suspend instead, change its status. Type the code <strong>{del.code}</strong> to confirm.</p>
+        <input className="plain-input" autoFocus placeholder={del.code} value={code} onChange={e => setCode(e.target.value)} /><ErrorBox msg={err} />
+        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setDel(null)}>Cancel</button><button className="primary-button" style={{ background: '#c53030', boxShadow: 'none' }} disabled={busy || code.toUpperCase() !== del.code}>{busy ? 'Deleting…' : 'Delete forever'}</button></div></form></Modal>}</>
 }

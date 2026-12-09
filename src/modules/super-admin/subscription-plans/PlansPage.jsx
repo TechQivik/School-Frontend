@@ -9,6 +9,8 @@ export default function PlansPage() {
   const load = () => api('/plans').then(r => setPlans(r.data.items)).catch(e => setErr(e.message))
   useEffect(() => { load() }, [])
   const open = p => { setEditId(p?._id || null); setF(p ? { ...p } : blank); setShow(true) }
+  const toggleActive = async p => { try { await api(`/plans/${p._id}`, { method: 'PATCH', body: { isActive: !p.isActive } }); load() } catch (x) { setErr(x.message) } }
+  const remove = async p => { if (!confirm(`Delete plan ${p.name}?`)) return; try { await api(`/plans/${p._id}`, { method: 'DELETE' }); load() } catch (x) { setErr(x.message) } }
   const allSelected = ALL_MODULES.every(m => f.modules.includes(m))
   const selectAll = () => setF({ ...f, modules: allSelected ? [] : [...ALL_MODULES] })
   const toggle = m => setF({ ...f, modules: f.modules.includes(m) ? f.modules.filter(x => x !== m) : [...f.modules, m] })
@@ -18,9 +20,9 @@ export default function PlansPage() {
       setShow(false); load() } catch (x) { setErr(x.message) } }
   return <><PageHeader title="Subscription plans" description="Pick exactly which modules each plan unlocks. This is enforced on the server." action={<button className="primary-button" onClick={() => open()}><Plus size={17} /> Create plan</button>} />
     {err && <div className="form-error">{err}</div>}
-    <div className="plans-grid">{plans.map(p => <section className="panel pricing-card" key={p._id}><div className="pricing-top"><span className="plan-tag">{p.name}</span><span className="plan-school-count">{p.maxBranches} branch(es) · {p.maxStudents} students</span></div>
+    <div className="plans-grid">{plans.map(p => <section className="panel pricing-card" key={p._id}><div className="pricing-top"><span className="plan-tag">{p.name}{!p.isActive && ' · inactive'}</span><span className="plan-school-count">{p.maxBranches} branch(es) · {p.maxStudents} students</span></div>
       <h2>₹{p.price}<small> / {p.billingCycle.toLowerCase()}</small></h2><div className="pricing-divider" /><strong className="feature-title">{p.modules.length} modules</strong>
-      <ul>{p.modules.slice(0, 8).map(m => <li key={m}><Check size={15} />{m}</li>)}{p.modules.length > 8 && <li>+{p.modules.length - 8} more</li>}</ul><button className="secondary-button full-button" onClick={() => open(p)}>Edit plan</button></section>)}</div>
+      <ul>{p.modules.slice(0, 8).map(m => <li key={m}><Check size={15} />{m}</li>)}{p.modules.length > 8 && <li>+{p.modules.length - 8} more</li>}</ul><div style={{ display: 'flex', gap: 8 }}><button className="secondary-button full-button" onClick={() => open(p)}>Edit</button><button className="secondary-button full-button" onClick={() => toggleActive(p)}>{p.isActive ? 'Deactivate' : 'Activate'}</button><button className="secondary-button full-button" style={{ color: '#c53030', borderColor: '#f3c4c4' }} onClick={() => remove(p)}>Delete</button></div></section>)}</div>
     {show && <div className="modal-backdrop" onClick={() => setShow(false)}><div className="modal-card" style={{ maxHeight: '92vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}><div className="modal-heading"><h2>{editId ? 'Edit' : 'Create'} plan</h2><button className="icon-button" onClick={() => setShow(false)}><X size={19} /></button></div>
       <form onSubmit={save}>
         <label className="field-label">Name<input className="plain-input" required value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></label>

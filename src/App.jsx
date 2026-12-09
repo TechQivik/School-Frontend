@@ -10,6 +10,15 @@ import ModuleManagementPage from './modules/super-admin/module-management/Module
 import PlaceholderPage from './components/common/PlaceholderPage'
 import ModulePage from './modules/school/ModulePage'
 import { SCHOOL_MODULES } from './modules/school/moduleConfig'
+import AdminUsersPage from './modules/super-admin/admins/AdminUsersPage'
+import UserRolesPage from './modules/super-admin/roles/UserRolesPage'
+import ReportsPage from './modules/super-admin/reports/ReportsPage'
+import SettingsPage from './modules/super-admin/settings/SettingsPage'
+import BranchesPage from './modules/school/pages/BranchesPage'
+import UserAccountsPage from './modules/school/pages/UserAccountsPage'
+import SchoolReportsPage from './modules/school/pages/SchoolReportsPage'
+import SchoolSettingsPage from './modules/school/pages/SchoolSettingsPage'
+import SchoolDashboardPage from './modules/school/pages/SchoolDashboardPage'
 
 export default function App() {
   return <Routes>
@@ -22,11 +31,20 @@ export default function App() {
       <Route path="/super-admin/subscriptions" element={<SubscriptionsPage />} />
       <Route path="/super-admin/plans" element={<PlansPage />} />
       <Route path="/super-admin/modules" element={<ModuleManagementPage />} />
-      <Route path="/super-admin/*" element={<PlaceholderPage title="Super Admin workspace" />} />
+      <Route path="/super-admin/admins" element={<AdminUsersPage />} />
+      <Route path="/super-admin/roles" element={<UserRolesPage base="/admin" />} />
+      <Route path="/super-admin/reports" element={<ReportsPage />} />
+      <Route path="/super-admin/settings" element={<SettingsPage />} />
+      <Route path="/super-admin/*" element={<Navigate to="/super-admin/dashboard" replace />} />
     </Route>
     <Route element={<ProtectedRoute allowedRole="SCHOOL_ADMIN"><MainLayout portal="school" /></ProtectedRoute>}>
-      <Route path="/school/dashboard" element={<PlaceholderPage title="School dashboard" />} />
+      <Route path="/school/dashboard" element={<SchoolDashboardPage />} />
       {SCHOOL_MODULES.map(m => <Route key={m.key} path={`/school/${m.key}`} element={<ModulePage cfg={m} />} />)}
+      <Route path="/school/branches" element={<BranchesPage />} />
+      <Route path="/school/accounts" element={<UserAccountsPage />} />
+      <Route path="/school/roles" element={<UserRolesPage base="/school" />} />
+      <Route path="/school/reports" element={<SchoolReportsPage />} />
+      <Route path="/school/settings" element={<SchoolSettingsPage />} />
       <Route path="/school/*" element={<PlaceholderPage title="School workspace" />} />
     </Route>
     <Route path="*" element={<Navigate to="/super-admin/login" replace />} />

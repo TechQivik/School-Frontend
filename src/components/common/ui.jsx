@@ -1,0 +1,75 @@
+import { X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { api } from '../../api/client'
+
+export function Modal({ title, subtitle, onClose, children, wide }) {
+  useEffect(() => { const h = e => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [onClose])
+  return <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+    <div className="modal-card" style={wide ? { width: 'min(760px,100%)' } : undefined}>
+      <div className="modal-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button type="button" className="icon-button" onClick={onClose}><X size={19} /></button></div>
+      {children}
+    </div></div>
+}
+export const ErrorBox = ({ msg }) => msg ? <div className="form-error">{msg}</div> : null
+export const OkBox = ({ msg }) => msg ? <div className="inline-success">{msg}</div> : null
+
+export function Pager({ pagination, onPage }) {
+  if (!pagination || pagination.pages <= 1) return pagination ? <div className="table-pagination"><span>{pagination.total} record(s)</span></div> : null
+  const { page, pages, total } = pagination
+  return <div className="table-pagination"><span>{total} record(s) · page {page} of {pages}</span>
+    <div><button disabled={page <= 1} onClick={() => onPage(page - 1)}>Prev</button><button className="current-page">{page}</button><button disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</button></div></div>
+}
+
+export const RowButtons = ({ onEdit, onDelete, extra }) => <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+  {extra}
+  {onEdit && <button className="secondary-button" style={{ height: 32, padding: '0 12px', fontSize: 12 }} onClick={onEdit}>Edit</button>}
+  {onDelete && <button className="secondary-button" style={{ height: 32, padding: '0 12px', fontSize: 12, color: '#c53030', borderColor: '#f3c4c4' }} onClick={onDelete}>Delete</button>}
+</div>
+
+// Cached "what can my role do" for the school portal.
+let tenantCache = null, tenantPromise = null
+export function useTenant() {
+  const [t, setT] = useState(tenantCache)
+  useEffect(() => {
+    if (tenantCache) return
+    tenantPromise ||= api('/school/tenant').then(r => (tenantCache = r.data)).catch(() => (tenantCache = { modules: [], permissions: {} }))
+    tenantPromise.then(setT)
+  }, [])
+  return t
+}
+export const resetTenantCache = () => { tenantCache = null; tenantPromise = null }
+export const humanize = k => {
+  const words = /^[A-Z0-9_]+$/.test(k) ? k.toLowerCase().replace(/_/g, ' ') : k.replace(/([A-Z])/g, ' $1').replace(/[-_]/g, ' ')   // ACADEMIC_YEAR -> academic year, adminNo -> admin No
+  return words.replace(/^./, c => c.toUpperCase()).replace(/ [iI]d$/, '')
+}
+export const fmtVal = v => v === true ? 'Yes' : v === false ? 'No' : Array.isArray(v) ? `${v.length} item(s)` : (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) ? v.slice(0, 10) : (v ?? '—')
+export const money = n => '₹' + Number(n || 0).toLocaleString('en-IN')
+
+// ---- shared formatting helpers (dashboards, subscriptions)
+export const compactMoney = n => { n = Number(n || 0); const a = Math.abs(n); if (a >= 1e7) return '₹' + (n / 1e7).toFixed(2) + ' Cr'; if (a >= 1e5) return '₹' + (n / 1e5).toFixed(2) + 'L'; if (a >= 1e3) return '₹' + (n / 1e3).toFixed(1) + 'K'; return '₹' + Math.round(n) }
+export const fmtDate = v => v ? new Date(v).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
+export const fmtDateTime = v => v ? new Date(v).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—'
+export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+export const monthLabel = ym => MONTHS[Number(String(ym).slice(5, 7)) - 1] || ym   // "2026-12" -> "Dec"
+export const timeAgo = v => {
+  const s = Math.max(0, (Date.now() - new Date(v).getTime()) / 1000)
+  if (s < 60) return 'just now'
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`
+  if (s < 86400) return `${Math.floor(s / 3600)} hour(s) ago`
+  if (s < 86400 * 2) return 'Yesterday'
+  if (s < 86400 * 30) return `${Math.floor(s / 86400)} days ago`
+  return fmtDate(v)
+}
+export const initials = name => String(name || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()
+export function downloadCsv(name, rows) {
+  if (!rows?.length) return
+  const keys = Object.keys(rows[0])
+  const body = [keys.join(','), ...rows.map(r => keys.map(k => `"${String(r[k] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n')
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/csv' })); a.download = name; a.click(); URL.revokeObjectURL(a.href)
+}
+// "+12.8%" / "-3.1%" / "New" (no previous data) trend chip used by the dashboard stat cards
+export function Trend({ change }) {
+  if (change == null) return <span style={{ color: '#9aa6bd', fontWeight: 600 }}>No prior data</span>
+  const up = change >= 0
+  return <span className={up ? 'trend-up' : 'trend-down'}>{up ? '▲' : '▼'} {Math.abs(change)}%</span>
+}

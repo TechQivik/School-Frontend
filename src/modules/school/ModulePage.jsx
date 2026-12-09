@@ -1,75 +1,99 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Plus, Search, Trash2, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Plus, Search } from 'lucide-react'
 import PageHeader from '../../components/common/PageHeader'
+import FormFields from '../../components/common/FormFields'
+import { ErrorBox, Modal, OkBox, Pager, RowButtons, fmtVal, humanize, useTenant } from '../../components/common/ui'
+import { REF_SOURCES } from './moduleConfig'
 import { api } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 
-// Where each 'ref' dropdown gets its options, and how an option is labelled.
-const REF_SOURCES = {
-  classes: { path: '/school/classes?limit=100', label: c => `${c.name}${c.section ? ' - ' + c.section : ''}`, empty: 'No classes yet. Add one in "Classes & boards" first.' },
-  students: { path: '/school/students?limit=100', label: s => `${s.name}${s.admissionNo ? ' (' + s.admissionNo + ')' : ''}`, empty: 'No students yet. Add one in "Students" first.' },
-  'academic-years': { path: '/school/academic-years?limit=100', label: y => `${y.name}${y.isCurrent ? ' (current)' : ''}`, empty: 'No academic years yet. Open "Academic years" in the menu and add one first (e.g. 2026-27).' },
-}
-
-const fmt = v => v === true ? 'Yes' : v === false ? 'No' : (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) ? v.slice(0, 10) : (v ?? '—')
+const allFields = fs => fs.flatMap(f => f[2] === 'lines' ? [f, ...f[3]] : [f])
+const btn = { height: 32, padding: '0 12px', fontSize: 12 }
 
 export default function ModulePage({ cfg }) {
   const { user } = useAuth()
-  const [items, setItems] = useState([]), [q, setQ] = useState(''), [err, setErr] = useState(''), [show, setShow] = useState(false)
-  const [branches, setBranches] = useState([]), [form, setForm] = useState({}), [saving, setSaving] = useState(false)
-  const [refs, setRefs] = useState({}), [formErr, setFormErr] = useState('')
-  // Load the dropdown options (classes, students, academic years) when the form opens.
-  useEffect(() => {
-    if (!show) return
-    const needed = [...new Set(cfg.fields.filter(f => f[2] === 'ref').map(f => f[3]))]
-    needed.forEach(src => api(REF_SOURCES[src].path).then(r => setRefs(x => ({ ...x, [src]: r.data.items }))).catch(() => setRefs(x => ({ ...x, [src]: [] }))))
-  }, [show, cfg.fields])
-  const load = useCallback(() => {
-    setErr('')
-    api(`/school/${cfg.path}?limit=50${q ? `&q=${encodeURIComponent(q)}` : ''}`).then(r => setItems(r.data.items)).catch(e => { setItems([]); setErr(e.message) })
-  }, [cfg.path, q])
-  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
+  const tenant = useTenant()
+  const perms = tenant?.permissions?.[cfg.module] || []
+  const can = a => user.role === 'SCHOOL_ADMIN' || perms.includes(a)
+  const [items, setItems] = useState([]), [pagination, setPagination] = useState(null), [page, setPage] = useState(1), [q, setQ] = useState('')
+  const [err, setErr] = useState(''), [ok, setOk] = useState(''), [branches, setBranches] = useState([]), [lookups, setLookups] = useState({})
+  const [dlg, setDlg] = useState(null) // { mode: create | edit | action | header, item?, action?, title }
+  const [form, setForm] = useState({}), [formErr, setFormErr] = useState(''), [busy, setBusy] = useState(false)
+
+  const refSources = useMemo(() => [...new Set([...allFields(cfg.fields), ...(cfg.actions || []).flatMap(a => allFields(a.fields || [])), ...allFields(cfg.headerAction?.fields || [])].filter(f => f[2] === 'ref').map(f => f[3]))], [cfg])
+  useEffect(() => { setPage(1); setQ(''); setItems([]); setErr(''); setOk(''); setDlg(null) }, [cfg.path])
+  useEffect(() => { let live = true; refSources.forEach(s => api(REF_SOURCES[s].path).then(r => live && setLookups(x => ({ ...x, [s]: r.data.items }))).catch(() => live && setLookups(x => ({ ...x, [s]: [] })))); return () => { live = false } }, [refSources])
   useEffect(() => { if (user.role === 'SCHOOL_ADMIN') api('/branches').then(r => setBranches(r.data.items)).catch(() => {}) }, [user.role])
-  const save = async e => {
+
+  const load = useCallback(() => api(`/school/${cfg.path}?limit=15&page=${page}${q ? `&q=${encodeURIComponent(q)}` : ''}`)
+    .then(r => { setItems(r.data.items); setPagination(r.data.pagination); setErr('') }).catch(e => { setItems([]); setPagination(null); setErr(e.message) }), [cfg.path, page, q])
+  useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
+
+  const fieldOf = key => allFields(cfg.fields).find(x => x[0] === key)
+  const cell = (key, v) => {
+    const f = fieldOf(key)
+    if (f?.[2] === 'ref' && v) { const it = (lookups[f[3]] || []).find(i => i._id === v); return it ? REF_SOURCES[f[3]].label(it) : '…' }
+    return fmtVal(v)
+  }
+  const head = key => (fieldOf(key)?.[1] || humanize(key)).replace(/ \(.*\)$/, '')
+
+  const open = (mode, extra = {}) => { setFormErr(''); setErr(''); setOk(''); setDlg({ mode, ...extra }) }
+  const openCreate = () => { setForm({}); open('create', { title: `Add ${cfg.title.toLowerCase()}` }) }
+  const openEdit = item => { setForm(JSON.parse(JSON.stringify(item))); open('edit', { item, title: `Edit ${cfg.title.toLowerCase()}` }) }
+  const openHeader = () => { setForm({}); open('header', { title: cfg.headerAction.label }) }
+  const startAction = (item, a) => {
+    if (a.fields) { setForm({}); return open('action', { item, action: a, title: a.label }) }
+    if (a.confirm && !confirm(a.confirm)) return
+    runAction(item, a, {})
+  }
+  const runAction = async (item, a, values) => {
+    setBusy(true); setErr(''); setOk('')
+    try { const r = await a.submit(item, values); setOk(typeof a.done === 'function' ? a.done(r) : a.done || 'Done.'); setDlg(null); load() }
+    catch (e) { dlg ? setFormErr(e.message) : setErr(e.message) } finally { setBusy(false) }
+  }
+  // keep only filled values; for line items drop completely empty rows
+  const clean = (fields, v) => Object.fromEntries(fields.map(f => [f[0], f[2] === 'lines' ? (v[f[0]] || []).filter(r => Object.values(r).some(x => x !== '' && x != null)) : v[f[0]]]).filter(([, x]) => x !== undefined && x !== ''))
+
+  const fields = dlg?.mode === 'action' ? dlg.action.fields : dlg?.mode === 'header' ? cfg.headerAction.fields : cfg.fields
+  const submit = async e => {
     e.preventDefault(); setFormErr('')
-    const missing = cfg.fields.find(([k, , , , req]) => req === '*' && (form[k] === undefined || form[k] === ''))
-    if (missing) { setFormErr(`${missing[1]} is required.`); return }
-    setSaving(true); setErr('')
+    const missing = fields.find(([k, , t, , req]) => req === '*' && t !== 'lines' && (form[k] === undefined || form[k] === ''))
+    if (missing) return setFormErr(`${missing[1].replace(/ \(.*\)$/, '')} is required.`)
+    const body = clean(fields, form)
+    if (dlg.mode === 'action') return runAction(dlg.item, dlg.action, body)
+    setBusy(true)
     try {
-      const body = Object.fromEntries(Object.entries(form).filter(([, v]) => v !== ''))
-      if (user.role === 'SCHOOL_ADMIN') body.branchId = form.branchId || branches[0]?._id
-      await api(`/school/${cfg.path}`, { method: 'POST', body }); setShow(false); setForm({}); load()
-    } catch (e2) { setFormErr(e2.message) } finally { setSaving(false) }
+      if (dlg.mode === 'header') await cfg.headerAction.submit(body)
+      else if (dlg.mode === 'create') { if (user.role === 'SCHOOL_ADMIN') body.branchId = form.branchId || branches[0]?._id; await api(`/school/${cfg.path}`, { method: 'POST', body }) }
+      else await api(`/school/${cfg.path}/${dlg.item._id}`, { method: 'PATCH', body })
+      setOk(dlg.mode === 'header' ? cfg.headerAction.done : dlg.mode === 'create' ? 'Saved.' : 'Updated.'); setDlg(null); load()
+    } catch (e2) { setFormErr(e2.message) } finally { setBusy(false) }
   }
-  const remove = async id => { if (!confirm('Delete this record?')) return; try { await api(`/school/${cfg.path}/${id}`, { method: 'DELETE' }); load() } catch (e) { setErr(e.message) } }
-  const run = async () => {
-    const v = prompt(cfg.runAction.prompt); if (!v) return
-    try { await api(`/school/${cfg.runAction.path}`, { method: 'POST', body: { [cfg.runAction.bodyKey]: v } }); load() } catch (e) { setErr(e.message) }
-  }
-  const set = (k, t) => e => setForm({ ...form, [k]: t === 'checkbox' ? e.target.checked : t === 'number' ? Number(e.target.value) : e.target.value })
+  const remove = async it => { if (!confirm('Delete this record permanently?')) return; try { await api(`/school/${cfg.path}/${it._id}`, { method: 'DELETE' }); setOk('Deleted.'); load() } catch (e) { setErr(e.message) } }
+  const visibleActions = it => (cfg.actions || []).filter(a => (!a.show || a.show(it)) && (!a.roles || a.roles.includes(user.role)))
+
+  const HA = cfg.headerAction
   return <>
-    <PageHeader eyebrow="SCHOOL" title={cfg.title} description={`Manage ${cfg.title.toLowerCase()} for your school.`}
-      action={cfg.runAction ? <button className="primary-button" onClick={run}>{cfg.runAction.label}</button> : cfg.fields.length ? <button className="primary-button" onClick={() => { setFormErr(''); setShow(true) }}><Plus size={17} /> Add</button> : null} />
-    {err && <div className="form-error">{err}</div>}
+    <PageHeader title={cfg.title} description={`View, add, edit and delete ${cfg.title.toLowerCase()}.`}
+      action={<>{HA && can('create') && user.role === 'SCHOOL_ADMIN' && <button className="secondary-button" onClick={openHeader}>{HA.label}</button>}
+        {!cfg.noCreate && can('create') && <button className="primary-button" onClick={openCreate}><Plus size={17} /> Add</button>}</>} />
+    <OkBox msg={ok} /><ErrorBox msg={err} />
     <section className="panel listing-panel">
-      <div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search..." value={q} onChange={e => setQ(e.target.value)} /></div></div>
-      <div className="table-scroll"><table className="data-table"><thead><tr>{cfg.cols.map(c => <th key={c}>{c}</th>)}<th /></tr></thead>
-        <tbody>{items.map(it => <tr key={it._id}>{cfg.cols.map(c => <td key={c}>{fmt(it[c])}</td>)}<td>{user.role === 'SCHOOL_ADMIN' && <button className="more-button" onClick={() => remove(it._id)} title="Delete"><Trash2 size={16} /></button>}</td></tr>)}</tbody></table>
+      <div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search..." value={q} onChange={e => { setQ(e.target.value); setPage(1) }} /></div></div>
+      <div className="table-scroll"><table className="data-table"><thead><tr>{cfg.cols.map(c => <th key={c}>{head(c)}</th>)}<th className="action-col">Action</th></tr></thead>
+        <tbody>{items.map(it => <tr key={it._id}>{cfg.cols.map(c => <td key={c}>{cell(c, it[c])}</td>)}
+          <td><RowButtons
+            extra={visibleActions(it).map(a => <button key={a.label} className="secondary-button" style={btn} onClick={() => startAction(it, a)}>{a.label}</button>)}
+            onEdit={can('edit') && cfg.fields.length ? () => openEdit(it) : null} onDelete={can('delete') ? () => remove(it) : null} /></td></tr>)}</tbody></table>
         {!items.length && !err && <div className="empty-state">No records yet.</div>}</div>
+      <Pager pagination={pagination} onPage={setPage} />
     </section>
-    {show && <div className="modal-backdrop" onClick={() => setShow(false)}><div className="modal-card" style={{ maxHeight: '92vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
-      <div className="modal-heading"><div><h2>Add {cfg.title}</h2></div><button className="icon-button" onClick={() => setShow(false)}><X size={19} /></button></div>
-      <form onSubmit={save}>
-        {branches.length > 1 && <label className="field-label">Branch<select className="plain-input" value={form.branchId || ''} onChange={set('branchId')}>{branches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}</select></label>}
-        {cfg.fields.map(([k, label, type, opts, req]) => <label className="field-label" key={k}><span>{label}{req === '*' && <span style={{ color: '#c65353' }}> *</span>}</span>
-          {type === 'ref' ? (refs[opts] === undefined ? <select className="plain-input" disabled><option>Loading…</option></select>
-              : refs[opts].length ? <select className="plain-input" value={form[k] || ''} onChange={set(k)}><option value="">Select</option>{refs[opts].map(o => <option key={o._id} value={o._id}>{REF_SOURCES[opts].label(o)}</option>)}</select>
-              : <span style={{ fontSize: 11, color: '#c65353', fontWeight: 500 }}>{REF_SOURCES[opts].empty}</span>)
-          : type === 'select' ? <select className="plain-input" value={form[k] || ''} onChange={set(k)}><option value="">Select</option>{opts.map(o => <option key={o}>{o}</option>)}</select>
-            : type === 'checkbox' ? <input type="checkbox" checked={!!form[k]} onChange={set(k, type)} />
-            : <input className="plain-input" type={type} value={form[k] ?? ''} onChange={set(k, type)} />}</label>)}
-        {formErr && <div className="form-error" style={{ marginTop: 0 }}>{formErr}</div>}
-        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShow(false)}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? 'Saving…' : 'Save'}</button></div>
-      </form></div></div>}
+    {dlg && <Modal title={dlg.title} onClose={() => setDlg(null)} wide={allFields(fields).some(f => f[2] === 'lines')}>
+      <form onSubmit={submit}>
+        {dlg.mode === 'create' && branches.length > 1 && <label className="field-label">Branch<select className="plain-input" value={form.branchId || branches[0]._id} onChange={e => setForm({ ...form, branchId: e.target.value })}>{branches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}</select></label>}
+        <FormFields fields={fields} values={form} setValues={setForm} lookups={lookups} />
+        <ErrorBox msg={formErr} />
+        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setDlg(null)}>Cancel</button><button className="primary-button" disabled={busy}>{busy ? 'Saving…' : dlg.mode === 'edit' ? 'Update' : dlg.mode === 'create' ? 'Save' : 'Confirm'}</button></div>
+      </form></Modal>}
   </>
 }
