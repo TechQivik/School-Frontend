@@ -1,4 +1,5 @@
 import { REF_SOURCES } from '../../modules/school/moduleConfig'
+import { normText, toTimeInput } from '../../utils/format'
 const toInput = (v, type) => (type === 'date' && typeof v === 'string' ? v.slice(0, 10) : v ?? '')
 const Req = ({ r }) => r === '*' ? <span style={{ color: '#c65353' }}> *</span> : null
 
@@ -13,13 +14,16 @@ function Input({ f, value, onChange, lookups }) {
   if (type === 'select') return <select className="plain-input" value={value ?? ''} onChange={e => onChange(e.target.value)}><option value="">Select</option>{opts.map(o => <option key={o}>{o}</option>)}</select>
   if (type === 'checkbox') return <input type="checkbox" style={{ width: 20, height: 20 }} checked={!!value} onChange={e => onChange(e.target.checked)} />
   if (type === 'number') return <input className="plain-input" type="number" value={value ?? ''} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
-  return <input className="plain-input" type={type === 'date' ? 'date' : 'text'} value={toInput(value, type)} onChange={e => onChange(e.target.value)} />
+  if (type === 'time') return <input className="plain-input" type="time" value={toTimeInput(value)} onChange={e => onChange(e.target.value)} />
+  return <input className="plain-input" type={type === 'date' ? 'date' : 'text'} value={toInput(value, type)} onChange={e => onChange(type === 'date' ? e.target.value : normText(f[0], e.target.value))} />
 }
 
 export default function FormFields({ fields, values, setValues, lookups }) {
   const set = (k, v) => setValues(s => ({ ...s, [k]: v }))
   return fields.map(f => {
     const [key, label, type, opts, req] = f
+    if (type === 'hidden') return null
+    if (type === 'custom') { const Custom = opts; return <Custom key={key} values={values} setValues={setValues} lookups={lookups} /> }
     if (type === 'lines') {
       const rows = values[key] || []
       const setRow = (i, k, v) => set(key, rows.map((r, j) => j === i ? { ...r, [k]: v } : r))

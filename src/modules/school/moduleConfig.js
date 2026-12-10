@@ -1,4 +1,6 @@
 import { api } from '../../api/client'
+import { capWords, classLabel } from '../../utils/format'
+import LeaveApplicantPicker from './LeaveApplicantPicker'
 
 // One config entry = one working screen (list + search + add + EDIT + DELETE) against /school/<path>.
 //   field = [key, label, type, opts, required]
@@ -12,11 +14,11 @@ const sel = (...o) => o
 
 // Where each 'ref' dropdown gets its options, and how an option is labelled.
 export const REF_SOURCES = {
-  classes: { path: '/school/classes?limit=100', label: c => `${c.name}${c.section ? ' - ' + c.section : ''}`, empty: 'No classes yet. Add one in "Classes & boards" first.' },
-  students: { path: '/school/students?limit=100', label: s => `${s.name}${s.admissionNo ? ' (' + s.admissionNo + ')' : ''}`, empty: 'No students yet. Add one in "Students" first.' },
+  classes: { path: '/school/classes?limit=100', label: classLabel, empty: 'No classes yet. Add one in "Classes & boards" first.' },
+  students: { path: '/school/students?limit=100', label: s => `${capWords(s.name)}${s.admissionNo ? ' (' + s.admissionNo + ')' : ''}`, empty: 'No students yet. Add one in "Students" first.' },
   'academic-years': { path: '/school/academic-years?limit=100', label: y => `${y.name}${y.isCurrent ? ' (current)' : ''}`, empty: 'No academic years yet. Open "Academic years" in the menu and add one first (e.g. 2026-27).' },
-  subjects: { path: '/school/subjects?limit=100', label: s => s.name, empty: 'No subjects yet. Add one in "Subjects" first.' },
-  teachers: { path: '/school/teachers?limit=100', label: t => `${t.name}${t.staffId ? ' (' + t.staffId + ')' : ''}`, empty: 'No teachers yet. Add one in "Teachers" first.' },
+  subjects: { path: '/school/subjects?limit=100', label: s => capWords(s.name), empty: 'No subjects yet. Add one in "Subjects" first.' },
+  teachers: { path: '/school/teachers?limit=100', label: t => `${capWords(t.name)}${t.staffId ? ' (' + t.staffId + ')' : ''}`, empty: 'No teachers yet. Add one in "Teachers" first.' },
 }
 
 export const SCHOOL_MODULES = [
@@ -30,7 +32,18 @@ export const SCHOOL_MODULES = [
   { key: 'subjects', module: 'STUDENTS', title: 'Subjects', path: 'subjects', cols: ['name', 'code', 'classId', 'teacherId', 'maxMarks'], fields: [['name', 'Subject', 'text', null, '*'], ['code', 'Code', 'text'], ['classId', 'Class', 'ref', 'classes'], ['teacherId', 'Teacher', 'ref', 'teachers'], ['maxMarks', 'Max marks', 'number']] },
   { key: 'homework', module: 'HOMEWORK', title: 'Homework', path: 'homework', cols: ['title', 'classId', 'dueDate'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['subjectId', 'Subject', 'ref', 'subjects'], ['title', 'Title', 'text', null, '*'], ['description', 'Description', 'text'], ['dueDate', 'Due date', 'date']] },
   { key: 'daily-activities', module: 'DAILY_ACTIVITIES', title: 'Daily activities', path: 'daily-activities', cols: ['title', 'classId', 'date', 'notes'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['title', 'Title', 'text', null, '*'], ['date', 'Date', 'date'], ['notes', 'Notes', 'text']] },
-  { key: 'leaves', module: 'LEAVE', title: 'Leave', path: 'leaves', cols: ['applicantType', 'fromDate', 'toDate', 'reason', 'status'], fields: [['applicantType', 'Applicant', 'select', sel('STUDENT', 'STAFF'), '*'], ['applicantId', 'Student / staff ID', 'text', null, '*'], ['fromDate', 'From', 'date', null, '*'], ['toDate', 'To', 'date', null, '*'], ['reason', 'Reason', 'text']],
+  { key: 'leaves', module: 'LEAVE', title: 'Leave', path: 'leaves', cols: ['applicantType', 'applicantId', 'academicYearId', 'classId', 'fromDate', 'toDate', 'reason', 'status'],
+    heads: { applicantType: 'Type', applicantId: 'Name', academicYearId: 'Academic year', classId: 'Class' },
+    lookups: ['academic-years', 'classes', 'teachers'],
+    render: {
+      applicantType: i => i.applicantType === 'STAFF' ? 'Staff' : 'Student',
+      applicantId: (i, lk) => capWords(i.applicantName || (lk.teachers || []).find(t => t._id === i.applicantId)?.name) || '—',
+      academicYearId: (i, lk) => (lk['academic-years'] || []).find(y => y._id === i.academicYearId)?.name || '—',
+      classId: (i, lk) => i.applicantType === 'STAFF' ? '—' : classLabel((lk.classes || []).find(c => c._id === i.classId)),
+    },
+    validate: v => v.fromDate && v.toDate && v.toDate < v.fromDate ? 'The "To" date cannot be before the "From" date.' : '',
+    fields: [['applicantType', 'Leave for', 'hidden'], ['academicYearId', 'Academic year', 'hidden'], ['classId', 'Class', 'hidden'], ['applicantId', 'Student / Staff', 'custom', LeaveApplicantPicker, '*'],
+      ['fromDate', 'From', 'date', null, '*'], ['toDate', 'To', 'date', null, '*'], ['reason', 'Reason', 'text']],
     actions: ['APPROVED', 'REJECTED'].map(s => ({ label: s === 'APPROVED' ? 'Approve' : 'Reject', show: i => i.status === 'PENDING', roles: ['SCHOOL_ADMIN', 'TEACHER'], submit: i => api(`/school/leaves/${i._id}/decision`, { method: 'PATCH', body: { status: s } }), done: `Leave ${s.toLowerCase()}.` })) },
   { key: 'exams', module: 'EXAMS', title: 'Examinations', path: 'exams', cols: ['name', 'classId', 'term', 'startDate', 'published'], fields: [['name', 'Exam name', 'text', null, '*'], ['classId', 'Class', 'ref', 'classes', '*'], ['term', 'Term', 'text'], ['startDate', 'Start', 'date'], ['endDate', 'End', 'date'],
       ['schedule', 'Subjects & marks (needed for marks entry)', 'lines', [['subjectId', 'Subject', 'ref', 'subjects'], ['date', 'Date', 'date'], ['maxMarks', 'Max', 'number'], ['passMarks', 'Pass', 'number']]]],
@@ -39,7 +52,7 @@ export const SCHOOL_MODULES = [
     actions: [{ label: 'Generate invoices', roles: ['SCHOOL_ADMIN'], confirm: 'Create invoices for every active student in scope? (Safe to repeat — no duplicates.)', submit: i => api(`/school/fee-structures/${i._id}/generate`, { method: 'POST' }), done: 'Invoices generated.' }] },
   { key: 'fee-invoices', module: 'FEES', title: 'Fee invoices', path: 'fee-invoices', cols: ['studentId', 'title', 'amount', 'paid', 'status'], fields: [['studentId', 'Student', 'ref', 'students', '*'], ['title', 'Title', 'text', null, '*'], ['amount', 'Amount', 'number', null, '*'], ['discount', 'Discount', 'number'], ['dueDate', 'Due', 'date']],
     actions: [{ label: 'Record payment', show: i => i.status !== 'PAID', roles: ['SCHOOL_ADMIN'], fields: [['amount', 'Amount (₹)', 'number', null, '*'], ['mode', 'Mode', 'select', sel('CASH', 'UPI', 'CARD', 'ONLINE')], ['ref', 'Reference no', 'text']], submit: (i, v) => api(`/school/fee-invoices/${i._id}/pay`, { method: 'POST', body: v }), done: r => `Payment recorded. Receipt ${r.data.receiptNo}` }] },
-  { key: 'timetable', module: 'TIMETABLE', title: 'Timetable', path: 'timetable', cols: ['classId', 'day', 'period', 'startTime', 'endTime', 'subjectId'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['day', 'Day (1 = Monday … 7)', 'number', null, '*'], ['period', 'Period', 'number', null, '*'], ['startTime', 'Start', 'text'], ['endTime', 'End', 'text'], ['subjectId', 'Subject', 'ref', 'subjects'], ['teacherId', 'Teacher', 'ref', 'teachers']] },
+  { key: 'timetable', module: 'TIMETABLE', title: 'Timetable', path: 'timetable', validate: v => v.startTime && v.endTime && v.endTime <= v.startTime ? 'End time must be after the start time.' : '', cols: ['classId', 'day', 'period', 'startTime', 'endTime', 'subjectId'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['day', 'Day (1 = Monday … 7)', 'number', null, '*'], ['period', 'Period', 'number', null, '*'], ['startTime', 'Start time', 'time'], ['endTime', 'End time', 'time'], ['subjectId', 'Subject', 'ref', 'subjects'], ['teacherId', 'Teacher', 'ref', 'teachers']] },
   { key: 'transport', module: 'TRANSPORT', title: 'Transport', path: 'transport-routes', cols: ['name', 'vehicleNo', 'driverName', 'monthlyFee'], fields: [['name', 'Route', 'text', null, '*'], ['vehicleNo', 'Vehicle no', 'text'], ['driverName', 'Driver', 'text'], ['driverPhone', 'Driver phone', 'text'], ['monthlyFee', 'Monthly fee', 'number']] },
   { key: 'payroll', module: 'PAYROLL', title: 'Payroll', path: 'payroll', cols: ['teacherId', 'month', 'basic', 'lopDays', 'net', 'status'], fields: [['status', 'Status', 'select', sel('DRAFT', 'PAID')]], noCreate: true,
     headerAction: { label: 'Run payroll for month', fields: [['month', 'Month (YYYY-MM)', 'text', null, '*']], submit: v => api('/school/payroll/run', { method: 'POST', body: v }), done: 'Payroll drafted for the month.' } },

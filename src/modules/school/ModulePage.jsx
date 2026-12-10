@@ -4,6 +4,7 @@ import PageHeader from '../../components/common/PageHeader'
 import FormFields from '../../components/common/FormFields'
 import { ErrorBox, Modal, OkBox, Pager, RowButtons, fmtVal, humanize, useTenant } from '../../components/common/ui'
 import { REF_SOURCES } from './moduleConfig'
+import { fmtTime, normText } from '../../utils/format'
 import { api } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 
@@ -20,7 +21,7 @@ export default function ModulePage({ cfg }) {
   const [dlg, setDlg] = useState(null) // { mode: create | edit | action | header, item?, action?, title }
   const [form, setForm] = useState({}), [formErr, setFormErr] = useState(''), [busy, setBusy] = useState(false)
 
-  const refSources = useMemo(() => [...new Set([...allFields(cfg.fields), ...(cfg.actions || []).flatMap(a => allFields(a.fields || [])), ...allFields(cfg.headerAction?.fields || [])].filter(f => f[2] === 'ref').map(f => f[3]))], [cfg])
+  const refSources = useMemo(() => [...new Set([...[...allFields(cfg.fields), ...(cfg.actions || []).flatMap(a => allFields(a.fields || [])), ...allFields(cfg.headerAction?.fields || [])].filter(f => f[2] === 'ref').map(f => f[3]), ...(cfg.lookups || [])])], [cfg])
   useEffect(() => { setPage(1); setQ(''); setItems([]); setErr(''); setOk(''); setDlg(null) }, [cfg.path])
   useEffect(() => { let live = true; refSources.forEach(s => api(REF_SOURCES[s].path).then(r => live && setLookups(x => ({ ...x, [s]: r.data.items }))).catch(() => live && setLookups(x => ({ ...x, [s]: [] })))); return () => { live = false } }, [refSources])
   useEffect(() => { if (user.role === 'SCHOOL_ADMIN') api('/branches').then(r => setBranches(r.data.items)).catch(() => {}) }, [user.role])
@@ -30,12 +31,14 @@ export default function ModulePage({ cfg }) {
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
 
   const fieldOf = key => allFields(cfg.fields).find(x => x[0] === key)
-  const cell = (key, v) => {
+  const cell = (key, v, row) => {
+    if (cfg.render?.[key]) return cfg.render[key](row, lookups)
     const f = fieldOf(key)
     if (f?.[2] === 'ref' && v) { const it = (lookups[f[3]] || []).find(i => i._id === v); return it ? REF_SOURCES[f[3]].label(it) : '…' }
-    return fmtVal(v)
+    if (f?.[2] === 'time') return fmtTime(v)
+    return fmtVal(typeof v === 'string' && f?.[2] === 'text' ? normText(key, v) : v)   // lists always show "Grade 5", section "B"
   }
-  const head = key => (fieldOf(key)?.[1] || humanize(key)).replace(/ \(.*\)$/, '')
+  const head = key => cfg.heads?.[key] || (fieldOf(key)?.[1] || humanize(key)).replace(/ \(.*\)$/, '')
 
   const open = (mode, extra = {}) => { setFormErr(''); setErr(''); setOk(''); setDlg({ mode, ...extra }) }
   const openCreate = () => { setForm({}); open('create', { title: `Add ${cfg.title.toLowerCase()}` }) }
@@ -60,6 +63,8 @@ export default function ModulePage({ cfg }) {
     const missing = fields.find(([k, , t, , req]) => req === '*' && t !== 'lines' && (form[k] === undefined || form[k] === ''))
     if (missing) return setFormErr(`${missing[1].replace(/ \(.*\)$/, '')} is required.`)
     const body = clean(fields, form)
+    const invalid = dlg.mode === 'edit' || dlg.mode === 'create' ? cfg.validate?.(body) : ''
+    if (invalid) return setFormErr(invalid)
     if (dlg.mode === 'action') return runAction(dlg.item, dlg.action, body)
     setBusy(true)
     try {
@@ -81,7 +86,7 @@ export default function ModulePage({ cfg }) {
     <section className="panel listing-panel">
       <div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search..." value={q} onChange={e => { setQ(e.target.value); setPage(1) }} /></div></div>
       <div className="table-scroll"><table className="data-table"><thead><tr>{cfg.cols.map(c => <th key={c}>{head(c)}</th>)}<th className="action-col">Action</th></tr></thead>
-        <tbody>{items.map(it => <tr key={it._id}>{cfg.cols.map(c => <td key={c}>{cell(c, it[c])}</td>)}
+        <tbody>{items.map(it => <tr key={it._id}>{cfg.cols.map(c => <td key={c}>{cell(c, it[c], it)}</td>)}
           <td><RowButtons
             extra={visibleActions(it).map(a => <button key={a.label} className="secondary-button" style={btn} onClick={() => startAction(it, a)}>{a.label}</button>)}
             onEdit={can('edit') && cfg.fields.length ? () => openEdit(it) : null} onDelete={can('delete') ? () => remove(it) : null} /></td></tr>)}</tbody></table>
