@@ -31,7 +31,7 @@ export default function AdminUsersPage() {
   const del = async u => { if (!confirm(`Delete ${u.email}? This cannot be undone.`)) return; try { await api(`/admin/users/${u._id}`, { method: 'DELETE' }); setOk('User deleted.'); load() } catch (x) { setErr(x.message) } }
   const isSelf = u => u._id === me.id
 
-  return <><PageHeader title="Admin users" description="Platform admins and every school login — create, edit, deactivate, reset passwords." action={<button className="primary-button" onClick={() => open()}><Plus size={17} /> Add user</button>} />
+  return <><PageHeader title="Admin users" description="Owner-level control of every login on the platform: add other Super Admins, create a school's first School Admin, reset a forgotten password, or deactivate any account. Day-to-day teacher / parent logins are created by each school in its own User accounts." action={<button className="primary-button" onClick={() => open()}><Plus size={17} /> Add user</button>} />
     <div className="stats-mini">{['SUPER_ADMIN', 'SCHOOL_ADMIN', 'TEACHER', 'PARENT'].map(r => <div key={r}><span>{r.replace('_', ' ')}</span><strong>{counts[r] || 0}</strong></div>)}</div>
     <OkBox msg={ok} /><ErrorBox msg={!dlg ? err : ''} />
     <section className="panel listing-panel"><div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search name or email…" value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} /></div>

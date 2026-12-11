@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useEffect, useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
 import { useTenant } from '../common/ui'
 import { LayoutDashboard, School, CreditCard, Layers, Settings, Users, GraduationCap, CalendarCheck, BookOpen, Bus, Wallet, Package, MessageCircle, Bell, FileBarChart, ChevronDown, ChevronLeft, X, ShieldCheck } from 'lucide-react'
 
@@ -20,8 +21,15 @@ const MODULE_OF = { students:'STUDENTS', teachers:'TEACHERS', parents:'PARENTS',
 export default function Sidebar({ portal }) {
   const [collapsed,setCollapsed] = useState(false)
   const tenant = useTenant(); const mods = portal==='school' ? tenant?.modules : null
+  const { user } = useAuth(); const isAdmin = user?.role === 'SCHOOL_ADMIN'
+  const ADMIN_ONLY = ['branches','accounts','roles','reports']   // never shown to teachers
   const groups = portal === 'super-admin' ? superItems
-    : schoolItems.map(g=>({...g,items:g.items.filter(([,to])=>{ const m=MODULE_OF[to.split('/').pop()]; return !m || (mods && mods.includes(m)) })})).filter(g=>g.items.length)
+    : schoolItems.map(g=>({...g,items:g.items.filter(([,to])=>{
+        const slug = to.split('/').pop(); const m = MODULE_OF[slug]
+        if (!isAdmin && ADMIN_ONLY.includes(slug)) return false
+        if (m && !(mods && mods.includes(m))) return false
+        if (m) { const p = tenant?.permissions?.[m]; if (p && !p.includes('view')) return false }   // only modules with View ticked (school admin: set by Super Admin, teacher: set by School Admin)
+        return true })})).filter(g=>g.items.length)
   return <aside className={`sidebar ${collapsed?'sidebar-collapsed':''}`}>
     <div className="brand-row"><div className="brand-mark"><GraduationCap size={21}/></div>{!collapsed && <div><div className="brand-name">School Management</div><div className="brand-caption">EDUCATION</div></div>}</div>
     <div className="portal-chip">{portal==='super-admin'?'SUPER ADMIN PORTAL':'SCHOOL PORTAL'}</div>

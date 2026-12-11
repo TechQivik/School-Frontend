@@ -1,29 +1,76 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, OkBox, humanize } from '../../../components/common/ui'
 import { api } from '../../../api/client'
+import TeacherAccessPanel from './TeacherAccessPanel'
 
 const ACTIONS = ['view', 'create', 'edit', 'delete']
-// Used by both portals. base = '/admin' (Super Admin: platform defaults) or '/school' (School Admin: this school only).
-export default function UserRolesPage({ base = '/admin' }) {
-  const [data, setData] = useState(null), [role, setRole] = useState('TEACHER'), [draft, setDraft] = useState({}), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false)
-  const isSchool = base === '/school'
-  const load = () => api(`${base}/roles`).then(r => setData(r.data)).catch(e => setErr(e.message))
-  useEffect(() => { load() }, [])
+const WHO = { SUPER_ADMIN: 'the Super Admin', SCHOOL_ADMIN: 'the School Admin' }
+
+// Super Admin  (base '/admin'):  choose a school -> decide which modules that school's SCHOOL ADMIN sees. Teacher / Parent are shown read-only.
+// School Admin (base '/school'): decide which modules the school's TEACHER and PARENT logins see (only from what the School Admin has itself).
+function RolesBoard({ base }) {
+  const isSuper = base === '/admin'
+  const [schools, setSchools] = useState([]), [schoolId, setSchoolId] = useState('')
+  const [data, setData] = useState(null), [role, setRole] = useState(isSuper ? 'SCHOOL_ADMIN' : 'TEACHER'), [draft, setDraft] = useState({})
+  const [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false)
+  const q = isSuper ? `?schoolId=${schoolId}` : ''
+
+  useEffect(() => { if (isSuper) api('/schools?limit=100').then(r => setSchools(r.data.items)).catch(e => setErr(e.message)) }, [isSuper])
+  const load = useCallback(() => {
+    if (isSuper && !schoolId) { setData(null); return Promise.resolve() }
+    return api(`${base}/roles${q}`).then(r => setData(r.data)).catch(e => setErr(e.message))
+  }, [base, q, isSuper, schoolId])
+  useEffect(() => { setOk(''); setErr(''); load() }, [load])
   useEffect(() => { if (data) setDraft(data.matrix[role] || {}) }, [role, data])
-  const editable = role === 'TEACHER'
-  const toggle = (m, a) => editable && setDraft(d => { const cur = new Set(d[m] || []); cur.has(a) ? cur.delete(a) : cur.add(a); if (a !== 'view' && cur.size) cur.add('view'); if (a === 'view' && !cur.has('view')) cur.clear(); return { ...d, [m]: [...cur] } })
-  const save = async () => { setBusy(true); setErr(''); setOk(''); try { await api(`${base}/roles/${role}/permissions`, { method: 'PUT', body: { permissions: draft } }); setOk(isSchool ? 'Saved for your school.' : 'Saved. Applies to every school that has not set its own.'); load() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
-  const reset = async () => { if (!confirm(isSchool ? 'Drop your school\'s settings and follow the platform default again?' : 'Reset Teacher permissions to the built-in defaults?')) return; setErr(''); try { await api(`${base}/roles/${role}/reset`, { method: 'POST' }); setOk('Reset.'); load() } catch (e) { setErr(e.message) } }
-  if (!data) return <ErrorBox msg={err || ''} />
-  const viewable = ['TEACHER', 'PARENT', 'STUDENT']
-  return <><PageHeader title="User roles" description={isSchool ? 'Choose what Teacher logins can do in your school. Parent and Student access is fixed so a family only ever sees its own child.' : 'Platform-wide defaults for the Teacher role. A School Admin can override them for their own school. Super Admin and School Admin always have full access.'} />
-    <div className="module-grid" style={{ gridTemplateColumns: `repeat(${data.roles.length},1fr)`, marginBottom: 16 }}>{data.roles.map(r => { const click = viewable.includes(r.key); return <button key={r.key} className="module-card" disabled={!click} style={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', cursor: click ? 'pointer' : 'default', borderColor: r.key === role ? 'var(--b500)' : undefined, boxShadow: r.key === role ? '0 0 0 3px rgba(59,130,246,.18)' : undefined }} onClick={() => click && setRole(r.key)}>
-      <strong style={{ fontSize: 14 }}>{r.label}</strong><span style={{ fontSize: 12, color: 'var(--muted)' }}>{r.userCount} user(s){r.locked ? ' · fixed' : ''}</span><span style={{ fontSize: 11, color: 'var(--muted)' }}>{r.description}</span></button> })}</div>
+
+  const cur = data?.roles.find(r => r.key === role)
+  const editable = !!cur?.editable
+  const ceiling = role === 'PARENT' ? data?.ceiling?.PARENT : null       // a parent can never get more than the system allows
+  const can = (m, a) => !ceiling || ceiling[m]?.includes(a)
+  const toggle = (m, a) => editable && can(m, a) && setDraft(d => {
+    const s = new Set(d[m] || []); s.has(a) ? s.delete(a) : s.add(a)
+    if (a !== 'view' && s.size) s.add('view'); if (a === 'view' && !s.has('view')) s.clear()
+    return { ...d, [m]: [...s] }
+  })
+  const run = async (fn, msg) => { setBusy(true); setErr(''); setOk(''); try { await fn(); setOk(msg); await load() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
+  const save = () => run(() => api(`${base}/roles/${role}/permissions${q}`, { method: 'PUT', body: { permissions: draft } }), isSuper ? 'Saved. The school admin\'s menu is updated (they see it after the next refresh / login).' : `Saved. ${cur.label} logins will see these menus after their next login.`)
+  const reset = () => confirm(isSuper ? 'Give this school admin full access to every module in the plan again?' : `Reset ${cur.label} menus to the defaults?`) && run(() => api(`${base}/roles/${role}/reset${q}`, { method: 'POST' }), 'Reset to defaults.')
+  const visible = data ? data.modules.filter(m => !ceiling || (ceiling[m] || []).length) : []   // parents: only modules they could ever use
+  const shown = visible.filter(m => (draft[m] || []).includes('view')).length
+
+  return <>
     <OkBox msg={ok} /><ErrorBox msg={err} />
-    {isSchool && editable && <div className="module-note" style={{ marginBottom: 14 }}><strong>{data.customised ? 'Using your school\'s own settings' : 'Using the platform defaults'}</strong><span>{data.customised ? 'Reset to follow the platform default again.' : 'Save any change to create settings just for your school.'}</span></div>}
-    <section className="panel listing-panel"><div className="panel-heading"><div><h3>{role} permissions{editable ? '' : ' (read only)'}</h3><p>A module row covers every screen inside it (for example “Students” covers students, classes and subjects). Only modules in the school's plan are visible.</p></div>
-      {editable && <div style={{ display: 'flex', gap: 8 }}><button className="secondary-button" onClick={reset}>{isSchool ? 'Use platform default' : 'Reset to defaults'}</button><button className="primary-button" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save permissions'}</button></div>}</div>
-      <div className="table-scroll"><table className="data-table"><thead><tr><th>Module</th>{ACTIONS.map(a => <th key={a} style={{ textAlign: 'center' }}>{a}</th>)}</tr></thead>
-        <tbody>{data.modules.map(m => <tr key={m}><td><strong>{humanize(m)}</strong></td>{ACTIONS.map(a => <td key={a} style={{ textAlign: 'center' }}><input type="checkbox" style={{ width: 18, height: 18 }} disabled={!editable} checked={(draft[m] || []).includes(a)} onChange={() => toggle(m, a)} /></td>)}</tr>)}</tbody></table></div></section></>
+    {isSuper && <section className="panel" style={{ marginBottom: 16 }}><label className="field-label" style={{ maxWidth: 420 }}><span>School</span>
+      <select className="plain-input" value={schoolId} onChange={e => { setSchoolId(e.target.value); setRole('SCHOOL_ADMIN') }}><option value="">Select a school</option>{schools.map(s => <option key={s._id} value={s._id}>{s.name}</option>)}</select></label>
+      <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--muted)' }}>Tick what this school's admin can see. Only modules in the school's current plan are listed. The School Admin then decides what teachers and parents see.</p></section>}
+    {isSuper && !schoolId && <div className="empty-state">Choose a school to set its School Admin menus and to see what its teachers and parents have been given.</div>}
+
+    {data && <>
+      <div className="module-grid" style={{ gridTemplateColumns: `repeat(${data.roles.length},1fr)`, marginBottom: 16 }}>{data.roles.map(r => <button key={r.key} className="module-card" style={{ flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left', borderColor: r.key === role ? 'var(--b500)' : undefined, boxShadow: r.key === role ? '0 0 0 3px rgba(59,130,246,.18)' : undefined }} onClick={() => setRole(r.key)}>
+        <strong style={{ fontSize: 14 }}>{r.label}</strong>
+        <span style={{ fontSize: 12, color: 'var(--muted)' }}>{r.userCount} login(s) · {r.editable ? 'You can edit' : r.managedBy ? `View only · set by ${WHO[r.managedBy]}` : 'Fixed'}</span>
+        <span style={{ fontSize: 11, color: 'var(--muted)' }}>{r.description}</span></button>)}</div>
+
+      {role === 'STUDENT' ? <div className="empty-state">Student access is fixed by the system: a student only ever sees their own records (mobile app).</div> :
+        <section className="panel listing-panel"><div className="panel-heading"><div><h3>{cur.label} menus{editable ? '' : ' (view only)'}</h3>
+          <p>{editable ? `Tick View for every module that should appear in the menu. ${shown} module(s) will be shown.` : `${shown} module(s) are shown to ${cur.label} logins. Only ${WHO[cur.managedBy] || 'the system'} can change this.`}{role === 'PARENT' ? ' Parents use the mobile app and only ever see their own child.' : ''}</p></div>
+          {editable && <div style={{ display: 'flex', gap: 8 }}><button className="secondary-button" disabled={busy} onClick={reset}>Reset to default</button><button className="primary-button" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save menus'}</button></div>}</div>
+          {!visible.length ? <div className="empty-state">No modules available.{!isSuper ? ' Your plan or the Super Admin has not enabled any.' : ''}</div> :
+            <div className="table-scroll"><table className="data-table"><thead><tr><th>Module (menu)</th>{ACTIONS.map(a => <th key={a} style={{ textAlign: 'center' }}>{a}</th>)}</tr></thead>
+              <tbody>{visible.map(m => <tr key={m}><td><strong>{humanize(m)}</strong></td>{ACTIONS.map(a => <td key={a} style={{ textAlign: 'center' }}>
+                <input type="checkbox" style={{ width: 18, height: 18, opacity: can(m, a) ? 1 : 0.25 }} disabled={!editable || !can(m, a)} checked={(draft[m] || []).includes(a)} onChange={() => toggle(m, a)} /></td>)}</tr>)}</tbody></table></div>}
+        </section>}
+    </>}
+  </>
+}
+
+export default function UserRolesPage({ base = '/admin' }) {
+  const isSchool = base === '/school'
+  const [tab, setTab] = useState('roles')
+  return <>
+    <PageHeader title="User roles" description={isSchool ? 'Choose which menus your teachers and parents see. Parents use the mobile app.' : 'Choose a school, then decide which menus its School Admin sees. Teacher and parent menus are set by the School Admin — you can only view them.'} />
+    {isSchool && <div className="chip-row"><button className={tab === 'roles' ? 'on' : ''} onClick={() => setTab('roles')}>Teacher & Parent menus</button><button className={tab === 'teacher' ? 'on' : ''} onClick={() => setTab('teacher')}>Individual teacher</button></div>}
+    {isSchool && tab === 'teacher' ? <TeacherAccessPanel base={base} /> : <RolesBoard base={base} />}
+  </>
 }
