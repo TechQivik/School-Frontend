@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
+import LoginLink from '../../../components/common/LoginLink'
 import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, Modal, OkBox, RowButtons } from '../../../components/common/ui'
 import { api } from '../../../api/client'
@@ -29,6 +30,7 @@ export default function UserAccountsPage() {
     ? <label className="field-label">Linked student<select className="plain-input" value={f.studentIds[0] || ''} onChange={e => setF({ ...f, studentIds: e.target.value ? [e.target.value] : [] })}><option value="">Select student</option>{students.map(s => <option key={s._id} value={s._id}>{s.name} ({s.admissionNo})</option>)}</select></label>
     : <div className="field-label">Children (tick all that apply)<div style={{ maxHeight: 150, overflowY: 'auto', border: '1.5px solid var(--b100)', borderRadius: 11, padding: 8, display: 'grid', gap: 4 }}>{students.map(s => <label key={s._id} style={{ fontSize: 13 }}><input type="checkbox" checked={f.studentIds.includes(s._id)} onChange={() => pickKid(s._id)} /> {s.name} ({s.admissionNo})</label>)}{!students.length && <span style={{ fontSize: 12, color: '#c65353' }}>No students yet. Add students first.</span>}</div></div>
   return <><PageHeader title="User accounts" description="Logins for teachers, parents and students. Parents and students are linked to their own children, so they only see their own data." action={<button className="primary-button" onClick={() => open()}><Plus size={17} /> Add login</button>} />
+    <LoginLink />
     <OkBox msg={ok} /><ErrorBox msg={!dlg ? err : ''} />
     <section className="panel listing-panel"><div className="list-toolbar"><select className="plain-input" style={{ width: 200 }} value={role} onChange={e => setRole(e.target.value)}><option value="">All roles</option>{ROLES.map(r => <option key={r}>{r}</option>)}</select></div>
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Linked children</th><th>Status</th><th className="action-col">Action</th></tr></thead>

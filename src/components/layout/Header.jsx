@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 export default function Header({ portal }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
-  const signOut = async () => { await logout(); navigate(portal==='super-admin'?'/super-admin/login':'/school/login') }
+  const signOut = async () => { await logout(); navigate(portal==='super-admin'?'/super-admin/login':user?.role==='TEACHER'?'/teacher/login':'/school/login') }
   return <header className="topbar">
     <div className="mobile-menu"><Menu size={20}/></div>
     <div className="breadcrumb">Workspace <span>/</span> <strong>{portal==='super-admin'?'Super Admin':'School Admin'}</strong></div>

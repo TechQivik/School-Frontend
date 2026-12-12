@@ -25,6 +25,7 @@ export default function App() {
     <Route path="/" element={<Navigate to="/super-admin/login" replace />} />
     <Route path="/super-admin/login" element={<Login portal="super-admin" />} />
     <Route path="/school/login" element={<Login portal="school" />} />
+    <Route path="/teacher/login" element={<Login portal="teacher" />} />
     <Route element={<ProtectedRoute allowedRole="SUPER_ADMIN"><MainLayout portal="super-admin" /></ProtectedRoute>}>
       <Route path="/super-admin/dashboard" element={<SuperAdminDashboard />} />
       <Route path="/super-admin/schools" element={<SchoolsPage />} />

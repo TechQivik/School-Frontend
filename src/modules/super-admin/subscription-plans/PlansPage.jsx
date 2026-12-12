@@ -5,10 +5,10 @@ import { api } from '../../../api/client'
 import { ALL_MODULES } from '../module-management/modules'
 const blank = { name: '', code: '', price: 0, billingCycle: 'YEARLY', maxStudents: 500, maxBranches: 1, modules: [] }
 export default function PlansPage() {
-  const [plans, setPlans] = useState([]), [show, setShow] = useState(false), [f, setF] = useState(blank), [editId, setEditId] = useState(null), [err, setErr] = useState('')
+  const [plans, setPlans] = useState([]), [show, setShow] = useState(false), [f, setF] = useState(blank), [editId, setEditId] = useState(null), [err, setErr] = useState(''), [apply, setApply] = useState(true), [note, setNote] = useState('')
   const load = () => api('/plans').then(r => setPlans(r.data.items)).catch(e => setErr(e.message))
   useEffect(() => { load() }, [])
-  const open = p => { setEditId(p?._id || null); setF(p ? { ...p } : blank); setShow(true) }
+  const open = p => { setNote(''); setApply(true); setEditId(p?._id || null); setF(p ? { ...p } : blank); setShow(true) }
   const toggleActive = async p => { try { await api(`/plans/${p._id}`, { method: 'PATCH', body: { isActive: !p.isActive } }); load() } catch (x) { setErr(x.message) } }
   const remove = async p => { if (!confirm(`Delete plan ${p.name}?`)) return; try { await api(`/plans/${p._id}`, { method: 'DELETE' }); load() } catch (x) { setErr(x.message) } }
   const allSelected = ALL_MODULES.every(m => f.modules.includes(m))
@@ -16,9 +16,9 @@ export default function PlansPage() {
   const toggle = m => setF({ ...f, modules: f.modules.includes(m) ? f.modules.filter(x => x !== m) : [...f.modules, m] })
   const save = async e => { e.preventDefault(); setErr('')
     try { const { _id, createdAt, updatedAt, __v, code, ...rest } = f
-      if (editId) await api(`/plans/${editId}`, { method: 'PATCH', body: rest }); else await api('/plans', { method: 'POST', body: f })
+      if (editId) { const r = await api(`/plans/${editId}`, { method: 'PATCH', body: { ...rest, applyToSchools: apply } }); setNote(r.message || 'Plan updated.') } else await api('/plans', { method: 'POST', body: f })
       setShow(false); load() } catch (x) { setErr(x.message) } }
-  return <><PageHeader title="Subscription plans" description="Pick exactly which modules each plan unlocks. This is enforced on the server." action={<button className="primary-button" onClick={() => open()}><Plus size={17} /> Create plan</button>} />
+  return <>{note && <div className="inline-success" style={{ marginBottom: 12 }}>{note}</div>}<PageHeader title="Subscription plans" description="Pick exactly which modules each plan unlocks. This is enforced on the server." action={<button className="primary-button" onClick={() => open()}><Plus size={17} /> Create plan</button>} />
     {err && <div className="form-error">{err}</div>}
     <div className="plans-grid">{plans.map(p => <section className="panel pricing-card" key={p._id}><div className="pricing-top"><span className="plan-tag">{p.name}{!p.isActive && ' · inactive'}</span><span className="plan-school-count">{p.maxBranches} branch(es) · {p.maxStudents} students</span></div>
       <h2>₹{p.price}<small> / {p.billingCycle.toLowerCase()}</small></h2><div className="pricing-divider" /><strong className="feature-title">{p.modules.length} modules</strong>
@@ -33,5 +33,6 @@ export default function PlansPage() {
         <label className="field-label">Max branches<input className="plain-input" type="number" min="1" value={f.maxBranches} onChange={e => setF({ ...f, maxBranches: +e.target.value })} /></label>
         <div className="field-label"><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><span>Modules ({f.modules.length} of {ALL_MODULES.length} selected)</span><label style={{ fontSize: 12, fontWeight: 700, color: '#6b61d7', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}><input type="checkbox" checked={allSelected} onChange={selectAll} /> Select all</label></div><div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 6 }}>{ALL_MODULES.map(m => <label key={m} style={{ fontSize: 13 }}><input type="checkbox" checked={f.modules.includes(m)} onChange={() => toggle(m)} /> {m}</label>)}</div></div>
         {err && <div className="form-error" style={{ marginTop: 0 }}>{err}</div>}
+        {editId && <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, margin: '14px 0 4px', lineHeight: 1.5 }}><input type="checkbox" style={{ width: 18, height: 18, marginTop: 2 }} checked={apply} onChange={e => setApply(e.target.checked)} /><span><strong>Also apply to the {f.schoolCount || 0} school(s) already on this plan</strong><br /><span style={{ color: '#64748b' }}>Their menus and User roles follow these modules and limits. This replaces any per-school “Module access” changes. Untick to affect only new subscriptions.</span></span></label>}
         <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShow(false)}>Cancel</button><button className="primary-button">Save plan</button></div></form></div></div>}</>
 }

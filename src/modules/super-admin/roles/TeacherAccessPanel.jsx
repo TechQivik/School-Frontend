@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { ErrorBox, Modal, OkBox, humanize } from '../../../components/common/ui'
 import { capWords } from '../../../utils/format'
+import LoginLink from '../../../components/common/LoginLink'
 import { api } from '../../../api/client'
 
 const ACTIONS = ['view', 'create', 'edit', 'delete']
@@ -53,6 +54,7 @@ export default function TeacherAccessPanel({ base }) {
 
   return <section className="panel listing-panel">
     <div className="panel-heading"><div><h3>Teacher access</h3><p>Pick the school, the academic year and the teacher. Tick the modules this teacher may use — only those appear in the menu when they log in.</p></div></div>
+    <LoginLink />
     <OkBox msg={ok} /><ErrorBox msg={err} />
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14, margin: '6px 0 16px' }}>
       {isSuper && <label className="field-label"><span>School</span><select className="plain-input" value={schoolId} onChange={e => setSchoolId(e.target.value)}><option value="">Select school</option>{schools.map(s => <option key={s._id} value={s._id}>{s.name}</option>)}</select></label>}

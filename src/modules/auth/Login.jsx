@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { GraduationCap, Eye, EyeOff, ShieldCheck, ArrowRight, Building2 } from 'lucide-react'
+import { GraduationCap, Eye, EyeOff, ShieldCheck, ArrowRight, Building2, Users } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
 export default function Login({ portal }) {
-  const isSuper = portal === 'super-admin'
+  const isSuper = portal === 'super-admin', isTeacher = portal === 'teacher'
   const [email,setEmail] = useState('')
   const [password,setPassword] = useState('')
   const [schoolName,setSchoolName] = useState('Green Valley Public School')
@@ -32,10 +32,10 @@ export default function Login({ portal }) {
       <div className="login-footer">© 2026 SchoolManagement Technologies <span>•</span> Secure school management</div>
     </div>
     <div className="login-right"><div className="login-card">
-      <div className="login-card-icon">{isSuper?<ShieldCheck size={22}/>:<Building2 size={22}/>}</div>
-      <div className="eyebrow">{isSuper?'PLATFORM CONTROL':'SCHOOL WORKSPACE'}</div>
-      <h2>{isSuper?'Welcome back':'Welcome to your school'}</h2>
-      <p className="login-subtitle">{isSuper?'Sign in to manage schools, plans and subscriptions.':'Sign in to manage your school operations.'}</p>
+      <div className="login-card-icon">{isSuper?<ShieldCheck size={22}/>:isTeacher?<Users size={22}/>:<Building2 size={22}/>}</div>
+      <div className="eyebrow">{isSuper?'PLATFORM CONTROL':isTeacher?'TEACHER LOGIN':'SCHOOL WORKSPACE'}</div>
+      <h2>{isSuper?'Welcome back':isTeacher?'Welcome, teacher':'Welcome to your school'}</h2>
+      <p className="login-subtitle">{isSuper?'Sign in to manage schools, plans and subscriptions.':isTeacher?'Sign in with the email and password your school gave you.':'Sign in to manage your school operations.'}</p>
       <form onSubmit={submit}>
         <label className="field-label">Email address<div className="field-wrap"><span className="field-at">@</span><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com" /></div></label>
         <label className="field-label">Password<div className="field-wrap"><span className="field-lock">••</span><input type={show?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/><button type="button" className="reveal-btn" onClick={()=>setShow(!show)}>{show?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
@@ -43,7 +43,7 @@ export default function Login({ portal }) {
         <div className="form-meta"><label className="remember"><input type="checkbox" defaultChecked/> Remember me</label><a href="#forgot" onClick={e=>e.preventDefault()}>Forgot password?</a></div>
         <button className="primary-button login-submit" type="submit">Sign in <ArrowRight size={17}/></button>
       </form>
-      <div className="login-switch">{isSuper?'Are you a school administrator?':'Are you the platform owner?'} <a href={isSuper?'/school/login':'/super-admin/login'}>{isSuper?'School login':'Super Admin login'}</a></div>
+      <div className="login-switch">Other logins: {({ 'super-admin': [['School login','/school/login'],['Teacher login','/teacher/login']], school: [['Super Admin login','/super-admin/login'],['Teacher login','/teacher/login']], teacher: [['School login','/school/login'],['Super Admin login','/super-admin/login']] })[portal].map(([t,h],i)=><span key={h}>{i?' · ':''}<a href={h}>{t}</a></span>)}</div>
     </div><div className="login-security"><ShieldCheck size={15}/> Your school management is protected with role-based access</div></div>
   </div>
 }
