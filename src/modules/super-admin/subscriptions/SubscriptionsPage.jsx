@@ -6,7 +6,7 @@ import { api } from '../../../api/client'
 
 const iso = v => new Date(v).toISOString().slice(0, 10)
 const small = { height: 32, padding: '0 12px', fontSize: 12 }
-const FILTERS = ['ALL', 'ACTIVE', 'PENDING', 'EXPIRED', 'CANCELLED']
+const FILTERS = ['ALL', 'ACTIVE', 'SUSPENDED', 'PENDING', 'EXPIRED', 'CANCELLED']
 
 export default function SubscriptionsPage() {
   const [rows, setRows] = useState([]), [counts, setCounts] = useState({}), [schools, setSchools] = useState([]), [plans, setPlans] = useState([])
@@ -49,7 +49,7 @@ export default function SubscriptionsPage() {
   const activeOf = useMemo(() => new Map(rows.filter(r => r.status === 'ACTIVE').map(r => [String(r.schoolId?._id), r])), [rows])
   const clash = !dlg?.edit && f.schoolId ? activeOf.get(String(f.schoolId)) : null   // this school already has a running plan
   const clashMsg = clash ? `${clash.schoolId?.name} already has an active ${clash.planId?.name || ''} plan (valid till ${fmtDate(clash.endDate)}). Cancel it first to assign a new plan.` : ''
-  const canReactivate = s => ['CANCELLED', 'EXPIRED'].includes(s.status) && !replaced(s) && new Date(s.endDate) > new Date()
+  const canReactivate = s => ['CANCELLED', 'EXPIRED', 'SUSPENDED'].includes(s.status) && !replaced(s) && new Date(s.endDate) > new Date()
   return <>
     <PageHeader title="School subscriptions" description="Assign or renew plans, edit dates, cancel, reactivate or delete." action={<button className="primary-button" onClick={() => openForm('assign')}><Plus size={17} /> Assign / renew</button>} />
     <OkBox msg={ok} /><ErrorBox msg={!dlg && !cancelling && !deleting ? err : ''} />
@@ -62,7 +62,7 @@ export default function SubscriptionsPage() {
           <td>{r.planId?.name || '—'}</td><td>{fmtDate(r.startDate)}</td>
           <td>{fmtDate(r.endDate)}{r.status === 'ACTIVE' && <span className={`muted-line ${r.daysLeft <= 30 ? 'warn-text' : ''}`}>{r.daysLeft} day(s) left</span>}</td>
           <td>{money(r.amount)}</td>
-          <td><span className={`status-pill ${r.status.toLowerCase()}`}><i />{r.status}</span>{r.status === 'CANCELLED' && <span className="muted-line">{fmtDate(r.cancelledAt)}{r.cancelReason ? ` · ${r.cancelReason}` : ''}</span>}{r.status === 'EXPIRED' && r.endedReason === 'RENEWED' && <span className="muted-line">Replaced by a newer plan</span>}</td>
+          <td><span className={`status-pill ${r.status.toLowerCase()}`}><i />{r.status}</span>{r.status === 'CANCELLED' && <span className="muted-line">{fmtDate(r.cancelledAt)}{r.cancelReason ? ` · ${r.cancelReason}` : ''}</span>}{r.status === 'EXPIRED' && r.endedReason === 'RENEWED' && <span className="muted-line">Replaced by a newer plan</span>}{r.status === 'SUSPENDED' && <span className="muted-line">School suspended{r.suspendedAt ? ` on ${fmtDate(r.suspendedAt)}` : ''} · active again when the school is set to Active</span>}</td>
           <td><RowButtons
             extra={<>
               {r.status === 'ACTIVE' && <button className="secondary-button" style={{ ...small, color: '#c2710c', borderColor: '#f3d9b5' }} onClick={() => { setErr(''); setReason(''); setCancelling(r) }}>Cancel</button>}
@@ -80,7 +80,7 @@ export default function SubscriptionsPage() {
         <label className="field-label">Start date<input className="plain-input" type="date" value={f.startDate || ''} onChange={e => setF({ ...f, startDate: e.target.value })} /></label>
         <label className="field-label">End date<input className="plain-input" type="date" value={f.endDate || ''} onChange={e => setF({ ...f, endDate: e.target.value })} /></label>
         {dlg.edit && <><label className="field-label">Amount (₹)<input className="plain-input" type="number" min="0" value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} /></label>
-          <label className="field-label">Status<select className="plain-input" value={f.status} onChange={e => setF({ ...f, status: e.target.value })}>{['ACTIVE', 'PENDING', 'EXPIRED', 'CANCELLED'].map(x => <option key={x}>{x}</option>)}</select></label></>}
+          <label className="field-label">Status<select className="plain-input" value={f.status} onChange={e => setF({ ...f, status: e.target.value })}>{['ACTIVE', 'SUSPENDED', 'PENDING', 'EXPIRED', 'CANCELLED'].map(x => <option key={x}>{x}</option>)}</select></label></>}
         <ErrorBox msg={clashMsg || err} /><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setDlg(null)}>Close</button><button className="primary-button" disabled={busy || !!clash}>{busy ? 'Saving…' : 'Save'}</button></div>
       </form></Modal>}
 
