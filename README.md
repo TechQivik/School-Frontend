@@ -44,4 +44,4 @@ Before production:
 6. Replace sample dashboard values with API responses.
 
 ## Architecture note
-Suggested tenancy model: one shared MongoDB database with tenant-scoped collections/documents using `schoolId` (tenant ID), plus `branchId` for branch-level records. Add compound indexes such as `{ schoolId: 1, branchId: 1, createdAt: -1 }` where appropriate. Super Admin platform collections (plans, schools, subscriptions, internal users) should be separated logically from school operational data.
+Suggested tenancy model: one shared MongoDB database with tenant-scoped collections/documents using `schoolId` (tenant ID), plus `branchId` for branch-level records. Add compound indexes such as `{ schoolId: 1, branchId: 1, createdAt: -1 }` where appropriate. Super Admin platform collections (plans, schools, subscriptions, internal users) should be separated logically from school operational data..
