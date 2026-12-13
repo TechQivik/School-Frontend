@@ -17,7 +17,9 @@ export default function SchoolsPage() {
   const save = async e => { e.preventDefault(); setBusy(true); setErr('')
     try { if (dlg.edit) await api(`/schools/${dlg.edit._id}`, { method: 'PATCH', body: f }); else await api('/schools', { method: 'POST', body: f })
       setOk(dlg.edit ? 'School updated.' : 'School created with main branch, admin login and subscription.'); setDlg(null); load() } catch (x) { setErr(x.message) } finally { setBusy(false) } }
-  const setStatus = async (id, status) => { try { await api(`/schools/${id}/status`, { method: 'PATCH', body: { status } }); load() } catch (x) { setErr(x.message) } }
+  const setStatus = async (id, status) => {
+    if (status === 'SUSPENDED' && !confirm('Suspend this school? Its logins stop working and its subscription is suspended too. Set it back to Active to restore both.')) return load()
+    try { const r = await api(`/schools/${id}/status`, { method: 'PATCH', body: { status } }); setErr(''); setOk(r.message || 'School status updated.'); load() } catch (x) { setErr(x.message) } }
   const doDelete = async e => { e.preventDefault(); setBusy(true); setErr('')
     try { const r = await api(`/schools/${del._id}`, { method: 'DELETE', body: { confirmCode: code } }); setOk(r.message); setDel(null); setCode(''); load() } catch (x) { setErr(x.message) } finally { setBusy(false) } }
   const inp = (k, label, type = 'text', req = true) => <label className="field-label">{label}<input className="plain-input" type={type} required={req} value={f[k] ?? ''} onChange={e => setF({ ...f, [k]: e.target.value })} /></label>
