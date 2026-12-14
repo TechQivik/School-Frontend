@@ -19,7 +19,10 @@ import UserAccountsPage from './modules/school/pages/UserAccountsPage'
 import SchoolReportsPage from './modules/school/pages/SchoolReportsPage'
 import SchoolSettingsPage from './modules/school/pages/SchoolSettingsPage'
 import SchoolDashboardPage from './modules/school/pages/SchoolDashboardPage'
-import AttendancePage from './modules/school/pages/AttendancePage'
+import MarksEntryPage from './modules/school/exams/MarksEntryPage'
+import ResultsPage from './modules/school/exams/ResultsPage'
+import ReportCardDesignPage from './modules/school/exams/ReportCardDesignPage'
+import QuestionPapersPage from './modules/school/exams/QuestionPapersPage'
 
 export default function App() {
   return <Routes>
@@ -42,8 +45,10 @@ export default function App() {
     <Route element={<ProtectedRoute allowedRole="SCHOOL_ADMIN"><MainLayout portal="school" /></ProtectedRoute>}>
       <Route path="/school/dashboard" element={<SchoolDashboardPage />} />
       {SCHOOL_MODULES.map(m => <Route key={m.key} path={`/school/${m.key}`} element={<ModulePage cfg={m} />} />)}
-      <Route path="/school/attendance" element={<AttendancePage key="student" type="STUDENT" />} />
-      <Route path="/school/staff-attendance" element={<AttendancePage key="staff" type="STAFF" />} />
+      <Route path="/school/marks" element={<MarksEntryPage />} />
+      <Route path="/school/results" element={<ResultsPage />} />
+      <Route path="/school/report-card-design" element={<ReportCardDesignPage />} />
+      <Route path="/school/question-papers" element={<QuestionPapersPage />} />
       <Route path="/school/branches" element={<BranchesPage />} />
       <Route path="/school/accounts" element={<UserAccountsPage />} />
       <Route path="/school/roles" element={<UserRolesPage base="/school" />} />
