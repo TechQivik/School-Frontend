@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import PageHeader from '../../components/common/PageHeader'
 import FormFields from '../../components/common/FormFields'
-import { ErrorBox, Modal, OkBox, Pager, RowButtons, fmtVal, humanize, useTenant } from '../../components/common/ui'
+import { ErrorBox, Modal, NoAccess, OkBox, Pager, RowButtons, fmtVal, humanize, useTenant } from '../../components/common/ui'
 import { REF_SOURCES } from './moduleConfig'
 import { fmtTime, normText } from '../../utils/format'
 import { api } from '../../api/client'
@@ -15,7 +15,7 @@ export default function ModulePage({ cfg }) {
   const { user } = useAuth()
   const tenant = useTenant()
   const perms = tenant?.permissions?.[cfg.module] || []
-  const can = a => user.role === 'SCHOOL_ADMIN' || perms.includes(a)
+  const can = a => perms.includes(a)   // the same rule for every role: only what was ticked under User roles
   const [items, setItems] = useState([]), [pagination, setPagination] = useState(null), [page, setPage] = useState(1), [q, setQ] = useState('')
   const [err, setErr] = useState(''), [ok, setOk] = useState(''), [branches, setBranches] = useState([]), [lookups, setLookups] = useState({})
   const [dlg, setDlg] = useState(null) // { mode: create | edit | action | header, item?, action?, title }
@@ -75,21 +75,24 @@ export default function ModulePage({ cfg }) {
     } catch (e2) { setFormErr(e2.message) } finally { setBusy(false) }
   }
   const remove = async it => { if (!confirm('Delete this record permanently?')) return; try { await api(`/school/${cfg.path}/${it._id}`, { method: 'DELETE' }); setOk('Deleted.'); load() } catch (e) { setErr(e.message) } }
-  const visibleActions = it => (cfg.actions || []).filter(a => (!a.show || a.show(it)) && (!a.roles || a.roles.includes(user.role)))
+  const actionAllowed = a => can(a.perm || 'edit') && (!a.roles || a.roles.includes(user.role))   // row buttons that change data need Edit; Download needs only View
+  const visibleActions = it => (cfg.actions || []).filter(a => (!a.show || a.show(it)) && actionAllowed(a))
+  const hasActions = (can('edit') && cfg.fields.length > 0) || can('delete') || (cfg.actions || []).some(actionAllowed)
 
   const HA = cfg.headerAction
+  if (tenant?.permissions && !can('view')) return <><PageHeader title={cfg.title} description="" /><NoAccess what={`the ${cfg.title} module`} /></>
   return <>
-    <PageHeader title={cfg.title} description={`View, add, edit and delete ${cfg.title.toLowerCase()}.`}
+    <PageHeader title={cfg.title} description={`View${can('create') ? ', add' : ''}${can('edit') ? ', edit' : ''}${can('delete') ? ' and delete' : ''} ${cfg.title.toLowerCase()}.`}
       action={<>{HA && can('create') && user.role === 'SCHOOL_ADMIN' && <button className="secondary-button" onClick={openHeader}>{HA.label}</button>}
         {!cfg.noCreate && can('create') && <button className="primary-button" onClick={openCreate}><Plus size={17} /> Add</button>}</>} />
     <OkBox msg={ok} /><ErrorBox msg={err} />
     <section className="panel listing-panel">
       <div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search..." value={q} onChange={e => { setQ(e.target.value); setPage(1) }} /></div></div>
-      <div className="table-scroll"><table className="data-table"><thead><tr>{cfg.cols.map(c => <th key={c}>{head(c)}</th>)}<th className="action-col">Action</th></tr></thead>
+      <div className="table-scroll"><table className="data-table"><thead><tr>{cfg.cols.map(c => <th key={c}>{head(c)}</th>)}{hasActions && <th className="action-col">Action</th>}</tr></thead>
         <tbody>{items.map(it => <tr key={it._id}>{cfg.cols.map(c => <td key={c}>{cell(c, it[c], it)}</td>)}
-          <td><RowButtons
+          {hasActions && <td><RowButtons
             extra={visibleActions(it).map(a => <button key={a.label} className="secondary-button" style={btn} onClick={() => startAction(it, a)}>{a.label}</button>)}
-            onEdit={can('edit') && cfg.fields.length ? () => openEdit(it) : null} onDelete={can('delete') ? () => remove(it) : null} /></td></tr>)}</tbody></table>
+            onEdit={can('edit') && cfg.fields.length ? () => openEdit(it) : null} onDelete={can('delete') ? () => remove(it) : null} /></td>}</tr>)}</tbody></table>
         {!items.length && !err && <div className="empty-state">No records yet.</div>}</div>
       <Pager pagination={pagination} onPage={setPage} />
     </section>

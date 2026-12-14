@@ -40,7 +40,7 @@ export function useTenant() {
 export const resetTenantCache = () => { tenantCache = null; tenantPromise = null }
 export const humanize = k => {
   const words = /^[A-Z0-9_]+$/.test(k) ? k.toLowerCase().replace(/_/g, ' ') : k.replace(/([A-Z])/g, ' $1').replace(/[-_]/g, ' ')   // ACADEMIC_YEAR -> academic year, adminNo -> admin No
-  return words.replace(/^./, c => c.toUpperCase()).replace(/ [iI]d$/, '')
+  return words.replace(/\bai\b/g, 'AI').replace(/^./, c => c.toUpperCase()).replace(/ [iI]d$/, '')   // AI_ASSISTANT -> AI assistant
 }
 export const fmtVal = v => v === true ? 'Yes' : v === false ? 'No' : Array.isArray(v) ? `${v.length} item(s)` : (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) ? v.slice(0, 10) : (v ?? '—')
 export const money = n => '₹' + Number(n || 0).toLocaleString('en-IN')
@@ -73,3 +73,14 @@ export function Trend({ change }) {
   const up = change >= 0
   return <span className={up ? 'trend-up' : 'trend-down'}>{up ? '▲' : '▼'} {Math.abs(change)}%</span>
 }
+
+// ---- permissions for the school portal: what the logged-in user may do inside one module (View / Create / Edit / Delete).
+// The Super Admin decides this for School Admins, the School Admin for teachers. The server enforces it too; this hides the buttons.
+export function usePerm(module) {
+  const tenant = useTenant()
+  const list = tenant?.permissions?.[module]
+  return { loaded: !!tenant?.permissions, can: a => !!list?.includes(a) }
+}
+export const NoAccess = ({ what = 'this page' }) => <div className="empty-state" style={{ padding: '56px 20px' }}>
+  <strong style={{ display: 'block', fontSize: 15, marginBottom: 6 }}>You do not have access to {what}</strong>
+  Ask the person who manages your login to tick “View” for it under User roles.</div>

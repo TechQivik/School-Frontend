@@ -19,6 +19,7 @@ import UserAccountsPage from './modules/school/pages/UserAccountsPage'
 import SchoolReportsPage from './modules/school/pages/SchoolReportsPage'
 import SchoolSettingsPage from './modules/school/pages/SchoolSettingsPage'
 import SchoolDashboardPage from './modules/school/pages/SchoolDashboardPage'
+import AttendancePage from './modules/school/pages/AttendancePage'
 
 export default function App() {
   return <Routes>
@@ -41,6 +42,8 @@ export default function App() {
     <Route element={<ProtectedRoute allowedRole="SCHOOL_ADMIN"><MainLayout portal="school" /></ProtectedRoute>}>
       <Route path="/school/dashboard" element={<SchoolDashboardPage />} />
       {SCHOOL_MODULES.map(m => <Route key={m.key} path={`/school/${m.key}`} element={<ModulePage cfg={m} />} />)}
+      <Route path="/school/attendance" element={<AttendancePage key="student" type="STUDENT" />} />
+      <Route path="/school/staff-attendance" element={<AttendancePage key="staff" type="STAFF" />} />
       <Route path="/school/branches" element={<BranchesPage />} />
       <Route path="/school/accounts" element={<UserAccountsPage />} />
       <Route path="/school/roles" element={<UserRolesPage base="/school" />} />
