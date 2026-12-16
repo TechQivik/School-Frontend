@@ -19,7 +19,7 @@ export default function LeaveApplicantPicker({ values, setValues, lookups }) {
   useEffect(() => {
     if (locked || type !== 'STUDENT' || !classId) { setStudents(null); return }
     let live = true; setStudents(null)
-    api(`/school/students?classId=${classId}&limit=100`).then(r => live && setStudents(r.data.items)).catch(() => live && setStudents([]))
+    api(`/school/students?classId=${classId}&status=ACTIVE&limit=100`).then(r => live && setStudents(r.data.items)).catch(() => live && setStudents([]))
     return () => { live = false }
   }, [type, classId, locked])
 

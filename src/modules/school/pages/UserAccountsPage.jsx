@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
 import LoginLink from '../../../components/common/LoginLink'
 import PageHeader from '../../../components/common/PageHeader'
-import { ErrorBox, Modal, OkBox, RowButtons } from '../../../components/common/ui'
+import { ErrorBox, Modal, OkBox, RowButtons, label } from '../../../components/common/ui'
 import { api } from '../../../api/client'
 
 const ROLES = ['TEACHER', 'PARENT', 'STUDENT']
@@ -32,14 +32,14 @@ export default function UserAccountsPage() {
   return <><PageHeader title="User accounts" description="Logins for teachers, parents and students. Parents and students are linked to their own children, so they only see their own data." action={<button className="primary-button" onClick={() => open()}><Plus size={17} /> Add login</button>} />
     <LoginLink />
     <OkBox msg={ok} /><ErrorBox msg={!dlg ? err : ''} />
-    <section className="panel listing-panel"><div className="list-toolbar"><select className="plain-input" style={{ width: 200 }} value={role} onChange={e => setRole(e.target.value)}><option value="">All roles</option>{ROLES.map(r => <option key={r}>{r}</option>)}</select></div>
+    <section className="panel listing-panel"><div className="list-toolbar"><select className="plain-input" style={{ width: 200 }} value={role} onChange={e => setRole(e.target.value)}><option value="">All roles</option>{ROLES.map(r => <option key={r} value={r}>{label(r)}</option>)}</select></div>
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Linked children</th><th>Status</th><th className="action-col">Action</th></tr></thead>
-        <tbody>{rows.map(u => <tr key={u._id}><td><strong>{u.name}</strong></td><td>{u.email}</td><td><span className="plan-tag standard">{u.role}</span></td><td>{u.role === 'TEACHER' ? '—' : (u.children || []).map(c => c.name).join(', ') || 'None linked'}</td>
+        <tbody>{rows.map(u => <tr key={u._id}><td><strong>{u.name}</strong></td><td>{u.email}</td><td><span className="plan-tag standard">{label(u.role)}</span></td><td>{u.role === 'TEACHER' ? '—' : (u.children || []).map(c => c.name).join(', ') || 'None linked'}</td>
           <td><span className={`status-pill ${u.isActive ? 'active' : 'suspended'}`}><i />{u.isActive ? 'ACTIVE' : 'INACTIVE'}</span></td>
           <td><RowButtons extra={u.role !== 'SCHOOL_ADMIN' && <button className="secondary-button" style={{ height: 32, padding: '0 12px', fontSize: 12 }} onClick={() => toggle(u)}>{u.isActive ? 'Deactivate' : 'Activate'}</button>} onEdit={u.role === 'SCHOOL_ADMIN' ? null : () => open(u)} onDelete={u.role === 'SCHOOL_ADMIN' ? null : () => del(u)} /></td></tr>)}</tbody></table>
         {!rows.length && <div className="empty-state">No logins yet.</div>}</div></section>
     {dlg && <Modal title={dlg.edit ? 'Edit login' : 'Add login'} onClose={() => setDlg(null)}><form onSubmit={save}>
-      {!dlg.edit && <label className="field-label">Role<select className="plain-input" value={f.role} onChange={e => setF({ ...f, role: e.target.value, studentIds: [] })}>{ROLES.map(r => <option key={r}>{r}</option>)}</select></label>}
+      {!dlg.edit && <label className="field-label">Role<select className="plain-input" value={f.role} onChange={e => setF({ ...f, role: e.target.value, studentIds: [] })}>{ROLES.map(r => <option key={r} value={r}>{label(r)}</option>)}</select></label>}
       <label className="field-label"><span>Name <span style={{ color: '#c65353' }}>*</span></span><input className="plain-input" required value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></label>
       <label className="field-label"><span>Email (login) <span style={{ color: '#c65353' }}>*</span></span><input className="plain-input" type="email" required value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></label>
       <label className="field-label">{dlg.edit ? 'New password (leave blank to keep)' : 'Password (10+ characters) *'}<input className="plain-input" type="password" autoComplete="new-password" required={!dlg.edit} minLength={dlg.edit && !f.password ? 0 : 10} value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></label>

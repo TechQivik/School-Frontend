@@ -58,7 +58,9 @@ function RolesBoard({ base }) {
           {editable && <div style={{ display: 'flex', gap: 8 }}><button className="secondary-button" disabled={busy} onClick={reset}>Reset to default</button><button className="primary-button" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save menus'}</button></div>}</div>
           {!visible.length ? <div className="empty-state">No modules available.{!isSuper ? ' Your plan or the Super Admin has not enabled any.' : ''}</div> :
             <div className="table-scroll"><table className="data-table"><thead><tr><th>Module (menu)</th>{ACTIONS.map(a => <th key={a} style={{ textAlign: 'center' }}>{a}</th>)}</tr></thead>
-              <tbody>{visible.map(m => <tr key={m}><td><strong>{humanize(m)}</strong></td>{ACTIONS.map(a => <td key={a} style={{ textAlign: 'center' }}>
+              <tbody>{visible.map(m => <tr key={m}><td><strong>{data.moduleLabels?.[m] || humanize(m)}</strong>
+                {!!data.moduleScreens?.[m]?.length && <span className="muted-line" style={{ display: 'block' }}>Screens: {data.moduleScreens[m].map(screen => screen.name).join(', ')}</span>}
+              </td>{ACTIONS.map(a => <td key={a} style={{ textAlign: 'center' }}>
                 <input type="checkbox" style={{ width: 18, height: 18, opacity: can(m, a) ? 1 : 0.25 }} disabled={!editable || !can(m, a)} checked={(draft[m] || []).includes(a)} onChange={() => toggle(m, a)} /></td>)}</tr>)}</tbody></table></div>}
         </section>}
     </>}

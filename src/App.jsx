@@ -7,6 +7,7 @@ import SchoolsPage from './modules/super-admin/schools/SchoolsPage'
 import SubscriptionsPage from './modules/super-admin/subscriptions/SubscriptionsPage'
 import PlansPage from './modules/super-admin/subscription-plans/PlansPage'
 import ModuleManagementPage from './modules/super-admin/module-management/ModuleManagementPage'
+import ModuleMasterPage from './modules/super-admin/module-management/ModuleMasterPage'
 import PlaceholderPage from './components/common/PlaceholderPage'
 import ModulePage from './modules/school/ModulePage'
 import { SCHOOL_MODULES } from './modules/school/moduleConfig'
@@ -24,6 +25,7 @@ import ResultsPage from './modules/school/exams/ResultsPage'
 import ReportCardDesignPage from './modules/school/exams/ReportCardDesignPage'
 import QuestionPapersPage from './modules/school/exams/QuestionPapersPage'
 import AttendancePage from './modules/school/pages/AttendancePage'
+import DynamicModulePage from './modules/school/DynamicModulePage'
 
 export default function App() {
   return <Routes>
@@ -35,6 +37,7 @@ export default function App() {
       <Route path="/super-admin/dashboard" element={<SuperAdminDashboard />} />
       <Route path="/super-admin/schools" element={<SchoolsPage />} />
       <Route path="/super-admin/subscriptions" element={<SubscriptionsPage />} />
+      <Route path="/super-admin/module-master" element={<ModuleMasterPage />} />
       <Route path="/super-admin/plans" element={<PlansPage />} />
       <Route path="/super-admin/modules" element={<ModuleManagementPage />} />
       <Route path="/super-admin/admins" element={<AdminUsersPage />} />
@@ -57,6 +60,8 @@ export default function App() {
       <Route path="/school/roles" element={<UserRolesPage base="/school" />} />
       <Route path="/school/reports" element={<SchoolReportsPage />} />
       <Route path="/school/settings" element={<SchoolSettingsPage />} />
+      <Route path="/school/modules/:moduleKey/:screenKey" element={<DynamicModulePage />} />
+      <Route path="/school/modules/:moduleKey" element={<DynamicModulePage />} />
       <Route path="/school/*" element={<PlaceholderPage title="School workspace" />} />
     </Route>
     <Route path="*" element={<Navigate to="/super-admin/login" replace />} />

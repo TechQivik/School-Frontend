@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { GraduationCap, Users, BookOpen, CalendarCheck, Wallet, RefreshCw, AlertTriangle, Clock3 } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader'
-import { Trend, compactMoney, fmtDate, fmtDateTime, money, monthLabel, timeAgo } from '../../../components/common/ui'
+import { Trend, compactMoney, fmtDate, fmtDateTime, humanize, money, monthLabel, timeAgo } from '../../../components/common/ui'
 import { api } from '../../../api/client'
 
 const Kpi = ({ label, value, icon: Icon, tone, caption }) => <div className="stat-card"><div className="stat-top"><span>{label}</span><div className={`stat-icon ${tone}`}><Icon size={19} /></div></div><div className="stat-value">{value}</div><div className="stat-bottom"><span>{caption}</span></div></div>
@@ -26,7 +26,7 @@ export default function SchoolDashboardPage() {
   const kpis = [
     d.people && ['Active students', d.people.students.toLocaleString('en-IN'), GraduationCap, 'violet', `${d.people.classes} class(es)`],
     d.teachers !== undefined && ['Teachers', d.teachers.toLocaleString('en-IN'), Users, 'green', d.parents !== undefined ? `${d.parents} parent(s) on record` : 'on staff'],
-    d.attendance && ["Today's attendance", at.percentage == null ? '—' : `${at.percentage}%`, CalendarCheck, 'blue', at.marked ? `${at.present} present · ${at.absent} absent` : `Not marked yet (${at.classesMarked}/${at.classes} classes)`],
+    d.attendance && ["Today's attendance", at.percentage == null ? '—' : `${at.percentage}%`, CalendarCheck, 'blue', at.marked ? `${at.present} present · ${at.absent} absent${at.partial ? ` · ${at.partial} one session` : ''}` : `Not marked yet (${at.classesMarked}/${at.classes} classes)`],
     fees && ['Fees collected', compactMoney(fees.collected), Wallet, 'orange', `${fees.collectionRate}% of ${compactMoney(fees.billed)} billed`],
   ].filter(Boolean)
   const links = QUICK.filter(([m]) => sub.modules.includes(m))
@@ -55,7 +55,7 @@ export default function SchoolDashboardPage() {
     </div>
 
     <div className="dashboard-grid lower-grid">
-      {d.attendance && <Panel title="Attendance — last 7 days" sub="% of students present or late">
+      {d.attendance && <Panel title="Attendance — last 7 days" sub="% of forenoon + afternoon sessions attended">
         <div className="chart-wrap" style={{ height: 210 }}><ResponsiveContainer><LineChart data={d.attendance.last7Days.map(x => ({ ...x, label: x.date.slice(5) }))}><CartesianGrid stroke="#e3ebf7" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis domain={[0, 100]} width={34} tick={{ fontSize: 11 }} /><Tooltip formatter={v => [v == null ? 'No data' : `${v}%`, 'Present']} /><Line dataKey="percentage" stroke="#1d63ed" strokeWidth={3} dot={{ r: 3 }} connectNulls /></LineChart></ResponsiveContainer></div>
       </Panel>}
       {d.people && d.fees && <Panel title="Students by class" link={['/school/students', 'Students']}><div className="chart-wrap" style={{ height: 210 }}>{d.people.studentsByClass.length ? <ResponsiveContainer><BarChart data={d.people.studentsByClass}><CartesianGrid stroke="#e3ebf7" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} width={30} tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="students" fill="#22b8f0" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer> : <Empty>No students yet.</Empty>}</div></Panel>}
@@ -63,7 +63,7 @@ export default function SchoolDashboardPage() {
 
     <div className="dashboard-grid lower-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
       {d.fees && <Panel title="Recent payments" link={['/school/fee-invoices', 'All']}>{d.fees.recentPayments.length ? <div className="list-rows">{d.fees.recentPayments.map((p, i) => <div key={i}><span><strong>{p.student || 'Student'}</strong><small>{p.mode} · {timeAgo(p.paidAt)}</small></span><strong>{money(p.amount)}</strong></div>)}</div> : <Empty>No payments yet.</Empty>}</Panel>}
-      {d.admissions && <Panel title="Admissions" sub={`${d.admissions.pending} awaiting decision`} link={['/school/admissions', 'Open']}>{Object.keys(d.admissions.byStatus).length ? <div className="list-rows">{Object.entries(d.admissions.byStatus).map(([k, v]) => <div key={k}><span>{k.charAt(0) + k.slice(1).toLowerCase()}</span><strong>{v}</strong></div>)}</div> : <Empty>No applications yet.</Empty>}</Panel>}
+      {d.admissions && <Panel title="Admissions" sub={`${d.admissions.pending} awaiting decision`} link={['/school/admissions', 'Open']}>{Object.keys(d.admissions.byStatus).length ? <div className="list-rows">{Object.entries(d.admissions.byStatus).map(([k, v]) => <div key={k}><span>{humanize(k)}</span><strong>{v}</strong></div>)}</div> : <Empty>No applications yet.</Empty>}</Panel>}
       {d.leaves && <Panel title="Pending leave requests" sub={`${d.leaves.pending} waiting`} link={['/school/leaves', 'Review']}>{d.leaves.items.length ? <div className="list-rows">{d.leaves.items.map(l => <div key={l._id}><span><strong>{l.applicantName || (l.applicantType === 'STAFF' ? 'Staff' : 'Student')}</strong><small>{l.applicantType === 'STAFF' ? 'Staff' : 'Student'} · {l.reason || 'No reason given'}</small></span><span>{fmtDate(l.fromDate)}</span></div>)}</div> : <Empty>Nothing pending.</Empty>}</Panel>}
       {d.exams && <Panel title="Upcoming exams" link={['/school/exams', 'All exams']}>{d.exams.length ? <div className="list-rows">{d.exams.map(x => <div key={x._id}><span><strong>{x.name}</strong><small>{x.published ? 'Results published' : 'Not published'}</small></span><span>{fmtDate(x.startDate)}</span></div>)}</div> : <Empty>No upcoming exams.</Empty>}</Panel>}
       {d.events && <Panel title="Upcoming events" link={['/school/events', 'All events']}>{d.events.length ? <div className="list-rows">{d.events.map(x => <div key={x._id}><strong>{x.name}</strong><span>{fmtDate(x.date)}</span></div>)}</div> : <Empty>No upcoming events.</Empty>}</Panel>}

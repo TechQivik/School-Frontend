@@ -19,3 +19,15 @@ export async function downloadFile(path, fallbackName = 'download') {
   const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 2000)
 }
+
+// Opens a file (e.g. a certificate PDF) in a new browser tab. The tab is opened first so pop-up blockers allow it.
+export async function viewFile(path) {
+  const w = window.open('', '_blank')
+  try {
+    const res = await fetch(BASE + path, { credentials: 'include' })
+    if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.message || 'Could not open the file') }
+    const url = URL.createObjectURL(await res.blob())
+    if (w) w.location.href = url; else window.location.href = url
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
+  } catch (e) { w?.close(); throw e }
+}

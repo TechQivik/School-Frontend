@@ -38,11 +38,14 @@ export function useTenant() {
   return t
 }
 export const resetTenantCache = () => { tenantCache = null; tenantPromise = null }
+const ACRONYMS = /\b(ai|tc|ncc|nss|sms|otp|upi|id|pdf|ptm)\b/g
 export const humanize = k => {
   const words = /^[A-Z0-9_]+$/.test(k) ? k.toLowerCase().replace(/_/g, ' ') : k.replace(/([A-Z])/g, ' $1').replace(/[-_]/g, ' ')   // ACADEMIC_YEAR -> academic year, adminNo -> admin No
-  return words.replace(/\bai\b/g, 'AI').replace(/^./, c => c.toUpperCase()).replace(/ [iI]d$/, '')   // AI_ASSISTANT -> AI assistant
+  return words.replace(/^./, c => c.toUpperCase()).replace(/ [iI]d$/, '').replace(ACRONYMS, m => m.toUpperCase())   // TC_ISSUED -> TC issued, AI_ASSISTANT -> AI assistant
 }
-export const fmtVal = v => v === true ? 'Yes' : v === false ? 'No' : Array.isArray(v) ? `${v.length} item(s)` : (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) ? v.slice(0, 10) : (v ?? '—')
+// Stored codes such as TC_ISSUED / SCHOOL_ADMIN / HALF_DAY are shown as words ("TC issued"). Plain values are left alone.
+export const label = v => typeof v === 'string' && /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$/.test(v) ? humanize(v) : v
+export const fmtVal = v => v === true ? 'Yes' : v === false ? 'No' : Array.isArray(v) ? `${v.length} item(s)` : (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v)) ? v.slice(0, 10) : (v == null || v === '' ? '—' : label(v))
 export const money = n => '₹' + Number(n || 0).toLocaleString('en-IN')
 
 // ---- shared formatting helpers (dashboards, subscriptions)

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Plus, Search } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader'
-import { ErrorBox, Modal, OkBox, Pager, RowButtons } from '../../../components/common/ui'
+import { ErrorBox, Modal, OkBox, Pager, RowButtons, label } from '../../../components/common/ui'
 import { api } from '../../../api/client'
 import { useAuth } from '../../../context/AuthContext'
 
@@ -35,9 +35,9 @@ export default function AdminUsersPage() {
     <div className="stats-mini">{['SUPER_ADMIN', 'SCHOOL_ADMIN', 'TEACHER', 'PARENT'].map(r => <div key={r}><span>{r.replace('_', ' ')}</span><strong>{counts[r] || 0}</strong></div>)}</div>
     <OkBox msg={ok} /><ErrorBox msg={!dlg ? err : ''} />
     <section className="panel listing-panel"><div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search name or email…" value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} /></div>
-      <select className="plain-input" style={{ width: 190 }} value={role} onChange={e => { setRole(e.target.value); setPage(1) }}><option value="">All roles</option>{ROLES.map(r => <option key={r}>{r}</option>)}</select></div>
+      <select className="plain-input" style={{ width: 190 }} value={role} onChange={e => { setRole(e.target.value); setPage(1) }}><option value="">All roles</option>{ROLES.map(r => <option key={r} value={r}>{label(r)}</option>)}</select></div>
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>School</th><th>Status</th><th className="action-col">Action</th></tr></thead>
-        <tbody>{rows.map(u => <tr key={u._id}><td><strong>{u.name}</strong>{isSelf(u) && ' (you)'}</td><td>{u.email}</td><td><span className="plan-tag standard">{u.role}</span></td><td>{u.schoolId?.name || '—'}</td>
+        <tbody>{rows.map(u => <tr key={u._id}><td><strong>{u.name}</strong>{isSelf(u) && ' (you)'}</td><td>{u.email}</td><td><span className="plan-tag standard">{label(u.role)}</span></td><td>{u.schoolId?.name || '—'}</td>
           <td><span className={`status-pill ${u.isActive ? 'active' : 'suspended'}`}><i />{u.isActive ? 'ACTIVE' : 'INACTIVE'}</span></td>
           <td><RowButtons extra={!isSelf(u) && <button className="secondary-button" style={{ height: 32, padding: '0 12px', fontSize: 12 }} onClick={() => toggle(u)}>{u.isActive ? 'Deactivate' : 'Activate'}</button>} onEdit={() => open(u)} onDelete={isSelf(u) ? null : () => del(u)} /></td></tr>)}</tbody></table>
         {!rows.length && <div className="empty-state">No users found.</div>}</div><Pager pagination={pg} onPage={setPage} /></section>
@@ -45,7 +45,7 @@ export default function AdminUsersPage() {
       <label className="field-label">Name<input className="plain-input" required value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></label>
       <label className="field-label">Email<input className="plain-input" type="email" required value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></label>
       <label className="field-label">{dlg.edit ? 'New password (leave blank to keep)' : 'Password (10+ characters)'}<input className="plain-input" type="password" autoComplete="new-password" required={!dlg.edit} minLength={dlg.edit && !f.password ? 0 : 10} value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></label>
-      <label className="field-label">Role<select className="plain-input" disabled={dlg.edit && isSelf(dlg.edit)} value={f.role} onChange={e => setF({ ...f, role: e.target.value })}>{ROLES.map(r => <option key={r}>{r}</option>)}</select></label>
+      <label className="field-label">Role<select className="plain-input" disabled={dlg.edit && isSelf(dlg.edit)} value={f.role} onChange={e => setF({ ...f, role: e.target.value })}>{ROLES.map(r => <option key={r} value={r}>{label(r)}</option>)}</select></label>
       {!dlg.edit && f.role !== 'SUPER_ADMIN' && <><label className="field-label">School<select className="plain-input" required value={f.schoolId} onChange={e => setF({ ...f, schoolId: e.target.value, branchId: '' })}><option value="">Select school</option>{schools.map(s => <option key={s._id} value={s._id}>{s.name}</option>)}</select></label>
         <label className="field-label">Branch<select className="plain-input" value={f.branchId} onChange={e => setF({ ...f, branchId: e.target.value })}><option value="">Main branch</option>{branches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}</select></label></>}
       {dlg.edit && !isSelf(dlg.edit) && <label className="field-label" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><input type="checkbox" checked={!!f.isActive} onChange={e => setF({ ...f, isActive: e.target.checked })} /> Account active</label>}

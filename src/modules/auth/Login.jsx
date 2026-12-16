@@ -20,7 +20,7 @@ export default function Login({ portal }) {
   }
   return <div className="login-page">
     <div className="login-left">
-      <div className="login-brand"><div className="brand-mark"><GraduationCap size={22}/></div><span>School Management</span></div>
+      <div className="login-brand"><div className="brand-mark logo"><img src="/logo.png" alt="TQ" /></div><span>TQ School Management</span></div>
       <div className="login-promo">
         {/* <div className="promo-pill"><span/> ONE PLATFORM. EVERY SCHOOL.</div> */}
         <h1>Make school<br/><em>management</em><br/>feel effortless.</h1><p>Bring your school community, daily operations and academic journey together in one beautifully simple workspace.</p>
