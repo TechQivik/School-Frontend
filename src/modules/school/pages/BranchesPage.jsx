@@ -4,6 +4,7 @@ import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, Modal, NoAccess, OkBox, RowButtons, usePerm } from '../../../components/common/ui'
 import { capWords } from '../../../utils/format'
 import { api } from '../../../api/client'
+import { useConfirm } from '../../../components/common/ConfirmProvider'
 
 const blank = { name: '', code: '', city: '', address: '', phone: '', incharge: '', parentBranchId: '' }
 const small = { height: 32, padding: '0 12px', fontSize: 12 }
@@ -11,6 +12,7 @@ const small = { height: 32, padding: '0 12px', fontSize: 12 }
 // A school has one MAIN branch; every other campus is a SUB-BRANCH of it. Sub-branches are created inside the same school,
 // so no separate school account is needed.
 export default function BranchesPage() {
+  const confirm = useConfirm()
   const [rows, setRows] = useState([]), [dlg, setDlg] = useState(null), [f, setF] = useState(blank), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false)
   const load = useCallback(() => api('/branches').then(r => setRows(r.data.items)).catch(e => setErr(e.message)), [])
   useEffect(() => { load() }, [load])
@@ -33,7 +35,7 @@ export default function BranchesPage() {
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   const toggle = async b => { try { await api(`/branches/${b._id}`, { method: 'PATCH', body: { isActive: !b.isActive } }); load() } catch (x) { setErr(x.message) } }
-  const del = async b => { if (!confirm(`Delete ${b.name}?`)) return; try { await api(`/branches/${b._id}`, { method: 'DELETE' }); setOk('Branch deleted.'); load() } catch (x) { setErr(x.message) } }
+  const del = async b => { if (!(await confirm(`Delete ${b.name}?`, { title: 'Delete branch', confirmLabel: 'Delete branch', destructive: true }))) return; try { await api(`/branches/${b._id}`, { method: 'DELETE' }); setOk('Branch deleted.'); load() } catch (x) { setErr(x.message) } }
   const { loaded, can } = usePerm('MULTI_BRANCH')
   if (loaded && !can('view')) return <><PageHeader title="Branches" description="" /><NoAccess what="Branches" /></>
   const showActions = can('edit') || can('delete') || can('create')

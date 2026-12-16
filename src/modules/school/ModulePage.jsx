@@ -3,6 +3,7 @@ import { Plus, Search } from 'lucide-react'
 import PageHeader from '../../components/common/PageHeader'
 import FormFields from '../../components/common/FormFields'
 import { ErrorBox, Modal, NoAccess, OkBox, Pager, RowButtons, fmtVal, humanize, label, useTenant } from '../../components/common/ui'
+import { useConfirm } from '../../components/common/ConfirmProvider'
 import { REF_SOURCES } from './moduleConfig'
 import { fmtTime, normText } from '../../utils/format'
 import { api } from '../../api/client'
@@ -12,6 +13,7 @@ const allFields = fs => fs.flatMap(f => f[2] === 'lines' ? [f, ...f[3]] : [f])
 const btn = { height: 32, padding: '0 12px', fontSize: 12 }
 
 export default function ModulePage({ cfg }) {
+  const confirm = useConfirm()
   const { user } = useAuth()
   const tenant = useTenant()
   const perms = tenant?.permissions?.[cfg.module] || []
@@ -36,7 +38,14 @@ export default function ModulePage({ cfg }) {
   const cell = (key, v, row) => {
     if (cfg.render?.[key]) return cfg.render[key](row, lookups)
     const f = fieldOf(key)
-    if (f?.[2] === 'multiRef') { const src = REF_SOURCES[f[3]]; return (Array.isArray(v) ? v : v ? [v] : []).map(id => src.label((lookups[f[3]] || []).find(item => String((src.value || (o => o._id))(item)) === String(id)) || { _id: id, name: id })).join(', ') || '—' }
+    if (f?.[2] === 'multiRef') {
+      const src = REF_SOURCES[f[3]]
+      return (Array.isArray(v) ? v : v ? [v] : []).map(value => {
+        const id = value && typeof value === 'object' ? value._id : value
+        const item = (lookups[f[3]] || []).find(option => String((src.value || (o => o._id))(option)) === String(id))
+        return src.label(item || (value && typeof value === 'object' ? value : { _id: id, name: id }))
+      }).join(', ') || '—'
+    }
     if (f?.[2] === 'ref' && v) { const src = REF_SOURCES[f[3]]; if (src.value) return v; const it = (lookups[f[3]] || []).find(i => i._id === v) || (lookups[`${f[3]}-all`] || []).find(i => i._id === v); return it ? src.label(it) : '…' }
     if (f?.[2] === 'select' && v) { const hit = (f[3] || []).map(o => Array.isArray(o) ? o : [o, label(o)]).find(([x]) => x === v); if (hit) return hit[1] }
     if (f?.[2] === 'time') return fmtTime(v)
@@ -48,12 +57,13 @@ export default function ModulePage({ cfg }) {
   const openCreate = () => { setForm(cfg.defaults || {}); open('create', { title: `Add ${cfg.title.toLowerCase()}` }) }
   const openEdit = item => { const copy = JSON.parse(JSON.stringify(item)); setForm(cfg.toForm ? cfg.toForm(copy) : copy); open('edit', { item, title: `Edit ${cfg.title.toLowerCase()}` }) }
   const openHeader = h => { setForm({}); open('header', { header: h, title: h.label }) }
-  const startAction = (item, a) => {
+  const startAction = async (item, a) => {
     if (a.fields) {
       setForm(a.defaultValues ? a.defaultValues(item) : {})
       return open('action', { item, action: a, title: a.label })
     }
-    if (a.confirm && !confirm(a.confirm)) return
+    const message = typeof a.confirm === 'function' ? a.confirm(item) : a.confirm
+    if (message && !(await confirm(message, { title: a.label, confirmLabel: a.confirmLabel || 'Continue', destructive: a.destructive }))) return
     runAction(item, a, {})
   }
   const runAction = async (item, a, values) => {
@@ -75,19 +85,24 @@ export default function ModulePage({ cfg }) {
     if (invalid) return setFormErr(invalid)
     if (cfg.toBody && (dlg.mode === 'edit' || dlg.mode === 'create')) body = cfg.toBody(body)
     if (dlg.mode === 'action') return runAction(dlg.item, dlg.action, body)
+    const confirmation = cfg.confirmChange?.({ mode: dlg.mode, item: dlg.item, values: body })
+    if (confirmation && !(await confirm(confirmation, { title: 'Confirm approval', confirmLabel: 'Approve' }))) return
     setBusy(true)
     try {
       let headerResult
       if (dlg.mode === 'header') headerResult = await dlg.header.submit(body)
       else if (dlg.mode === 'create') {
-        if (cfg.createRequest) headerResult = await cfg.createRequest(body)
+        if (cfg.createRequest) {
+          if (user.role === 'SCHOOL_ADMIN' && !cfg.branchFromSelection) body.branchId = form.branchId || branches[0]?._id
+          headerResult = await cfg.createRequest(body)
+        }
         else { if (user.role === 'SCHOOL_ADMIN' && !cfg.branchFromSelection) body.branchId = form.branchId || branches[0]?._id; await api(`/school/${cfg.path}`, { method: 'POST', body }) }
       }
       else await api(`/school/${cfg.path}/${dlg.item._id}`, { method: 'PATCH', body })
       setOk(dlg.mode === 'header' ? (typeof dlg.header.done === 'function' ? dlg.header.done(headerResult) : dlg.header.done) : dlg.mode === 'create' && cfg.createRequest ? headerResult?.message || 'Saved.' : dlg.mode === 'create' ? 'Saved.' : 'Updated.'); setDlg(null); load()
     } catch (e2) { setFormErr(e2.message) } finally { setBusy(false) }
   }
-  const remove = async it => { if (!confirm('Delete this record permanently?')) return; try { await api(`/school/${cfg.path}/${it._id}`, { method: 'DELETE' }); setOk('Deleted.'); load() } catch (e) { setErr(e.message) } }
+  const remove = async it => { if (!(await confirm(`Delete ${cfg.title.toLowerCase()} record permanently?`, { title: 'Delete record', confirmLabel: 'Delete', destructive: true }))) return; try { await api(`/school/${cfg.path}/${it._id}`, { method: 'DELETE' }); setOk('Deleted.'); load() } catch (e) { setErr(e.message) } }
   const actionAllowed = a => can(a.perm || 'edit') && (!a.roles || a.roles.includes(user.role))   // row buttons that change data need Edit; Download needs only View
   const visibleActions = it => (cfg.actions || []).filter(a => (!a.show || a.show(it)) && actionAllowed(a))
   const hasActions = (can('edit') && cfg.fields.length > 0) || can('delete') || (cfg.actions || []).some(actionAllowed)

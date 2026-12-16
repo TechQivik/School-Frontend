@@ -8,6 +8,7 @@ import BulkInvoicePicker from './BulkInvoicePicker'
 import InvoicePaymentsPanel from './InvoicePaymentsPanel'
 import TransportStudentsPanel from './TransportStudentsPanel'
 import PortfolioStudentPicker from './PortfolioStudentPicker'
+import TeacherCertificatesField from './TeacherCertificatesField'
 
 // One config entry = one working screen (list + search + add + EDIT + DELETE) against /school/<path>.
 //   field = [key, label, type, opts, required]
@@ -45,9 +46,10 @@ export const SCHOOL_MODULES = [
       ['dob', 'DOB', 'date'], ['gender', 'Gender', 'select', [['MALE', 'Male'], ['FEMALE', 'Female'], ['OTHER', 'Other']]], ['status', 'Status', 'select', [['ACTIVE', 'Active'], ['TC_ISSUED', 'TC issued'], ['ALUMNI', 'Alumni']]],
       ['transportRouteId', 'Transport route (if the student uses the school bus)', 'ref', 'transport-routes'], ['address', 'Address', 'text']] },
   { key: 'teachers', module: 'TEACHERS', title: 'Teachers', path: 'teachers', cols: ['staffId', 'name', 'phone', 'experienceYears', 'employmentStatus', 'basicSalary'], heads: { experienceYears: 'Experience (years)', employmentStatus: 'Working status' },
+    createRequest: body => api('/school/teachers/with-certificates', { method: 'POST', body }),
     render: { employmentStatus: i => ({ WORKING: 'Working', NOTICE_PERIOD: 'Notice period', RELIEVED: 'Relieved' }[i.employmentStatus] || 'Working') },
     fields: [['staffId', 'Staff ID', 'text', null, '*'], ['name', 'Name', 'text', null, '*'], ['phone', 'Phone', 'text'], ['email', 'Email', 'text'], ['qualification', 'Qualification', 'text'], ['joiningDate', 'Joining date', 'date'],
-      ['experienceYears', 'Years of experience', 'number'], ['previousInstitutionCertificates', 'Previous institution certificates (document URL)', 'lines', [['name', 'Certificate name', 'text'], ['institution', 'Institution', 'text'], ['year', 'Year', 'number'], ['documentUrl', 'Document URL', 'text']]],
+      ['experienceYears', 'Years of experience', 'number'], ['teacherCertificates', 'Previous institution certificates', 'custom', TeacherCertificatesField],
       ['guardianName', 'Guardian name', 'text'], ['guardianPhone', 'Guardian phone', 'text'], ['maritalStatus', 'Marital status', 'select', [['MARRIED', 'Married'], ['UNMARRIED', 'Unmarried']]],
       ['employmentStatus', 'Working status', 'select', [['WORKING', 'Working'], ['NOTICE_PERIOD', 'Notice period'], ['RELIEVED', 'Relieved']]], ['noticePeriodDays', 'Notice period (days)', 'number', null, null, v => v.employmentStatus === 'NOTICE_PERIOD'],
       ['basicSalary', 'Basic salary', 'number'], ['salaryAllowances', 'Salary allowances', 'number'], ['salaryDeductions', 'Salary deductions', 'number']],
@@ -60,6 +62,9 @@ export const SCHOOL_MODULES = [
     validate: v => v.studentIds?.length ? '' : 'Select at least one student for this parent.' },
   { key: 'admissions', module: 'ADMISSIONS', title: 'Admissions', path: 'admissions', cols: ['applicantName', 'appliedClass', 'appliedGroup', 'phone', 'status'], heads: { appliedClass: 'Class', appliedGroup: 'Group' },
     render: { appliedClass: i => (CLASS_OPTIONS.find(([v]) => v === i.appliedClass) || [, i.appliedClass])[1] || '—', appliedGroup: i => i.appliedGroup || '—' },
+    confirmChange: ({ item, values }) => values.status === 'APPROVED' && item?.status !== 'APPROVED'
+      ? 'Approve this admission application?'
+      : '',
     fields: [['applicantName', 'Applicant', 'text', null, '*'], ['appliedClass', 'Applied class', 'select', CLASS_OPTIONS], ['appliedGroup', 'Group', 'ref', 'groups', null, v => isSenior(v.appliedClass)],
       ['parentName', 'Parent name', 'text'], ['parentOccupation', 'Parent occupation', 'text'], ['guardianName', 'Guardian name', 'text'], ['phone', 'Parent mobile number', 'text'],
       ['status', 'Status', 'select', sel('APPLIED', 'SHORTLISTED', 'APPROVED', 'REJECTED')]],
@@ -72,7 +77,15 @@ export const SCHOOL_MODULES = [
     defaults: { isActive: true }, render: { isActive: i => i.isActive === false ? 'Inactive' : 'Active' },
     fields: [['name', 'Group name', 'text', null, '*'], ['isActive', 'Active', 'checkbox']] },
   { key: 'subjects', module: 'STUDENTS', title: 'Subjects', path: 'subjects', cols: ['name', 'code', 'classId', 'teacherId', 'maxMarks'], fields: [['name', 'Subject', 'text', null, '*'], ['code', 'Code', 'text'], ['classId', 'Class', 'ref', 'classes'], ['teacherId', 'Teacher', 'ref', 'teachers'], ['maxMarks', 'Max marks', 'number']] },
-  { key: 'homework', module: 'HOMEWORK', title: 'Homework', path: 'homework', cols: ['title', 'classId', 'subjectId', 'assignedTeacherId', 'dueDate'], heads: { assignedTeacherId: 'Assigned teacher' }, lookups: ['teachers', 'subjects'], render: { assignedTeacherId: (i, lk) => capWords((lk.teachers || []).find(t => t._id === i)?.name) || '—' }, fields: [['classId', 'Class', 'ref', 'classes', '*'], ['subjectId', 'Subject', 'ref', 'subjects'], ['assignedTeacherId', 'Assigned teacher', 'custom', HomeworkTeacherPicker, '*'], ['title', 'Title', 'text', null, '*'], ['description', 'Description', 'text'], ['dueDate', 'Due date', 'date']] },
+  { key: 'homework', module: 'HOMEWORK', title: 'Homework', path: 'homework', cols: ['title', 'classId', 'subjectId', 'assignedTeacherId', 'dueDate'], heads: { assignedTeacherId: 'Assigned teacher' }, lookups: ['teachers', 'subjects'],
+    render: { assignedTeacherId: (i, lk) => {
+      const assigned = i.assignedTeacherId ?? i.assignedTeacher
+      const id = assigned && typeof assigned === 'object' ? assigned._id : assigned
+      const linked = (lk.teachers || []).find(t => String(t._id) === String(id))
+      const name = i.assignedTeacherName || i.teacherName || (assigned && typeof assigned === 'object' ? assigned.name : '') || linked?.name
+      return capWords(name) || (typeof assigned === 'string' && !/^[a-f\d]{24}$/i.test(assigned) ? capWords(assigned) : '—')
+    } },
+    fields: [['classId', 'Class', 'ref', 'classes', '*'], ['subjectId', 'Subject', 'ref', 'subjects'], ['assignedTeacherId', 'Assigned teacher', 'custom', HomeworkTeacherPicker, '*'], ['title', 'Title', 'text', null, '*'], ['description', 'Description', 'text'], ['dueDate', 'Due date', 'date']] },
   { key: 'daily-activities', module: 'DAILY_ACTIVITIES', title: 'Daily activities', path: 'daily-activities', cols: ['title', 'classId', 'date', 'notes'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['title', 'Title', 'text', null, '*'], ['date', 'Date', 'date'], ['notes', 'Notes', 'text']] },
   { key: 'leaves', branchFromStudent: true, module: 'LEAVE', title: 'Leave', path: 'leaves', cols: ['applicantType', 'applicantId', 'academicYearId', 'classId', 'fromDate', 'toDate', 'reason', 'status'],
     heads: { applicantType: 'Type', applicantId: 'Name', academicYearId: 'Academic year', classId: 'Class' },
@@ -86,7 +99,10 @@ export const SCHOOL_MODULES = [
     validate: v => v.fromDate && v.toDate && v.toDate < v.fromDate ? 'The "To" date cannot be before the "From" date.' : '',
     fields: [['applicantType', 'Leave for', 'hidden'], ['academicYearId', 'Academic year', 'hidden'], ['classId', 'Class', 'hidden'], ['applicantId', 'Student / Staff', 'custom', LeaveApplicantPicker, '*'],
       ['fromDate', 'From', 'date', null, '*'], ['toDate', 'To', 'date', null, '*'], ['reason', 'Reason', 'text']],
-    actions: ['APPROVED', 'REJECTED'].map(s => ({ label: s === 'APPROVED' ? 'Approve' : 'Reject', show: i => i.status === 'PENDING', roles: ['SCHOOL_ADMIN'], submit: i => api(`/school/leaves/${i._id}/decision`, { method: 'PATCH', body: { status: s } }), done: `Leave ${s.toLowerCase()}.` })) },
+    actions: ['APPROVED', 'REJECTED'].map(s => ({ label: s === 'APPROVED' ? 'Approve' : 'Reject', show: i => i.status === 'PENDING', roles: ['SCHOOL_ADMIN'],
+      confirm: s === 'APPROVED' ? 'Approve this leave request?' : 'Reject this leave request?',
+      confirmLabel: s === 'APPROVED' ? 'Approve leave' : 'Reject leave', destructive: s === 'REJECTED',
+      submit: i => api(`/school/leaves/${i._id}/decision`, { method: 'PATCH', body: { status: s } }), done: `Leave ${s.toLowerCase()}.` })) },
   { key: 'exams', module: 'EXAMS', title: 'Examinations', path: 'exams', branchFromSelection: true, cols: ['name', 'classIds', 'term', 'startDate', 'schedule', 'published'], heads: { classIds: 'Classes', schedule: 'Subject times' }, lookups: ['classes', 'subjects'],
     render: { schedule: (i, lk) => (i.schedule || []).map(row => {
       const subject = (lk.subjects || []).find(s => s._id === row.subjectId)?.name || 'Subject'

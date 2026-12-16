@@ -4,10 +4,12 @@ import LoginLink from '../../../components/common/LoginLink'
 import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, Modal, OkBox, RowButtons, label } from '../../../components/common/ui'
 import { api } from '../../../api/client'
+import { useConfirm } from '../../../components/common/ConfirmProvider'
 
 const ROLES = ['TEACHER', 'PARENT', 'STUDENT']
 const blank = { name: '', email: '', password: '', role: 'TEACHER', phone: '', studentIds: [], branchId: '' }
 export default function UserAccountsPage() {
+  const confirm = useConfirm()
   const [rows, setRows] = useState([]), [role, setRole] = useState(''), [students, setStudents] = useState([]), [branches, setBranches] = useState([])
   const [dlg, setDlg] = useState(null), [f, setF] = useState(blank), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false)
   const load = useCallback(() => api(`/school/users${role ? `?role=${role}` : ''}`).then(r => setRows(r.data.items)).catch(e => setErr(e.message)), [role])
@@ -24,7 +26,7 @@ export default function UserAccountsPage() {
       setOk(dlg.edit ? 'Login updated.' : 'Login created.'); setDlg(null); load()
     } catch (x) { setErr(x.message) } finally { setBusy(false) } }
   const toggle = async u => { try { await api(`/school/users/${u._id}`, { method: 'PATCH', body: { isActive: !u.isActive } }); load() } catch (x) { setErr(x.message) } }
-  const del = async u => { if (!confirm(`Delete the login ${u.email}? The student/parent record itself is kept.`)) return; try { await api(`/school/users/${u._id}`, { method: 'DELETE' }); setOk('Login deleted.'); load() } catch (x) { setErr(x.message) } }
+  const del = async u => { if (!(await confirm(`Delete the login ${u.email}? The student/parent record itself is kept.`, { title: 'Delete login', confirmLabel: 'Delete login', destructive: true }))) return; try { await api(`/school/users/${u._id}`, { method: 'DELETE' }); setOk('Login deleted.'); load() } catch (x) { setErr(x.message) } }
   const pickKid = id => setF(s => ({ ...s, studentIds: s.role === 'STUDENT' ? [id] : s.studentIds.includes(id) ? s.studentIds.filter(x => x !== id) : [...s.studentIds, id] }))
   const kids = f.role === 'TEACHER' ? null : f.role === 'STUDENT'
     ? <label className="field-label">Linked student<select className="plain-input" value={f.studentIds[0] || ''} onChange={e => setF({ ...f, studentIds: e.target.value ? [e.target.value] : [] })}><option value="">Select student</option>{students.map(s => <option key={s._id} value={s._id}>{s.name} ({s.admissionNo})</option>)}</select></label>

@@ -3,10 +3,12 @@ import { Check, Plus, X } from 'lucide-react'
 import { humanize } from '../../../components/common/ui'
 import PageHeader from '../../../components/common/PageHeader'
 import { api } from '../../../api/client'
+import { useConfirm } from '../../../components/common/ConfirmProvider'
 
 const blank = { name: '', code: '', price: 0, billingCycle: 'YEARLY', maxStudents: 500, maxBranches: 1, modules: [] }
 
 export default function PlansPage() {
+  const confirm = useConfirm()
   const [plans, setPlans] = useState([])
   const [modules, setModules] = useState([])
   const [show, setShow] = useState(false)
@@ -38,7 +40,7 @@ export default function PlansPage() {
     catch (e) { setErr(e.message) }
   }
   const remove = async plan => {
-    if (!confirm(`Delete plan ${plan.name}?`)) return
+    if (!(await confirm(`Delete plan ${plan.name}?`, { title: 'Delete subscription plan', confirmLabel: 'Delete plan', destructive: true }))) return
     try { await api(`/plans/${plan._id}`, { method: 'DELETE' }); await load() }
     catch (e) { setErr(e.message) }
   }

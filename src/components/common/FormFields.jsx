@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { REF_SOURCES } from '../../modules/school/moduleConfig'
 import { normText, toTimeInput } from '../../utils/format'
 import { label } from './ui'
@@ -9,6 +10,56 @@ import DatePicker from './DatePicker'
 const toInput = (v, type) => ((type === 'date') && typeof v === 'string' ? v.slice(0, 10) : v ?? '')
 const Req = ({ r }) => r === '*' ? <span style={{ color: '#c65353' }}> *</span> : null
 const pair = o => Array.isArray(o) ? o : [o, label(o)]
+
+function MultiRefPicker({ source, sourceKey, items, value, onChange }) {
+  const [query, setQuery] = useState('')
+  const getValue = source.value || (item => item._id)
+  const selected = (Array.isArray(value) ? value : value ? [value] : []).map(item => String(item?._id || item))
+  const search = query.trim().toLowerCase()
+  const visible = items.filter(item => {
+    const board = String(item.board || '').toLowerCase()
+    return `${source.label(item)} ${board}`.toLowerCase().includes(search)
+  })
+  const groups = sourceKey === 'classes'
+    ? [...visible.reduce((map, item) => {
+      const board = item.board || 'Board not set'
+      map.set(board, [...(map.get(board) || []), item])
+      return map
+    }, new Map())]
+    : [['', visible]]
+  const toggle = item => {
+    const id = String(getValue(item))
+    onChange(selected.includes(id) ? selected.filter(value => value !== id) : [...selected, id])
+  }
+  const selectVisible = () => {
+    const ids = visible.map(item => String(getValue(item)))
+    onChange([...new Set([...selected, ...ids])])
+  }
+
+  return <div style={{ border: '1px solid #d5deea', borderRadius: 9, padding: 10, background: '#fff' }}>
+    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+      <strong style={{ fontSize: 12, color: '#334155' }}>{selected.length ? `${selected.length} selected` : 'Choose one or more classes'}</strong>
+      <div style={{ display: 'flex', gap: 10 }}>
+        <button type="button" onClick={selectVisible} disabled={!visible.length} style={{ border: 0, padding: 0, background: 'none', color: '#315fbd', fontSize: 12, cursor: 'pointer' }}>Select visible</button>
+        <button type="button" onClick={() => onChange([])} disabled={!selected.length} style={{ border: 0, padding: 0, background: 'none', color: '#315fbd', fontSize: 12, cursor: selected.length ? 'pointer' : 'default' }}>Clear</button>
+      </div>
+    </div>
+    <input className="plain-input" type="search" placeholder={sourceKey === 'classes' ? 'Search class or board…' : 'Search…'} value={query} onChange={event => setQuery(event.target.value)} />
+    <div style={{ maxHeight: 190, overflowY: 'auto', marginTop: 8, borderTop: '1px solid #edf1f6' }}>
+      {!visible.length && <div style={{ padding: 10, color: '#64748b', fontSize: 12 }}>No matching options.</div>}
+      {groups.map(([group, options]) => <div key={group || 'options'}>
+        {group && <div style={{ position: 'sticky', top: 0, padding: '6px 8px', background: '#f4f7fb', color: '#475569', fontSize: 11, fontWeight: 700 }}>{group}</div>}
+        {options.map(item => {
+          const id = String(getValue(item))
+          return <label key={id} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '7px 8px', cursor: 'pointer', fontSize: 13 }}>
+            <input type="checkbox" checked={selected.includes(id)} onChange={() => toggle(item)} />
+            <span>{source.label(item)}</span>
+          </label>
+        })}
+      </div>)}
+    </div>
+  </div>
+}
 
 function Input({ f, value, onChange, lookups, excludedValues = [] }) {
   const [key, , type, opts] = f
@@ -25,10 +76,7 @@ function Input({ f, value, onChange, lookups, excludedValues = [] }) {
     const src = REF_SOURCES[opts], items = lookups[opts]
     if (items === undefined) return <select className="plain-input" disabled><option>Loading…</option></select>
     if (!items.length) return <span style={{ fontSize: 11, color: '#c65353', fontWeight: 500 }}>{src.empty}</span>
-    const val = src.value || (o => o._id)
-    return <select className="plain-input" multiple size={Math.min(Math.max(items.length, 3), 6)} value={Array.isArray(value) ? value : []}
-      onChange={e => onChange(Array.from(e.target.selectedOptions, option => option.value))}>
-      {items.map(o => <option key={val(o)} value={val(o)}>{src.label(o)}</option>)}</select>
+    return <MultiRefPicker source={src} sourceKey={opts} items={items} value={value} onChange={onChange} />
   }
   if (type === 'select') {
     const list = opts.map(pair)
@@ -51,6 +99,10 @@ export default function FormFields({ fields, values, setValues, lookups }) {
     if (type === 'hidden') return null
     if (showIf && !showIf(values)) return null
     if (type === 'custom') { const Custom = opts; return <Custom key={key} values={values} setValues={setValues} lookups={lookups} /> }
+    if (type === 'multiRef') return <div className="field-label" key={key}>
+      <span>{text}<Req r={req} /></span>
+      <Input f={f} value={values[key]} onChange={v => set(key, v)} lookups={lookups} />
+    </div>
     if (type === 'lines') {
       const rows = values[key] || []
       const setRow = (i, k, v) => set(key, rows.map((r, j) => j === i ? { ...r, [k]: v } : r))

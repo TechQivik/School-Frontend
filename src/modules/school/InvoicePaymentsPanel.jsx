@@ -1,13 +1,20 @@
 import { useState } from 'react'
 import { api } from '../../api/client'
+import { useConfirm } from '../../components/common/ConfirmProvider'
 
 const money = amount => `₹${Number(amount || 0).toLocaleString('en-IN')}`
 
 export default function InvoicePaymentsPanel({ values }) {
+  const confirm = useConfirm()
   const [payments, setPayments] = useState(values.payments || [])
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const decide = async (payment, status) => {
+    const approved = status === 'APPROVED'
+    if (!(await confirm(
+      approved ? `Confirm that ₹${Number(payment.amount || 0).toLocaleString('en-IN')} was received?` : 'Reject this parent-reported payment?',
+      { title: approved ? 'Confirm payment received' : 'Reject payment report', confirmLabel: approved ? 'Confirm received' : 'Reject payment', destructive: !approved }
+    ))) return
     setBusy(String(payment._id)); setError('')
     try {
       const response = await api(`/school/fee-invoices/${values._id}/payments/${payment._id}/decision`, { method: 'PATCH', body: { status } })

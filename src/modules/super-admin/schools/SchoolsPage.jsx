@@ -4,9 +4,11 @@ import { Plus, Search, School } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, Modal, OkBox, Pager, RowButtons } from '../../../components/common/ui'
 import { api } from '../../../api/client'
+import { useConfirm } from '../../../components/common/ConfirmProvider'
 
 const blank = { name: '', code: '', city: '', state: 'Tamil Nadu', phone: '', address: '', adminName: '', adminEmail: '', adminPassword: '', planId: '' }
 export default function SchoolsPage() {
+  const confirm = useConfirm()
   const [sp, setSp] = useSearchParams(), statusFilter = sp.get('status') || ''
   const [rows, setRows] = useState([]), [pg, setPg] = useState(null), [page, setPage] = useState(1), [plans, setPlans] = useState([]), [search, setSearch] = useState('')
   const [dlg, setDlg] = useState(null), [f, setF] = useState(blank), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false), [del, setDel] = useState(null), [code, setCode] = useState('')
@@ -37,7 +39,7 @@ export default function SchoolsPage() {
       } else await api('/schools', { method: 'POST', body: f })
       setOk(dlg.edit ? 'School updated.' : 'School created with main branch, admin login and subscription.'); setDlg(null); load() } catch (x) { setErr(x.message) } finally { setBusy(false) } }
   const setStatus = async (id, status) => {
-    if (status === 'SUSPENDED' && !confirm('Suspend this school? Its logins stop working and its subscription is suspended too. Set it back to Active to restore both.')) return load()
+    if (status === 'SUSPENDED' && !(await confirm('Suspend this school? Its logins stop working and its subscription is suspended too. Set it back to Active to restore both.', { title: 'Suspend school', confirmLabel: 'Suspend', destructive: true }))) return load()
     try { const r = await api(`/schools/${id}/status`, { method: 'PATCH', body: { status } }); setErr(''); setOk(r.message || 'School status updated.'); load() } catch (x) { setErr(x.message) } }
   const doDelete = async e => { e.preventDefault(); setBusy(true); setErr('')
     try { const r = await api(`/schools/${del._id}`, { method: 'DELETE', body: { confirmCode: code } }); setOk(r.message); setDel(null); setCode(''); load() } catch (x) { setErr(x.message) } finally { setBusy(false) } }

@@ -4,12 +4,14 @@ import { ErrorBox, Modal, OkBox, humanize } from '../../../components/common/ui'
 import { capWords } from '../../../utils/format'
 import LoginLink from '../../../components/common/LoginLink'
 import { api } from '../../../api/client'
+import { useConfirm } from '../../../components/common/ConfirmProvider'
 
 const ACTIONS = ['view', 'create', 'edit', 'delete']
 
 // School -> Academic year -> Teacher -> modules.  Whatever is ticked here becomes that teacher's menu after login.
 // base='/admin' (Super Admin picks any school) or '/school' (School Admin: own school).
 export default function TeacherAccessPanel({ base }) {
+  const confirm = useConfirm()
   const isSuper = base === '/admin'
   const [schools, setSchools] = useState([]), [schoolId, setSchoolId] = useState(''), [ctx, setCtx] = useState(null)
   const [yearId, setYearId] = useState(''), [userId, setUserId] = useState('')
@@ -42,7 +44,7 @@ export default function TeacherAccessPanel({ base }) {
   const setAllView = on => setDraft(d => ({ ...d, ...Object.fromEntries(modules.map(m => [m, on ? [...new Set([...(d[m] || []), 'view'])] : []])) }))
   const run = async (fn, msg) => { setBusy(true); setErr(''); setOk(''); try { const r = await fn(); setOk(typeof msg === 'function' ? msg(r) : msg); await loadCtx(); loadMatrix() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
   const save = () => run(() => api(`${root}/${userId}`, { method: 'PUT', body: { academicYearId: yearId, permissions: draft } }), r => r.message)
-  const reset = () => confirm('Remove this teacher\'s personal access for the selected year? They will follow the Teacher role setting again.') && run(() => api(`${root}/${userId}/reset?academicYearId=${yearId}`, { method: 'POST' }), r => r.message)
+  const reset = async () => { if (await confirm('Remove this teacher\'s personal access for the selected year? They will follow the Teacher role setting again.', { title: 'Reset teacher access', confirmLabel: 'Reset access' })) await run(() => api(`${root}/${userId}/reset?academicYearId=${yearId}`, { method: 'POST' }), r => r.message) }
   const hasCustom = tid => ctx?.custom.some(c => String(c.userId) === String(tid) && String(c.academicYearId) === String(yearId))
   const allowedCount = useMemo(() => modules.filter(m => (draft?.[m] || []).includes('view')).length, [draft, modules])
 

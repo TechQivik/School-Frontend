@@ -5,6 +5,7 @@ import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, OkBox, downloadCsv } from '../../../components/common/ui'
 import { api } from '../../../api/client'
 import { ExamSelect, useCan, useExams } from './common'
+import { useConfirm } from '../../../components/common/ConfirmProvider'
 
 function parseCsv(text) {
   const rows = [], row = []
@@ -28,6 +29,7 @@ function parseCsv(text) {
 
 /** Teachers enter marks for one subject of one exam: whole class on one screen, absent tick, instant checks. */
 export default function MarksEntryPage() {
+  const confirm = useConfirm()
   const [sp, setSp] = useSearchParams()
   const { exams, err: listErr } = useExams()
   const can = useCan()
@@ -114,9 +116,9 @@ export default function MarksEntryPage() {
     {!examId && <div className="panel empty-state">Choose an exam to start. Exams are created under <Link className="text-link" to="/school/exams">Examinations</Link>.</div>}
     {sheet && <section className="panel listing-panel">
       <div className="list-toolbar" style={{ flexWrap: 'wrap', gap: 10 }}>
-        {sheet.exam.classes.length > 1 && <select className="plain-input" value={sheet.exam.classId} onChange={e => { if (dirty && !confirm('You have unsaved marks. Leave this class?')) return; setParam('class', e.target.value) }}>
+        {sheet.exam.classes.length > 1 && <select className="plain-input" value={sheet.exam.classId} onChange={async e => { const nextClass = e.target.value; if (dirty && !(await confirm('You have unsaved marks. Leave this class?', { title: 'Unsaved marks', confirmLabel: 'Leave page', destructive: true }))) return; setParam('class', nextClass) }}>
           {sheet.exam.classes.map(c => <option key={c._id} value={c._id}>{c.name}{c.section ? ` ${c.section}` : ''}</option>)}</select>}
-        <div className="seg-tabs">{sheet.schedule.map(s => <button key={s.subjectId} className={String(s.subjectId) === String(sheet.subject?.subjectId) ? 'on' : ''} onClick={() => { if (dirty && !confirm('You have unsaved marks. Leave this subject?')) return; setParam('subject', s.subjectId) }}>
+        <div className="seg-tabs">{sheet.schedule.map(s => <button key={s.subjectId} className={String(s.subjectId) === String(sheet.subject?.subjectId) ? 'on' : ''} onClick={async () => { if (dirty && !(await confirm('You have unsaved marks. Leave this subject?', { title: 'Unsaved marks', confirmLabel: 'Leave page', destructive: true }))) return; setParam('subject', s.subjectId) }}>
           {s.subject} <small>{s.entered}/{rows.length}</small></button>)}</div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, alignItems: 'center' }}>
           <span className="muted-line">Max {max} · Pass {sheet.subject?.passMarks} · {filled}/{rows.length} filled</span>

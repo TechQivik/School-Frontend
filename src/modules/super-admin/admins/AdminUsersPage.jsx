@@ -4,10 +4,12 @@ import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, Modal, OkBox, Pager, RowButtons, label } from '../../../components/common/ui'
 import { api } from '../../../api/client'
 import { useAuth } from '../../../context/AuthContext'
+import { useConfirm } from '../../../components/common/ConfirmProvider'
 
 const ROLES = ['SUPER_ADMIN', 'SCHOOL_ADMIN', 'TEACHER', 'PARENT', 'STUDENT']
 const blank = { name: '', email: '', password: '', role: 'SCHOOL_ADMIN', schoolId: '', branchId: '' }
 export default function AdminUsersPage() {
+  const confirm = useConfirm()
   const { user: me } = useAuth()
   const [rows, setRows] = useState([]), [pg, setPg] = useState(null), [page, setPage] = useState(1), [search, setSearch] = useState(''), [role, setRole] = useState(''), [counts, setCounts] = useState({})
   const [schools, setSchools] = useState([]), [branches, setBranches] = useState([]), [dlg, setDlg] = useState(null), [f, setF] = useState(blank), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false)
@@ -28,7 +30,7 @@ export default function AdminUsersPage() {
     } catch (x) { setErr(x.message) } finally { setBusy(false) }
   }
   const toggle = async u => { try { await api(`/admin/users/${u._id}`, { method: 'PATCH', body: { isActive: !u.isActive } }); load() } catch (x) { setErr(x.message) } }
-  const del = async u => { if (!confirm(`Delete ${u.email}? This cannot be undone.`)) return; try { await api(`/admin/users/${u._id}`, { method: 'DELETE' }); setOk('User deleted.'); load() } catch (x) { setErr(x.message) } }
+  const del = async u => { if (!(await confirm(`Delete ${u.email}? This cannot be undone.`, { title: 'Delete user', confirmLabel: 'Delete user', destructive: true }))) return; try { await api(`/admin/users/${u._id}`, { method: 'DELETE' }); setOk('User deleted.'); load() } catch (x) { setErr(x.message) } }
   const isSelf = u => u._id === me.id
 
   return <><PageHeader title="Admin users" description="Owner-level control of every login on the platform: add other Super Admins, create a school's first School Admin, reset a forgotten password, or deactivate any account. Day-to-day teacher / parent logins are created by each school in its own User accounts." action={<button className="primary-button" onClick={() => open()}><Plus size={17} /> Add user</button>} />

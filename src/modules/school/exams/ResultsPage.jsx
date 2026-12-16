@@ -5,10 +5,12 @@ import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, OkBox, downloadCsv } from '../../../components/common/ui'
 import { api, downloadFile } from '../../../api/client'
 import { useAuth } from '../../../context/AuthContext'
+import { useConfirm } from '../../../components/common/ConfirmProvider'
 import { ExamSelect, Tabs, useCan, useExams } from './common'
 
 /** Class results with rank, publish / unpublish, report cards (one or all) and teacher remarks with AI drafts. */
 export default function ResultsPage() {
+  const confirm = useConfirm()
   const [sp, setSp] = useSearchParams()
   const { exams, err: listErr } = useExams()
   const { user } = useAuth(); const isAdmin = user?.role === 'SCHOOL_ADMIN'
@@ -21,11 +23,14 @@ export default function ResultsPage() {
   useEffect(() => { if (tab === 'remarks' && examId && !remarks) api(`/school/exams/${examId}/remarks${classId ? `?classId=${classId}` : ''}`).then(r => setRemarks(r.data.students.map(s => ({ ...s, dirty: false })))).catch(e => setErr(e.message)) }, [tab, examId, classId, remarks])
 
   const run = async (key, fn) => { setBusy(key); setErr(''); setOk(''); try { await fn() } catch (e) { setErr(e.message) } finally { setBusy('') } }
-  const publish = (force = false) => run('pub', async () => {
+  const publish = async (force = false) => {
+    if (!force && !(await confirm('Publish these results to parents now?', { title: 'Publish results', confirmLabel: 'Publish results' }))) return
+    return run('pub', async () => {
     try { const r = await api(`/school/exams/${examId}/publish`, { method: 'POST', body: { force } }); setOk(r.message); load() }
-    catch (e) { if (e.status === 409 && !force && confirm(`${e.message}\n\nPublish anyway?`)) { const r = await api(`/school/exams/${examId}/publish`, { method: 'POST', body: { force: true } }); setOk(r.message); load() } else throw e }
-  })
-  const unpublish = () => confirm('Unpublish results? Parents will stop seeing them until you publish again.') && run('pub', async () => { const r = await api(`/school/exams/${examId}/unpublish`, { method: 'POST' }); setOk(r.message); load() })
+    catch (e) { if (e.status === 409 && !force && await confirm(`${e.message}\n\nPublish anyway?`, { title: 'Publish results with warnings', confirmLabel: 'Publish anyway' })) { const r = await api(`/school/exams/${examId}/publish`, { method: 'POST', body: { force: true } }); setOk(r.message); load() } else throw e }
+    })
+  }
+  const unpublish = async () => { if (await confirm('Unpublish results? Parents will stop seeing them until you publish again.', { title: 'Unpublish results', confirmLabel: 'Unpublish results', destructive: true })) await run('pub', async () => { const r = await api(`/school/exams/${examId}/unpublish`, { method: 'POST' }); setOk(r.message); load() }) }
   const card = (sid, name) => run('rc' + (sid || 'all'), () => downloadFile(`${sid ? `/school/exams/${examId}/report-card/${sid}` : `/school/exams/${examId}/report-cards`}?classId=${d.exam.classId}`, `report-card-${name}.pdf`))
   const aiDraft = () => run('ai', async () => {
     const empty = remarks.filter(r => !r.remark.trim() && r.result !== 'PENDING').map(r => r.studentId)

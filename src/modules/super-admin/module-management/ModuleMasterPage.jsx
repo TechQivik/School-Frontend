@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, OkBox } from '../../../components/common/ui'
 import { api } from '../../../api/client'
+import { useConfirm } from '../../../components/common/ConfirmProvider'
 import './ModuleMasterPage.css'
 
 const blank = { key: '', name: '' }
@@ -26,6 +27,7 @@ const moveItem = (items, index, direction) => {
 }
 
 export default function ModuleMasterPage() {
+  const confirm = useConfirm()
   const [modules, setModules] = useState([])
   const [form, setForm] = useState(blank)
   const [editing, setEditing] = useState(null)
@@ -83,7 +85,7 @@ export default function ModuleMasterPage() {
   }
 
   const remove = async module => {
-    if (!confirm(`Delete ${module.name}? Its saved plan, subscription and role assignments will also be removed.`)) return
+    if (!(await confirm(`Delete ${module.name}? Its saved plan, subscription and role assignments will also be removed.`, { title: 'Delete module', confirmLabel: 'Delete module', destructive: true }))) return
     setErr('')
     setOk('')
     try {

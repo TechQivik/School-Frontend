@@ -230,7 +230,9 @@ h1,h2,h3,.brand-name,.stat-value,.page-heading h1{font-family:'Manrope','Plus Ja
 .date-picker-trigger-chevron{color:#9aa8bd;transform:rotate(90deg)}
 .date-picker-popover{position:absolute;top:calc(100% + 8px);left:0;z-index:40;width:min(310px,calc(100vw - 48px));padding:14px;border:1px solid #e4eaf4;border-radius:16px;background:#fff;box-shadow:0 18px 48px rgba(27,38,68,.2)}
 .date-picker-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-.date-picker-heading strong{color:#233450;font:700 14px Manrope,sans-serif}
+.date-picker-heading-selectors{display:flex;align-items:center;gap:6px}
+.date-picker-heading-selectors button{padding:5px 8px;border:0;border-radius:7px;background:transparent;color:#233450;font:700 14px Manrope,sans-serif}
+.date-picker-heading-selectors button:hover{background:#eff5ff;color:var(--b700)}
 .date-picker-nav{display:grid;width:30px;height:30px;place-items:center;border:1px solid #e7edf6;border-radius:9px;background:#f8faff;color:#526682}
 .date-picker-nav:hover{border-color:var(--b500);background:#eff5ff;color:var(--b700)}
 .date-picker-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -241,6 +243,39 @@ h1,h2,h3,.brand-name,.stat-value,.page-heading h1{font-family:'Manrope','Plus Ja
 .date-picker-day:hover{background:#edf4ff;color:var(--b700)}
 .date-picker-day.today{box-shadow:inset 0 0 0 1px #bfd3ff;color:var(--b700);font-weight:700}
 .date-picker-day.selected{background:var(--b600);color:#fff;font-weight:700;box-shadow:0 4px 10px rgba(49,104,219,.25)}
+.date-picker-choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-height:220px;align-content:center}
+.date-picker-choice-grid button{height:42px;border:0;border-radius:10px;background:transparent;color:#39465c;font-size:12px}
+.date-picker-choice-grid button:hover{background:#edf4ff;color:var(--b700)}
+.date-picker-choice-grid button.selected{background:var(--b600);color:#fff;font-weight:700;box-shadow:0 4px 10px rgba(49,104,219,.2)}
 .date-picker-footer{display:flex;justify-content:space-between;margin-top:10px;padding-top:9px;border-top:1px solid #eef1f6}
 .date-picker-footer button{border:0;background:transparent;color:var(--b700);font-size:11px;font-weight:650}
 .date-picker-footer button:disabled{color:#c3cad6;cursor:not-allowed}
+
+.confirm-backdrop{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:20px;background:rgba(20,30,52,.48);backdrop-filter:blur(4px);animation:confirm-fade-in .16s ease-out}
+.confirm-dialog{position:relative;width:min(440px,100%);padding:28px;border:1px solid #e7ecf4;border-radius:18px;background:#fff;box-shadow:0 24px 70px rgba(16,28,52,.25);animation:confirm-pop-in .18s ease-out}
+.confirm-close{position:absolute;top:14px;right:14px;display:grid;width:32px;height:32px;place-items:center;border:0;border-radius:9px;background:#f5f7fb;color:#728098}
+.confirm-close:hover{background:#edf1f7}
+.confirm-icon{display:grid;width:46px;height:46px;place-items:center;border-radius:14px;background:#fff5df;color:#d29322}
+.confirm-icon.destructive{background:#fff0ef;color:#d34b47}
+.confirm-dialog h2{margin:17px 0 7px;color:#24324a;font:750 18px Manrope,sans-serif}
+.confirm-dialog p{margin:0;color:#6d798d;font-size:13px;line-height:1.6;white-space:pre-line}
+.confirm-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:24px}
+.confirm-danger{border-color:#d94b47;background:#d94b47;box-shadow:none}
+.confirm-danger:hover{background:#bf3936}
+@keyframes confirm-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes confirm-pop-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.teacher-certificates{gap:9px}
+.teacher-certificate-upload{display:grid;gap:10px;padding:13px;border:1px solid #e6ecf5;border-radius:12px;background:#fbfcff}
+.teacher-certificate-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.teacher-certificate-fields .field-label{margin:0}
+.teacher-certificate-fields .plain-input{height:38px}
+.teacher-certificate-select{position:relative;width:max-content;max-width:100%;overflow:hidden}
+.teacher-certificate-select[aria-disabled=true]{opacity:.6;cursor:not-allowed}
+.teacher-certificate-select input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.teacher-certificate-list{display:grid;gap:8px}
+.teacher-certificate-item{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid #e8edf5;border-radius:11px;background:#fff}
+.teacher-certificate-icon{display:grid;width:34px;height:34px;flex-shrink:0;place-items:center;border-radius:9px;background:#edf4ff;color:#386ac3}
+.teacher-certificate-copy{display:grid;min-width:0;flex:1;gap:3px}
+.teacher-certificate-copy strong{overflow:hidden;color:#344158;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.teacher-certificate-copy small{overflow:hidden;color:#8a96a9;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){.teacher-certificate-fields{grid-template-columns:1fr}.teacher-certificate-item{flex-wrap:wrap}.teacher-certificate-item .secondary-button{margin-left:auto}}

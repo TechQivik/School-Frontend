@@ -27,9 +27,10 @@ import QuestionPapersPage from './modules/school/exams/QuestionPapersPage'
 import AttendancePage from './modules/school/pages/AttendancePage'
 import DynamicModulePage from './modules/school/DynamicModulePage'
 import TimetablePage from './modules/school/TimetablePage'
+import { ConfirmProvider } from './components/common/ConfirmProvider'
 
 export default function App() {
-  return <Routes>
+  return <ConfirmProvider><Routes>
     <Route path="/" element={<Navigate to="/super-admin/login" replace />} />
     <Route path="/super-admin/login" element={<Login portal="super-admin" />} />
     <Route path="/school/login" element={<Login portal="school" />} />
@@ -67,5 +68,5 @@ export default function App() {
       <Route path="/school/*" element={<PlaceholderPage title="School workspace" />} />
     </Route>
     <Route path="*" element={<Navigate to="/super-admin/login" replace />} />
-  </Routes>
+  </Routes></ConfirmProvider>
 }

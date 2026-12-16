@@ -4,6 +4,7 @@ import PageHeader from '../../components/common/PageHeader'
 import { ErrorBox, NoAccess, OkBox, usePerm } from '../../components/common/ui'
 import { api } from '../../api/client'
 import { capWords, classLabel } from '../../utils/format'
+import { useConfirm } from '../../components/common/ConfirmProvider'
 
 const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [7, 'Sun']]
 const TIME_PRESETS = [['08:00', '08:45'], ['08:45', '09:30'], ['09:45', '10:30'], ['10:30', '11:15'], ['11:30', '12:15'], ['13:00', '13:45'], ['13:45', '14:30'], ['14:30', '15:15'], ['15:15', '16:00'], ['16:00', '16:45'], ['16:45', '17:30'], ['17:30', '18:15']]
@@ -22,6 +23,7 @@ async function fetchAll(path) {
 }
 
 export default function TimetablePage() {
+  const confirm = useConfirm()
   const { loaded, can } = usePerm('TIMETABLE')
   const [classes, setClasses] = useState([])
   const [subjects, setSubjects] = useState([])
@@ -80,8 +82,8 @@ export default function TimetablePage() {
     const row = periods[periodIndex]
     updatePeriod(periodIndex, { days: { ...row.days, [day]: subjectId ? { subjectId, teacherId: selected?.teacherId || '' } : undefined } })
   }
-  const setClass = nextId => {
-    if (dirty && !confirm('Discard unsaved timetable changes?')) return
+  const setClass = async nextId => {
+    if (dirty && !(await confirm('Discard unsaved timetable changes?', { title: 'Unsaved timetable changes', confirmLabel: 'Discard changes', destructive: true }))) return
     setClassId(nextId)
   }
   const addPeriod = () => {
@@ -101,7 +103,7 @@ export default function TimetablePage() {
     }))
     const invalid = periods.find(row => DAYS.some(([day]) => row.days[day]?.subjectId) && (!row.startTime || !row.endTime || row.endTime <= row.startTime))
     if (invalid) { setErr(`Period ${invalid.period} needs a valid start and end time.`); return }
-    if (!entries.length && !confirm('This will clear the timetable for this class. Continue?')) return
+    if (!entries.length && !(await confirm('This will clear the timetable for this class. Continue?', { title: 'Clear class timetable', confirmLabel: 'Clear timetable', destructive: true }))) return
     setSaving(true); setErr(''); setOk('')
     try {
       const response = await api(`/school/timetable/class/${classId}`, { method: 'PUT', body: { items: entries } })

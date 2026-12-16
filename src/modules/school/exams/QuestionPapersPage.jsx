@@ -5,12 +5,14 @@ import { ErrorBox, OkBox, fmtDate } from '../../../components/common/ui'
 import { api, downloadFile } from '../../../api/client'
 import { pdfToText, fileToBase64 } from '../../../lib/pdfText'
 import { Tabs, useCan } from './common'
+import { useConfirm } from '../../../components/common/ConfirmProvider'
 
 const TYPES = [['mcq', 'Multiple choice', 1], ['fill', 'Fill in the blanks', 1], ['truefalse', 'True / false', 1], ['short', 'Short answer', 2], ['long', 'Long answer', 5]]
 const TYPE_NAME = Object.fromEntries(TYPES.map(([k, l]) => [k, l]))
 
 /** AI question papers: add chapters from PDFs, let AI write questions from them, pick questions, print the paper. */
 export default function QuestionPapersPage() {
+  const confirm = useConfirm()
   const can = useCan()
   const [tab, setTab] = useState('make'), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState('')
   const [classes, setClasses] = useState([]), [subjects, setSubjects] = useState([]), [chapters, setChapters] = useState(null), [papers, setPapers] = useState(null)
@@ -88,7 +90,7 @@ export default function QuestionPapersPage() {
           <div className="qp-chapters">{chapters === null ? <div className="empty-state">Loading…</div> : chapters.length ? chapters.map(c => <label key={c._id} className={pick.includes(c._id) ? 'on' : ''}>
             <input type="checkbox" checked={pick.includes(c._id)} onChange={e => setPick(p => e.target.checked ? [...p, c._id].slice(0, 6) : p.filter(x => x !== c._id))} />
             <span><b>{c.chapter}</b><small>{[c.className, c.subject, c.pages && `${c.pages} pages`, c.source === 'AI_READ' && 'read by AI'].filter(Boolean).join(' · ')}</small></span>
-            {can('QUESTION_PAPERS', 'delete') && <button className="icon-button" title="Remove chapter" onClick={e => { e.preventDefault(); confirm(`Remove "${c.chapter}"?`) && run('del', async () => { await api(`/school/question-bank/chapters/${c._id}`, { method: 'DELETE' }); setPick(p => p.filter(x => x !== c._id)); loadChapters() }) }}><Trash2 size={15} /></button>}
+            {can('QUESTION_PAPERS', 'delete') && <button className="icon-button" title="Remove chapter" onClick={async e => { e.preventDefault(); if (await confirm(`Remove "${c.chapter}"?`, { title: 'Remove chapter', confirmLabel: 'Remove', destructive: true })) await run('del', async () => { await api(`/school/question-bank/chapters/${c._id}`, { method: 'DELETE' }); setPick(p => p.filter(x => x !== c._id)); loadChapters() }) }}><Trash2 size={15} /></button>}
           </label>) : <div className="empty-state">No chapters yet. Add a chapter PDF to begin.</div>}</div>
         </div>
         <div>
@@ -127,7 +129,7 @@ export default function QuestionPapersPage() {
             <button className="secondary-button" style={{ height: 32, fontSize: 12 }} onClick={() => run('dl', () => downloadFile(`/school/question-papers/${p._id}/pdf`, 'question-paper.pdf'))}><Download size={14} /> Paper</button>
             <button className="secondary-button" style={{ height: 32, fontSize: 12 }} onClick={() => run('dl', () => downloadFile(`/school/question-papers/${p._id}/pdf?answers=1`, 'answer-key.pdf'))}><Download size={14} /> Answer key</button>
             <button className="secondary-button" style={{ height: 32, fontSize: 12 }} onClick={() => run('pr', () => printPaper(p._id))}>Print (any language)</button>
-            {can('QUESTION_PAPERS', 'delete') && <button className="secondary-button" style={{ height: 32, fontSize: 12, color: '#c53030' }} onClick={() => confirm(`Delete "${p.title}"?`) && run('del', async () => { await api(`/school/question-papers/${p._id}`, { method: 'DELETE' }); loadPapers() })}>Delete</button>}
+            {can('QUESTION_PAPERS', 'delete') && <button className="secondary-button" style={{ height: 32, fontSize: 12, color: '#c53030' }} onClick={async () => { if (await confirm(`Delete "${p.title}"?`, { title: 'Delete question paper', confirmLabel: 'Delete paper', destructive: true })) await run('del', async () => { await api(`/school/question-papers/${p._id}`, { method: 'DELETE' }); loadPapers() }) }}>Delete</button>}
           </div></td></tr>)}</tbody></table>
         {papers && !papers.length && <div className="empty-state">No saved papers yet.</div>}</div>}
     </section>

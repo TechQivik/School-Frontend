@@ -3,6 +3,7 @@ import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, OkBox, humanize } from '../../../components/common/ui'
 import { api } from '../../../api/client'
 import TeacherAccessPanel from './TeacherAccessPanel'
+import { useConfirm } from '../../../components/common/ConfirmProvider'
 
 const ACTIONS = ['view', 'create', 'edit', 'delete']
 const WHO = { SUPER_ADMIN: 'the Super Admin', SCHOOL_ADMIN: 'the School Admin' }
@@ -10,6 +11,7 @@ const WHO = { SUPER_ADMIN: 'the Super Admin', SCHOOL_ADMIN: 'the School Admin' }
 // Super Admin  (base '/admin'):  choose a school -> decide which modules that school's SCHOOL ADMIN sees. Teacher / Parent are shown read-only.
 // School Admin (base '/school'): decide which modules the school's TEACHER and PARENT logins see (only from what the School Admin has itself).
 function RolesBoard({ base }) {
+  const confirm = useConfirm()
   const isSuper = base === '/admin'
   const [schools, setSchools] = useState([]), [schoolId, setSchoolId] = useState('')
   const [data, setData] = useState(null), [role, setRole] = useState(isSuper ? 'SCHOOL_ADMIN' : 'TEACHER'), [draft, setDraft] = useState({})
@@ -35,7 +37,7 @@ function RolesBoard({ base }) {
   })
   const run = async (fn, msg) => { setBusy(true); setErr(''); setOk(''); try { await fn(); setOk(msg); await load() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
   const save = () => run(() => api(`${base}/roles/${role}/permissions${q}`, { method: 'PUT', body: { permissions: draft } }), isSuper ? 'Saved. The school admin\'s menu is updated (they see it after the next refresh / login).' : `Saved. ${cur.label} logins will see these menus after their next login.`)
-  const reset = () => confirm(isSuper ? 'Give this school admin full access to every module in the plan again?' : `Reset ${cur.label} menus to the defaults?`) && run(() => api(`${base}/roles/${role}/reset${q}`, { method: 'POST' }), 'Reset to defaults.')
+  const reset = async () => { if (await confirm(isSuper ? 'Give this school admin full access to every module in the plan again?' : `Reset ${cur.label} menus to the defaults?`, { title: 'Reset menu permissions', confirmLabel: 'Reset permissions' })) await run(() => api(`${base}/roles/${role}/reset${q}`, { method: 'POST' }), 'Reset to defaults.') }
   const visible = data ? data.modules.filter(m => !ceiling || (ceiling[m] || []).length) : []   // parents: only modules they could ever use
   const shown = visible.filter(m => (draft[m] || []).includes('view')).length
 
