@@ -2,7 +2,6 @@ import { api, downloadFile, viewFile } from '../../api/client'
 import { CLASS_OPTIONS, capWords, classLabel, isSenior } from '../../utils/format'
 import LeaveApplicantPicker from './LeaveApplicantPicker'
 import ClassStudentPicker from './ClassStudentPicker'
-import LowStockButton from './LowStockButton'
 
 // One config entry = one working screen (list + search + add + EDIT + DELETE) against /school/<path>.
 //   field = [key, label, type, opts, required]
@@ -69,20 +68,40 @@ export const SCHOOL_MODULES = [
     actions: [{ label: 'Publish results', show: i => !i.published, roles: ['SCHOOL_ADMIN'], confirm: 'Publish results? Marks will be locked.', submit: i => api(`/school/exams/${i._id}/publish`, { method: 'POST' }), done: 'Results published.' }] },
   { key: 'fee-structures', module: 'FEES', title: 'Fee structures', path: 'fee-structures', cols: ['name', 'classId', 'academicYearId', 'components'], fields: [['name', 'Name', 'text', null, '*'], ['academicYearId', 'Academic year', 'ref', 'academic-years', '*'], ['classId', 'Class (blank = all classes)', 'ref', 'classes'], ['components', 'Fee components', 'lines', [['title', 'Title', 'text'], ['amount', 'Amount', 'number'], ['dueDate', 'Due date', 'date']]]],
     actions: [{ label: 'Generate invoices', roles: ['SCHOOL_ADMIN'], confirm: 'Create invoices for every active student in scope? (Safe to repeat — no duplicates.)', submit: i => api(`/school/fee-structures/${i._id}/generate`, { method: 'POST' }), done: r => r.message }] },
-  { key: 'fee-invoices', branchFromStudent: true, module: 'FEES', title: 'Fee invoices', path: 'fee-invoices', cols: ['classId', 'studentId', 'title', 'category', 'amount', 'paid', 'status'], heads: { classId: 'Class', studentId: 'Student', category: 'Type' },
+  { key: 'fee-invoices', branchFromStudent: true, module: 'FEES', title: 'Fee invoices', path: 'fee-invoices', cols: ['classId', 'studentId', 'title', 'category', 'amount', 'paid', 'balance', 'status'], heads: { classId: 'Class', studentId: 'Student', category: 'Type', amount: 'Fee total', paid: 'Collected', balance: 'Balance' },
     lookups: ['classes', 'academic-years', 'students-all'],
     filters: [['classId', 'All classes', 'ref', 'classes'], ['category', 'All types', 'select', [['FEES', 'Fees'], ['TRANSPORT', 'Transport']]]],
     render: {
       classId: (i, lk) => classLabel((lk.classes || []).find(c => c._id === (i.classId || (lk['students-all'] || []).find(s => s._id === i.studentId)?.classId))),
       studentId: (i, lk) => { const s = (lk['students-all'] || []).find(x => x._id === i.studentId); return s ? `${capWords(s.name)} (${s.admissionNo})` : '…' },
       category: i => i.category === 'TRANSPORT' ? 'Transport' : 'Fees',
+      amount: i => `₹${Math.max(0, i.amount - (i.discount || 0)).toLocaleString('en-IN')}`,
+      paid: i => `₹${Number(i.paid || 0).toLocaleString('en-IN')}`,
+      balance: i => `₹${Math.max(0, i.amount - (i.discount || 0) - (i.paid || 0)).toLocaleString('en-IN')}`,
+      status: i => i.status === 'PAID' ? 'Fully paid' : i.status === 'PARTIAL' ? 'Partial' : 'Unpaid',
     },
     fields: [['classId', 'Class', 'hidden'], ['studentId', 'Student', 'custom', ClassStudentPicker, '*'], ['title', 'Title', 'text', null, '*'], ['amount', 'Amount', 'number', null, '*'], ['discount', 'Discount', 'number'], ['dueDate', 'Due', 'date']],
     actions: [{ label: 'Download', perm: 'view', roles: ['SCHOOL_ADMIN', 'TEACHER'], submit: i => downloadFile(`/school/fee-invoices/${i._id}/pdf`, 'invoice.pdf'), done: 'Invoice downloaded.' },
       { label: 'Record payment', show: i => i.status !== 'PAID', roles: ['SCHOOL_ADMIN'], fields: [['amount', 'Amount (₹)', 'number', null, '*'], ['mode', 'Mode', 'select', sel('CASH', 'UPI', 'CARD', 'ONLINE')], ['ref', 'Reference no', 'text']], submit: (i, v) => api(`/school/fee-invoices/${i._id}/pay`, { method: 'POST', body: v }), done: r => `Payment recorded. Receipt ${r.data.receiptNo}` }] },
   { key: 'timetable', module: 'TIMETABLE', title: 'Timetable', path: 'timetable', validate: v => v.startTime && v.endTime && v.endTime <= v.startTime ? 'End time must be after the start time.' : '', cols: ['classId', 'day', 'period', 'startTime', 'endTime', 'subjectId'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['day', 'Day (1 = Monday … 7)', 'number', null, '*'], ['period', 'Period', 'number', null, '*'], ['startTime', 'Start time', 'time'], ['endTime', 'End time', 'time'], ['subjectId', 'Subject', 'ref', 'subjects'], ['teacherId', 'Teacher', 'ref', 'teachers']] },
-  { key: 'transport', module: 'TRANSPORT', title: 'Transport', path: 'transport-routes', cols: ['name', 'vehicleNo', 'driverName', 'monthlyFee'], fields: [['name', 'Route', 'text', null, '*'], ['vehicleNo', 'Vehicle no', 'text'], ['driverName', 'Driver', 'text'], ['driverPhone', 'Driver phone', 'text'], ['monthlyFee', 'Monthly fee', 'number']],
-    actions: [{ label: 'Generate invoices', roles: ['SCHOOL_ADMIN'], fields: [['month', 'Month to bill', 'month', null, '*']], submit: (i, v) => api(`/school/transport-routes/${i._id}/invoices`, { method: 'POST', body: v }), done: r => r.message }] },
+  { key: 'transport', module: 'TRANSPORT', title: 'Transport', path: 'transport-routes', cols: ['name', 'vehicleNo', 'driverName', 'billingType', 'fee', 'billedTotal', 'collectedTotal', 'balanceTotal', 'invoiceTally'], heads: { billingType: 'Billing cycle', fee: 'Fee per billing cycle', billedTotal: 'Total billed', collectedTotal: 'Collected', balanceTotal: 'Outstanding', invoiceTally: 'Invoice status tally' },
+    toForm: route => ({ ...route, billingType: route.billingType || 'MONTHLY' }),
+    render: {
+      billingType: route => route.billingType === 'TERM' ? 'Term' : 'Monthly',
+      fee: route => `₹${Number((route.billingType === 'TERM' ? route.termFee : route.monthlyFee) || 0).toLocaleString('en-IN')} / ${route.billingType === 'TERM' ? 'term' : 'month'}`,
+      billedTotal: route => `₹${Number(route.feeSummary?.billed || 0).toLocaleString('en-IN')}`,
+      collectedTotal: route => `₹${Number(route.feeSummary?.collected || 0).toLocaleString('en-IN')}`,
+      balanceTotal: route => `₹${Number(route.feeSummary?.balance || 0).toLocaleString('en-IN')}`,
+      invoiceTally: route => `${route.feeSummary?.fullyPaid || 0} paid · ${route.feeSummary?.partial || 0} partial · ${route.feeSummary?.unpaid || 0} unpaid`,
+    },
+    fields: [['name', 'Route', 'text', null, '*'], ['vehicleNo', 'Vehicle no', 'text'], ['driverName', 'Driver name', 'text'], ['driverPhone', 'Driver phone', 'text'],
+      ['billingType', 'Billing cycle', 'select', [['MONTHLY', 'Monthly'], ['TERM', 'Term']], '*'],
+      ['monthlyFee', 'Monthly fee', 'number', null, '*', values => (values.billingType || 'MONTHLY') === 'MONTHLY'],
+      ['termFee', 'Fee per term', 'number', null, '*', values => values.billingType === 'TERM']],
+    actions: [{ label: 'Generate invoices', roles: ['SCHOOL_ADMIN'], defaultValues: route => ({ billingType: route.billingType || 'MONTHLY' }), fields: [
+      ['month', 'Month to bill', 'month', null, '*', values => values.billingType === 'MONTHLY'],
+      ['term', 'Term', 'select', [['TERM_1', 'Term 1'], ['TERM_2', 'Term 2'], ['TERM_3', 'Term 3']], '*', values => values.billingType === 'TERM'],
+    ], submit: (i, v) => api(`/school/transport-routes/${i._id}/invoices`, { method: 'POST', body: { ...v, billingType: i.billingType || 'MONTHLY' } }), done: r => r.message }] },
   { key: 'payroll', module: 'PAYROLL', title: 'Payroll', path: 'payroll', cols: ['staffId', 'teacherName', 'month', 'basic', 'lopDays', 'allowances', 'deductions', 'net', 'status'], heads: { staffId: 'Staff ID', teacherName: 'Staff name', lopDays: 'LOP days' },
     lookups: ['teachers'],
     render: {
@@ -91,8 +110,8 @@ export const SCHOOL_MODULES = [
       lopDays: i => i.lopDays ?? 0,
     },
     fields: [['allowances', 'Allowances (₹)', 'number'], ['deductions', 'Deductions (₹)', 'number'], ['lopDays', 'LOP days (loss of pay)', 'number'], ['status', 'Status', 'select', sel('DRAFT', 'PAID')]], noCreate: true,
-    headerActions: [{ label: 'Run payroll for month', roles: ['SCHOOL_ADMIN'], fields: [['month', 'Month', 'month', null, '*']], submit: v => api('/school/payroll/run', { method: 'POST', body: v }), done: r => r.message }] },
-  { key: 'inventory', module: 'INVENTORY', title: 'Inventory', path: 'inventory', cols: ['name', 'category', 'quantity', 'minStock'], headerExtra: LowStockButton, fields: [['name', 'Item', 'text', null, '*'], ['category', 'Category', 'text'], ['quantity', 'Quantity', 'number'], ['minStock', 'Min stock', 'number'], ['unit', 'Unit', 'text']] },
+    headerActions: [{ label: 'Run payroll', roles: ['SCHOOL_ADMIN'], fields: [['date', 'Date', 'date', null, '*']], submit: v => api('/school/payroll/run', { method: 'POST', body: { month: v.date.slice(0, 7) } }), done: r => r.message }] },
+  { key: 'inventory', module: 'INVENTORY', title: 'Inventory', path: 'inventory', cols: ['name', 'category', 'quantity', 'minStock'], fields: [['name', 'Item', 'text', null, '*'], ['category', 'Category', 'text'], ['quantity', 'Quantity', 'number'], ['minStock', 'Min stock', 'number'], ['unit', 'Unit', 'text']] },
   { key: 'events', module: 'EVENTS', title: 'Events & gallery', path: 'events', cols: ['name', 'date'], fields: [['name', 'Event', 'text', null, '*'], ['date', 'Date', 'date'], ['description', 'Description', 'text']] },
   { key: 'certificates', branchFromStudent: true, module: 'CERTIFICATES', title: 'Certificates', path: 'certificates', cols: ['serialNo', 'classId', 'studentId', 'type', 'issuedOn', 'remark'], heads: { classId: 'Class', studentId: 'Student', type: 'Certificate', remark: 'Purpose / remarks' },
     lookups: ['classes', 'academic-years', 'students-all'],

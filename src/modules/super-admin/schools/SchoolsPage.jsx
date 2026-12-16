@@ -13,9 +13,28 @@ export default function SchoolsPage() {
   const load = useCallback(() => api(`/schools?limit=15&page=${page}${search ? `&search=${encodeURIComponent(search)}` : ''}${statusFilter ? `&status=${statusFilter}` : ''}`).then(r => { setRows(r.data.items); setPg(r.data.pagination) }).catch(e => setErr(e.message)), [page, search, statusFilter])
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
   useEffect(() => { api('/plans').then(r => setPlans(r.data.items.filter(p => p.isActive))).catch(() => {}) }, [])
-  const open = s => { setErr(''); setF(s ? { name: s.name, city: s.city || '', state: s.state || '', phone: s.phone || '', address: s.address || '', email: s.email || '' } : blank); setDlg(s ? { edit: s } : {}) }
+  const open = async s => {
+    setErr('')
+    if (!s) { setF(blank); setDlg({}); return }
+    setBusy(true)
+    try {
+      const response = await api(`/schools/${s._id}`)
+      const { school, admin } = response.data
+      setF({
+        name: school.name, city: school.city || '', state: school.state || '', phone: school.phone || '',
+        address: school.address || '', email: school.email || '', adminName: admin?.name || '',
+        adminEmail: admin?.email || '', adminPassword: '',
+      })
+      setDlg({ edit: school, hasAdmin: !!admin })
+    } catch (e) { setErr(e.message) } finally { setBusy(false) }
+  }
   const save = async e => { e.preventDefault(); setBusy(true); setErr('')
-    try { if (dlg.edit) await api(`/schools/${dlg.edit._id}`, { method: 'PATCH', body: f }); else await api('/schools', { method: 'POST', body: f })
+    try {
+      if (dlg.edit) {
+        const body = { ...f }
+        if (!dlg.hasAdmin) { delete body.adminName; delete body.adminEmail; delete body.adminPassword }
+        await api(`/schools/${dlg.edit._id}`, { method: 'PATCH', body })
+      } else await api('/schools', { method: 'POST', body: f })
       setOk(dlg.edit ? 'School updated.' : 'School created with main branch, admin login and subscription.'); setDlg(null); load() } catch (x) { setErr(x.message) } finally { setBusy(false) } }
   const setStatus = async (id, status) => {
     if (status === 'SUSPENDED' && !confirm('Suspend this school? Its logins stop working and its subscription is suspended too. Set it back to Active to restore both.')) return load()
@@ -34,7 +53,9 @@ export default function SchoolsPage() {
         {!rows.length && <div className="empty-state">No schools yet.</div>}</div><Pager pagination={pg} onPage={setPage} /></section>
     {dlg && <Modal title={dlg.edit ? `Edit ${dlg.edit.name}` : 'Add a school'} subtitle={dlg.edit ? `Code ${dlg.edit.code} cannot be changed` : 'Creates main branch, admin login and subscription.'} onClose={() => setDlg(null)}>
       <form onSubmit={save}>{inp('name', 'School name')}{!dlg.edit && inp('code', 'School code')}{inp('city', 'City', 'text', false)}{inp('state', 'State', 'text', false)}{inp('phone', 'Phone', 'text', false)}{inp('address', 'Address', 'text', false)}
-        {!dlg.edit && <>{inp('adminName', 'Admin name')}{inp('adminEmail', 'Admin email', 'email')}{inp('adminPassword', 'Admin password (10+ chars)', 'password')}
+        {(!dlg.edit || dlg.hasAdmin) && <>{inp('adminName', 'Admin name')}{inp('adminEmail', 'Admin email', 'email')}{inp('adminPassword', dlg.edit ? 'New admin password (leave blank to keep current)' : 'Admin password (10+ chars)', 'password', !dlg.edit)}
+        {dlg.edit && <small className="muted-line">Passwords are not displayed. Enter a new password only when you want to reset it.</small>}</>}
+        {!dlg.edit && <>
           <label className="field-label">Plan<select className="plain-input" required value={f.planId} onChange={e => setF({ ...f, planId: e.target.value })}><option value="">Select plan</option>{plans.map(p => <option key={p._id} value={p._id}>{p.name} — ₹{p.price}/{p.billingCycle.toLowerCase()}</option>)}</select></label></>}
         <ErrorBox msg={err} /><div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setDlg(null)}>Cancel</button><button className="primary-button" disabled={busy}>{busy ? 'Saving…' : 'Save'}</button></div></form></Modal>}
     {del && <Modal title="Delete school permanently" subtitle="This removes the school and ALL its data." onClose={() => setDel(null)}>

@@ -1,6 +1,7 @@
 import { REF_SOURCES } from '../../modules/school/moduleConfig'
 import { normText, toTimeInput } from '../../utils/format'
 import { label } from './ui'
+import DatePicker from './DatePicker'
 
 // field = [key, label, type, opts, required, showIf?]
 //   type: text | number | date | month | time | select | checkbox | ref | lines | hidden | custom
@@ -30,7 +31,8 @@ function Input({ f, value, onChange, lookups }) {
   if (type === 'number') return <input className="plain-input" type="number" min="0" value={value ?? ''} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
   if (type === 'time') return <input className="plain-input" type="time" value={toTimeInput(value)} onChange={e => onChange(e.target.value)} />
   if (type === 'month') return <input className="plain-input" type="month" value={value ?? ''} onChange={e => onChange(e.target.value)} />   // calendar month picker -> "2026-12"
-  return <input className="plain-input" type={type === 'date' ? 'date' : 'text'} value={toInput(value, type)} onChange={e => onChange(type === 'date' ? e.target.value : normText(key, e.target.value))} />
+  if (type === 'date') return <DatePicker value={toInput(value, type)} onChange={onChange} />
+  return <input className="plain-input" type="text" value={toInput(value, type)} onChange={e => onChange(normText(key, e.target.value))} />
 }
 
 export default function FormFields({ fields, values, setValues, lookups }) {

@@ -48,7 +48,10 @@ export default function ModulePage({ cfg }) {
   const openEdit = item => { const copy = JSON.parse(JSON.stringify(item)); setForm(cfg.toForm ? cfg.toForm(copy) : copy); open('edit', { item, title: `Edit ${cfg.title.toLowerCase()}` }) }
   const openHeader = h => { setForm({}); open('header', { header: h, title: h.label }) }
   const startAction = (item, a) => {
-    if (a.fields) { setForm({}); return open('action', { item, action: a, title: a.label }) }
+    if (a.fields) {
+      setForm(a.defaultValues ? a.defaultValues(item) : {})
+      return open('action', { item, action: a, title: a.label })
+    }
     if (a.confirm && !confirm(a.confirm)) return
     runAction(item, a, {})
   }
@@ -86,11 +89,10 @@ export default function ModulePage({ cfg }) {
   const hasActions = (can('edit') && cfg.fields.length > 0) || can('delete') || (cfg.actions || []).some(actionAllowed)
 
   const headerButtons = (cfg.headerActions || []).filter(h => can(h.perm || 'create') && (!h.roles || h.roles.includes(user.role)))
-  const Extra = cfg.headerExtra
   if (tenant?.permissions && !can('view')) return <><PageHeader title={cfg.title} description="" /><NoAccess what={`the ${cfg.title} module`} /></>
   return <>
     <PageHeader title={cfg.title} description={`View${can('create') ? ', add' : ''}${can('edit') ? ', edit' : ''}${can('delete') ? ' and delete' : ''} ${cfg.title.toLowerCase()}.`}
-      action={<>{Extra && <Extra refresh={items} />}{headerButtons.map(h => <button key={h.label} className="secondary-button" onClick={() => openHeader(h)}>{h.label}</button>)}
+      action={<>{headerButtons.map(h => <button key={h.label} className="secondary-button" onClick={() => openHeader(h)}>{h.label}</button>)}
         {!cfg.noCreate && can('create') && <button className="primary-button" onClick={openCreate}><Plus size={17} /> Add</button>}</>} />
     <OkBox msg={ok} /><ErrorBox msg={err} />
     <section className="panel listing-panel">

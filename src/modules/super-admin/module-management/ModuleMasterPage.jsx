@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Plus, X } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, OkBox } from '../../../components/common/ui'
 import { api } from '../../../api/client'
+import './ModuleMasterPage.css'
 
 const blank = { key: '', name: '' }
 const fieldTypes = [
@@ -156,8 +157,9 @@ export default function ModuleMasterPage() {
     setErr('')
     setOk('')
     try {
-      const response = await api(`/modules/${screenModule._id}/screens`, { method: 'PUT', body: { screens } })
-      setModules(items => items.map(item => item._id === screenModule._id ? response.data.module : item))
+      await api(`/modules/${screenModule._id}/screens`, { method: 'PUT', body: { screens } })
+      const response = await api('/modules')
+      setModules(response.data.items)
       setScreenModule(null)
       setOk(`Screens updated for ${screenModule.name}.`)
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
@@ -197,10 +199,10 @@ export default function ModuleMasterPage() {
       </div>
     </div>}
     {screenModule && <div className="modal-backdrop" onClick={() => !busy && setScreenModule(null)}>
-      <div className="modal-card" style={{ maxHeight: '92vh', overflowY: 'auto' }} onClick={event => event.stopPropagation()}>
+      <div className="modal-card screen-config" onClick={event => event.stopPropagation()}>
         <div className="modal-heading"><div><h2>Manage screens</h2><p>{screenModule.name} ({screenModule.key})</p></div><button className="icon-button" disabled={busy} onClick={() => setScreenModule(null)}><X size={19} /></button></div>
         <p style={{ color: 'var(--muted)', fontSize: 13 }}>Create screens for this module and configure their fields. Active screens appear in school navigation; configured fields are rendered as an entry form when the screen is opened.</p>
-        <form onSubmit={addScreen} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', alignItems: 'end', gap: 10 }}>
+        <form onSubmit={addScreen} className="screen-config-grid screen-create-grid">
           <label className="field-label">Screen name<input className="plain-input" required maxLength={80} value={screenName} onChange={event => { const name = event.target.value; setScreenName(name); if (!screenKeyEdited) setScreenKey(name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '')) }} /></label>
           <label className="field-label">Screen key<input className="plain-input" required pattern="[A-Za-z][A-Za-z0-9_]*" value={screenKey} onChange={event => { setScreenKeyEdited(true); setScreenKey(event.target.value.toUpperCase()) }} /></label>
           <button className="secondary-button" style={{ marginBottom: 14 }}>Add</button>
@@ -222,7 +224,7 @@ export default function ModuleMasterPage() {
             <h3 style={{ margin: '0 0 12px' }}>Fields for {selectedScreen.name}</h3>
             {selectedScreen.fields?.length ? <div style={{ display: 'grid', gap: 10, marginBottom: 18 }}>
               {selectedScreen.fields.map((field, index) => <div key={`${field.key}-${index}`} className="panel" style={{ padding: 14, margin: 0 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 150px auto', gap: 10, alignItems: 'end' }}>
+                <div className="screen-config-grid existing-field-grid">
                   <label className="field-label">Field name<input className="plain-input" maxLength={50} pattern="[A-Za-z][A-Za-z0-9_]*" value={field.key} onChange={event => updateField(index, { key: event.target.value.toUpperCase() })} /></label>
                   <label className="field-label">Field label<input className="plain-input" maxLength={80} value={field.label} onChange={event => updateField(index, { label: event.target.value })} /></label>
                   <label className="field-label">Data type<select className="plain-input" value={field.type} onChange={event => updateField(index, { type: event.target.value, options: ['select', 'radio'].includes(event.target.value) ? (field.options || []) : [] })}>{fieldTypes.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
@@ -232,7 +234,7 @@ export default function ModuleMasterPage() {
                     <button type="button" className="secondary-button" style={{ color: '#c53030' }} aria-label="Delete field" onClick={() => updateScreen(selectedScreen.key, { fields: selectedScreen.fields.filter((_, fieldIndex) => fieldIndex !== index) })}><X size={15} /></button>
                   </div>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 10, alignItems: 'end', marginTop: 10 }}>
+                <div className="screen-config-grid field-options-grid">
                   <label className="field-label">Placeholder<input className="plain-input" maxLength={120} value={field.placeholder || ''} onChange={event => updateField(index, { placeholder: event.target.value })} /></label>
                   <label style={{ display: 'flex', alignItems: 'center', gap: 8, paddingBottom: 14 }}><input type="checkbox" checked={!!field.required} onChange={event => updateField(index, { required: event.target.checked })} /> Required</label>
                   {field.type === 'number' && <><label className="field-label">Minimum<input className="plain-input" type="number" value={field.min ?? ''} onChange={event => updateField(index, { min: event.target.value })} /></label><label className="field-label">Maximum<input className="plain-input" type="number" value={field.max ?? ''} onChange={event => updateField(index, { max: event.target.value })} /></label></>}
@@ -240,7 +242,7 @@ export default function ModuleMasterPage() {
                 </div>
                 {['select', 'radio'].includes(field.type) && <div style={{ marginTop: 12 }}>
                   <strong style={{ fontSize: 13 }}>Options</strong>
-                  {(field.options || []).map((option, optionIndex) => <div key={optionIndex} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8, marginTop: 8 }}>
+                  {(field.options || []).map((option, optionIndex) => <div key={optionIndex} className="screen-config-grid option-grid">
                     <input className="plain-input" aria-label="Option label" placeholder="Label" value={option.label} onChange={event => updateField(index, { options: field.options.map((item, i) => i === optionIndex ? { ...item, label: event.target.value } : item) })} />
                     <input className="plain-input" aria-label="Option value" placeholder="Value" value={option.value} onChange={event => updateField(index, { options: field.options.map((item, i) => i === optionIndex ? { ...item, value: event.target.value } : item) })} />
                     <button type="button" className="secondary-button" onClick={() => updateField(index, { options: field.options.filter((_, i) => i !== optionIndex) })}><X size={15} /></button>
@@ -249,7 +251,7 @@ export default function ModuleMasterPage() {
                 </div>}
               </div>)}
             </div> : <div className="empty-state" style={{ marginBottom: 16 }}>No fields configured for this screen.</div>}
-            <form onSubmit={addField} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 150px auto', alignItems: 'end', gap: 10, padding: 14, background: 'var(--surface-alt, #f8fafc)', borderRadius: 8 }}>
+            <form onSubmit={addField} className="screen-config-grid add-field-grid">
               <label className="field-label">Field name<input className="plain-input" required maxLength={50} pattern="[A-Za-z][A-Za-z0-9_]*" placeholder="e.g. admissionNumber" value={fieldDraft.key} onChange={event => setFieldDraft(value => ({ ...value, key: event.target.value.toUpperCase() }))} /></label>
               <label className="field-label">Field label<input className="plain-input" required maxLength={80} placeholder="e.g. Admission number" value={fieldDraft.label} onChange={event => setFieldDraft(value => ({ ...value, label: event.target.value, key: value.key || fieldKeyFromLabel(event.target.value) }))} /></label>
               <label className="field-label">Data type<select className="plain-input" value={fieldDraft.type} onChange={event => setFieldDraft(value => ({ ...value, type: event.target.value, options: ['select', 'radio'].includes(event.target.value) ? value.options : [] }))}>{fieldTypes.map(([value, label]) => <option value={value} key={value}>{label}</option>)}</select></label>
@@ -263,7 +265,7 @@ export default function ModuleMasterPage() {
               {fieldDraft.type === 'textarea' && <label className="field-label">Rows<input className="plain-input" type="number" min="2" max="12" value={fieldDraft.rows} onChange={event => setFieldDraft(value => ({ ...value, rows: Number(event.target.value) }))} /></label>}
               {['select', 'radio'].includes(fieldDraft.type) && <div style={{ gridColumn: '1 / -1' }}>
                 <strong style={{ fontSize: 13 }}>Dropdown / radio options</strong>
-                {fieldDraft.options.map((option, index) => <div key={index} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 8, marginTop: 8 }}>
+                {fieldDraft.options.map((option, index) => <div key={index} className="screen-config-grid option-grid">
                   <input className="plain-input" required aria-label="Option label" placeholder="Label" value={option.label} onChange={event => updateOption(index, { label: event.target.value })} />
                   <input className="plain-input" required aria-label="Option value" placeholder="Value" value={option.value} onChange={event => updateOption(index, { value: event.target.value })} />
                   <button type="button" className="secondary-button" onClick={() => removeOption(index)}><X size={15} /></button>

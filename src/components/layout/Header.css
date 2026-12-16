@@ -312,6 +312,78 @@
   background: #f7f9ff;
 }
 
+.low-stock-alerts {
+  border-bottom: 1px solid #edf0f5;
+}
+
+.low-stock-alert-heading {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 16px 8px;
+  color: #30394c;
+  font-size: 12px;
+}
+
+.low-stock-alert-heading span {
+  color: #9a5360;
+  font-size: 10px;
+}
+
+.low-stock-alert-list {
+  max-height: 220px;
+  overflow: auto;
+  padding: 0 8px 8px;
+}
+
+.low-stock-alert-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px;
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  color: inherit;
+  text-align: left;
+}
+
+.low-stock-alert-item:hover {
+  background: #fff6f5;
+}
+
+.low-stock-alert-item > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.low-stock-alert-item strong {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.low-stock-alert-item small {
+  color: #8790a3;
+  font-size: 10px;
+}
+
+.low-stock-alert-item b {
+  flex: 0 0 auto;
+  color: #bf4242;
+  font-size: 10px;
+}
+
+.low-stock-alert-clear {
+  padding: 5px 16px 13px;
+  color: #8790a3;
+  font-size: 11px;
+}
+
 @media (max-width: 700px) {
   .header-search-wrap {
     position: static;

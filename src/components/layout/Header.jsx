@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Bell, LogOut, Menu, Search, X } from 'lucide-react'
 import { api } from '../../api/client'
 import { timeAgo, useTenant } from '../common/ui'
+import { capWords } from '../../utils/format'
 import { useAuth } from '../../context/AuthContext'
 import { getQuickSearchItems } from './Sidebar'
 import './Header.css'
@@ -22,6 +23,9 @@ export default function Header({ portal }) {
   const [notificationsLoading, setNotificationsLoading] = useState(false)
   const [notificationsError, setNotificationsError] = useState('')
   const [readingId, setReadingId] = useState('')
+  const [lowStock, setLowStock] = useState(null)
+  const [lowStockLoading, setLowStockLoading] = useState(false)
+  const [lowStockError, setLowStockError] = useState('')
 
   const signOut = async () => {
     await logout()
@@ -79,8 +83,15 @@ export default function Header({ portal }) {
   const canReadNotifications = portal === 'school'
     && tenant?.modules?.includes('NOTIFICATIONS')
     && tenant?.permissions?.NOTIFICATIONS?.includes('view')
+  const canReadLowStock = portal === 'school'
+    && user?.role === 'SCHOOL_ADMIN'
+    && tenant?.modules?.includes('INVENTORY')
+    && tenant?.permissions?.INVENTORY?.includes('view')
   const notificationId = user?._id || user?.id
   const unreadCount = notifications.filter(item => !item.readBy?.some(id => String(id?._id || id) === String(notificationId))).length
+  const lowStockCount = lowStock?.count || 0
+  const alertCount = unreadCount + lowStockCount
+  const canReadAlerts = canReadNotifications || canReadLowStock
 
   const loadNotifications = useCallback(async () => {
     setNotificationsLoading(true)
@@ -95,21 +106,38 @@ export default function Header({ portal }) {
     }
   }, [])
 
-  useEffect(() => {
-    if (!canReadNotifications) {
-      setNotifications([])
-      return undefined
+  const loadLowStock = useCallback(async () => {
+    setLowStockLoading(true)
+    setLowStockError('')
+    try {
+      const response = await api('/school/inventory/low-stock')
+      setLowStock(response.data)
+    } catch (error) {
+      setLowStockError(error.message)
+    } finally {
+      setLowStockLoading(false)
     }
-    loadNotifications()
-    const timer = setInterval(loadNotifications, 60_000)
+  }, [])
+
+  useEffect(() => {
+    if (canReadNotifications) loadNotifications()
+    else setNotifications([])
+    if (canReadLowStock) loadLowStock()
+    else setLowStock(null)
+    if (!canReadNotifications && !canReadLowStock) return undefined
+    const timer = setInterval(() => {
+      if (canReadNotifications) loadNotifications()
+      if (canReadLowStock) loadLowStock()
+    }, 60_000)
     return () => clearInterval(timer)
-  }, [canReadNotifications, loadNotifications])
+  }, [canReadLowStock, canReadNotifications, loadLowStock, loadNotifications])
 
   const toggleNotifications = () => {
     const next = !notificationsOpen
     setNotificationsOpen(next)
     setSearchOpen(false)
     if (next && canReadNotifications) loadNotifications()
+    if (next && canReadLowStock) loadLowStock()
   }
 
   const openNotification = async item => {
@@ -159,17 +187,28 @@ export default function Header({ portal }) {
       </div>
 
       <div className="notification-wrap" ref={notificationWrapRef}>
-        <button type="button" className="icon-button notification-button" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'} aria-expanded={notificationsOpen} onClick={toggleNotifications}>
+        <button type="button" className="icon-button notification-button" aria-label={alertCount ? `Notifications, ${alertCount} alerts` : 'Notifications'} aria-expanded={notificationsOpen} onClick={toggleNotifications}>
           <Bell size={19} />
-          {unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+          {alertCount > 0 && <span className="notification-count">{alertCount > 9 ? '9+' : alertCount}</span>}
         </button>
         {notificationsOpen && <section className="header-popover notification-popover" aria-label="Notifications">
-          <div className="notification-popover-heading"><div><strong>Notifications</strong><span>{canReadNotifications ? (unreadCount ? `${unreadCount} unread` : 'You’re all caught up') : 'Updates and alerts'}</span></div>
-            {canReadNotifications && <button type="button" className="notification-refresh" disabled={notificationsLoading} onClick={loadNotifications}>{notificationsLoading ? 'Loading…' : 'Refresh'}</button>}
+          <div className="notification-popover-heading"><div><strong>Notifications</strong><span>{canReadAlerts ? (alertCount ? `${unreadCount} unread · ${lowStockCount} low stock` : 'You’re all caught up') : 'Updates and alerts'}</span></div>
+            {canReadAlerts && <button type="button" className="notification-refresh" disabled={notificationsLoading || lowStockLoading} onClick={() => { if (canReadNotifications) loadNotifications(); if (canReadLowStock) loadLowStock() }}>{notificationsLoading || lowStockLoading ? 'Loading…' : 'Refresh'}</button>}
           </div>
           {notificationsError && <div className="notification-error">{notificationsError}</div>}
-          {!canReadNotifications ? <div className="notification-empty"><span className="notification-empty-icon"><Bell size={20} /></span><strong>No alerts available</strong><span>{portal === 'super-admin' ? 'Platform alerts will appear here when available.' : 'School notices will appear here when the Notifications module is enabled.'}</span></div>
-            : notificationsLoading && !notifications.length ? <div className="notification-loading">Loading your latest notices…</div>
+          {lowStockError && <div className="notification-error">{lowStockError}</div>}
+          {!canReadAlerts ? <div className="notification-empty"><span className="notification-empty-icon"><Bell size={20} /></span><strong>No alerts available</strong><span>{portal === 'super-admin' ? 'Platform alerts will appear here when available.' : 'School notices will appear here when the Notifications module is enabled.'}</span></div>
+            : <>
+              {canReadLowStock && <section className="low-stock-alerts">
+                <div className="low-stock-alert-heading"><strong>Low stock</strong><span>{lowStockCount} item{lowStockCount === 1 ? '' : 's'}</span></div>
+                {lowStockLoading && !lowStock ? <div className="notification-loading">Checking inventory…</div>
+                  : lowStockCount ? <div className="low-stock-alert-list">{lowStock.items.slice(0, 6).map(item => <button type="button" key={item._id} className="low-stock-alert-item" onClick={() => { setNotificationsOpen(false); navigate('/school/inventory') }}>
+                    <span><strong>{capWords(item.name)}</strong><small>{item.quantity}{item.unit ? ` ${item.unit}` : ''} left · minimum {item.minStock}</small></span><b>{item.shortBy || 0} short</b>
+                  </button>)}</div>
+                    : <div className="low-stock-alert-clear">No items are below their minimum stock.</div>}
+                {lowStockCount > 6 && <button type="button" className="notification-footer" onClick={() => { setNotificationsOpen(false); navigate('/school/inventory') }}>View all {lowStockCount} items</button>}
+              </section>}
+              {canReadNotifications && (notificationsLoading && !notifications.length ? <div className="notification-loading">Loading your latest notices…</div>
               : notifications.length ? <div className="notification-list">{notifications.slice(0, 8).map(item => {
                 const isRead = item.readBy?.some(id => String(id?._id || id) === String(notificationId))
                 return <button type="button" className={`notification-item ${isRead ? 'read' : 'unread'}`} key={item._id} onClick={() => openNotification(item)} disabled={readingId === String(item._id)}>
@@ -178,7 +217,8 @@ export default function Header({ portal }) {
                   {readingId === String(item._id) && <span className="notification-reading">Opening…</span>}
                 </button>
               })}</div>
-                : <div className="notification-empty"><span className="notification-empty-icon"><Bell size={20} /></span><strong>No recent notifications</strong><span>New school notices and important updates will show up here.</span></div>}
+                : <div className="notification-empty"><span className="notification-empty-icon"><Bell size={20} /></span><strong>No recent notifications</strong><span>New school notices and important updates will show up here.</span></div>)}
+            </>}
           {canReadNotifications && <button type="button" className="notification-footer" onClick={() => { setNotificationsOpen(false); navigate('/school/notifications') }}>View all notifications</button>}
         </section>}
       </div>
