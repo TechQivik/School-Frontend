@@ -140,6 +140,26 @@ const MODULE_OF = {
 
 }
 
+const normalizeMenuLabel = value => {
+  const normalized = String(value || '').trim().toLocaleLowerCase().replace(/[^a-z0-9]/g, '')
+  return normalized.endsWith('ies') ? `${normalized.slice(0, -3)}y`
+    : normalized.endsWith('s') && !normalized.endsWith('ss') ? normalized.slice(0, -1) : normalized
+}
+const getUniqueModuleScreens = (moduleKey, screens = []) => {
+  const builtInNames = new Set(schoolItems.flatMap(group => group.items
+    .filter(([, path]) => MODULE_OF[path.split('/').pop()] === moduleKey)
+    .map(([label]) => normalizeMenuLabel(label))))
+  const seenKeys = new Set(), seenNames = new Set()
+  return screens.filter(screen => {
+    const key = String(screen.key || '').toLocaleUpperCase()
+    const name = normalizeMenuLabel(screen.name)
+    if (!screen.isActive || !key || !name || builtInNames.has(name) || seenKeys.has(key) || seenNames.has(name)) return false
+    seenKeys.add(key)
+    seenNames.add(name)
+    return true
+  })
+}
+
 export function getQuickSearchItems(portal, role, tenant) {
   const isAdmin = role === 'SCHOOL_ADMIN'
   if (portal === 'super-admin') {
@@ -154,7 +174,7 @@ export function getQuickSearchItems(portal, role, tenant) {
     if (module && !tenant?.permissions?.[module]?.includes('view')) return []
     return [{ label, path, group: group.label, searchText: tenant?.moduleLabels?.[module] || '' }]
   }))
-  const screenItems = [...modules].flatMap(moduleKey => (tenant?.moduleScreens?.[moduleKey] || [])
+  const screenItems = [...modules].flatMap(moduleKey => getUniqueModuleScreens(moduleKey, tenant?.moduleScreens?.[moduleKey])
     .filter(screen => tenant?.permissions?.[moduleKey]?.includes('view'))
     .map(screen => ({
       label: `${tenant?.moduleLabels?.[moduleKey] || humanize(moduleKey)} · ${screen.name}`,
@@ -194,7 +214,7 @@ export default function Sidebar({ portal }) {
     key
   ])
   const screenGroups = Object.entries(tenant?.moduleScreens || {}).flatMap(([moduleKey, screens]) => {
-    const activeScreens = screens.filter(screen => screen.isActive)
+    const activeScreens = getUniqueModuleScreens(moduleKey, screens)
     return activeScreens.length ? [{
       label: tenant?.moduleLabels?.[moduleKey] || humanize(moduleKey),
       items: activeScreens.map(screen => [screen.name, `/school/modules/${encodeURIComponent(moduleKey)}/${encodeURIComponent(screen.key)}`, Package, moduleKey])
