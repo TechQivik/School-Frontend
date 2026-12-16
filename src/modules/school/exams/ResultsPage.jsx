@@ -13,12 +13,12 @@ export default function ResultsPage() {
   const { exams, err: listErr } = useExams()
   const { user } = useAuth(); const isAdmin = user?.role === 'SCHOOL_ADMIN'
   const can = useCan()
-  const examId = sp.get('exam') || ''
+  const examId = sp.get('exam') || '', classId = sp.get('class') || ''
   const [tab, setTab] = useState('results'), [d, setD] = useState(null), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState('')
   const [remarks, setRemarks] = useState(null)
-  const load = () => { if (!examId) return setD(null); setErr(''); api(`/school/exams/${examId}/results`).then(r => setD(r.data)).catch(e => { setErr(e.message); setD(null) }) }
-  useEffect(() => { load(); setRemarks(null); setOk('') }, [examId])
-  useEffect(() => { if (tab === 'remarks' && examId && !remarks) api(`/school/exams/${examId}/remarks`).then(r => setRemarks(r.data.students.map(s => ({ ...s, dirty: false })))).catch(e => setErr(e.message)) }, [tab, examId, remarks])
+  const load = () => { if (!examId) return setD(null); setErr(''); api(`/school/exams/${examId}/results${classId ? `?classId=${classId}` : ''}`).then(r => setD(r.data)).catch(e => { setErr(e.message); setD(null) }) }
+  useEffect(() => { load(); setRemarks(null); setOk('') }, [examId, classId])
+  useEffect(() => { if (tab === 'remarks' && examId && !remarks) api(`/school/exams/${examId}/remarks${classId ? `?classId=${classId}` : ''}`).then(r => setRemarks(r.data.students.map(s => ({ ...s, dirty: false })))).catch(e => setErr(e.message)) }, [tab, examId, classId, remarks])
 
   const run = async (key, fn) => { setBusy(key); setErr(''); setOk(''); try { await fn() } catch (e) { setErr(e.message) } finally { setBusy('') } }
   const publish = (force = false) => run('pub', async () => {
@@ -26,11 +26,11 @@ export default function ResultsPage() {
     catch (e) { if (e.status === 409 && !force && confirm(`${e.message}\n\nPublish anyway?`)) { const r = await api(`/school/exams/${examId}/publish`, { method: 'POST', body: { force: true } }); setOk(r.message); load() } else throw e }
   })
   const unpublish = () => confirm('Unpublish results? Parents will stop seeing them until you publish again.') && run('pub', async () => { const r = await api(`/school/exams/${examId}/unpublish`, { method: 'POST' }); setOk(r.message); load() })
-  const card = (sid, name) => run('rc' + (sid || 'all'), () => downloadFile(sid ? `/school/exams/${examId}/report-card/${sid}` : `/school/exams/${examId}/report-cards`, `report-card-${name}.pdf`))
+  const card = (sid, name) => run('rc' + (sid || 'all'), () => downloadFile(`${sid ? `/school/exams/${examId}/report-card/${sid}` : `/school/exams/${examId}/report-cards`}?classId=${d.exam.classId}`, `report-card-${name}.pdf`))
   const aiDraft = () => run('ai', async () => {
     const empty = remarks.filter(r => !r.remark.trim() && r.result !== 'PENDING').map(r => r.studentId)
     if (!empty.length) { setOk('Every student already has a remark.'); return }
-    const r = await api(`/school/exams/${examId}/remarks/ai`, { method: 'POST', body: { studentIds: empty } })
+    const r = await api(`/school/exams/${examId}/remarks/ai`, { method: 'POST', body: { classId: d.exam.classId, studentIds: empty } })
     const by = new Map(r.data.remarks.map(x => [String(x.studentId), x.remark]))
     setRemarks(rs => rs.map(x => by.has(String(x.studentId)) ? { ...x, remark: by.get(String(x.studentId)), dirty: true } : x))
     setOk(`Qivi drafted ${by.size} remark${by.size === 1 ? '' : 's'}. Please read and edit, then save.`)
@@ -38,7 +38,7 @@ export default function ResultsPage() {
   const saveRemarks = () => run('save', async () => {
     const list = remarks.filter(r => r.dirty).map(r => ({ studentId: r.studentId, remark: r.remark }))
     if (!list.length) { setOk('Nothing new to save.'); return }
-    const r = await api(`/school/exams/${examId}/remarks`, { method: 'PUT', body: { remarks: list } }); setOk(r.message); setRemarks(rs => rs.map(x => ({ ...x, dirty: false })))
+    const r = await api(`/school/exams/${examId}/remarks`, { method: 'PUT', body: { classId: d.exam.classId, remarks: list } }); setOk(r.message); setRemarks(rs => rs.map(x => ({ ...x, dirty: false })))
   })
   const s = d?.stats
   const exportCsv = () => downloadCsv(`results-${d.exam.name}.csv`, d.results.map(r => ({ Roll: r.rollNo, Name: r.name, ...Object.fromEntries(r.subjects.map(x => [x.subject, x.absent ? 'AB' : x.marks ?? ''])), Total: r.total, Max: r.max, Percentage: r.percentage, Grade: r.grade, Result: r.result, Rank: r.rank || '' })))
@@ -57,10 +57,13 @@ export default function ResultsPage() {
       <section className="panel listing-panel">
         <div className="list-toolbar" style={{ flexWrap: 'wrap', gap: 10 }}>
           <Tabs value={tab} onChange={setTab} tabs={[['results', 'Results'], ['subjects', 'Subject summary'], ['remarks', 'Remarks']]} />
+          {d.exam.classes.length > 1 && <select className="plain-input" value={d.exam.classId} onChange={e => setSp({ exam: examId, class: e.target.value }, { replace: true })}>
+            {d.exam.classes.map(c => <option key={c._id} value={c._id}>{c.name}{c.section ? ` ${c.section}` : ''}</option>)}</select>}
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <span className={`status-pill ${d.exam.published ? 'active' : 'pending'}`}>{d.exam.published ? 'Published' : 'Not published'}</span>
-            {isAdmin && (d.exam.published ? <button className="secondary-button" disabled={!!busy} onClick={unpublish}><Undo2 size={16} /> Unpublish</button> : <button className="primary-button" disabled={!!busy} onClick={() => publish()}><Send size={16} /> Publish to parents</button>)}
-            {can('MARKS', 'view') && <Link className="secondary-button" to={`/school/marks?exam=${examId}`}>Enter marks</Link>}
+            {isAdmin && d.exam.published && <button className="secondary-button" disabled={!!busy} onClick={unpublish}><Undo2 size={16} /> Unpublish</button>}
+            {!d.exam.published && can('MARKS', 'edit') && <button className="primary-button" disabled={!!busy} onClick={() => publish()}><Send size={16} /> Publish to parents</button>}
+            {can('MARKS', 'view') && <Link className="secondary-button" to={`/school/marks?exam=${examId}&class=${d.exam.classId}`}>Enter marks</Link>}
             <button className="secondary-button" onClick={exportCsv}><Download size={16} /> Excel (CSV)</button>
             <button className="secondary-button" disabled={!!busy} onClick={() => card(null, 'class')}><Download size={16} /> {busy === 'rcall' ? 'Preparing…' : 'All report cards'}</button>
           </div>

@@ -1,20 +1,43 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { capWords, classLabel } from '../../utils/format'
+import { useAuth } from '../../context/AuthContext'
 
 // Leave form: Student / Staff  ->  (staff list)  or  (academic year -> class -> student).
 // Writes applicantType, academicYearId, classId and applicantId into the form values.
 export default function LeaveApplicantPicker({ values, setValues, lookups }) {
+  const { user } = useAuth()
   const set = patch => setValues(s => ({ ...s, ...patch }))
   const years = lookups['academic-years'], classes = lookups.classes, teachers = lookups.teachers
   const type = values.applicantType, yearId = values.academicYearId, classId = values.classId
   const [students, setStudents] = useState(null)
+  const [children, setChildren] = useState(null)
+  const [ownTeacherProfile, setOwnTeacherProfile] = useState(undefined)
   const locked = !!values._id   // when editing a request the applicant is fixed
 
+  useEffect(() => {
+    if (user.role !== 'PARENT') return
+    let live = true
+    api('/school/my-children').then(r => live && setChildren(r.data.items)).catch(() => live && setChildren([]))
+    return () => { live = false }
+  }, [user.role])
+
+  useEffect(() => {
+    if (locked || user.role !== 'TEACHER') return
+    let live = true
+    api('/school/my-teacher-profile').then(r => {
+      if (!live) return
+      const profile = r.data.profile
+      setOwnTeacherProfile(profile)
+      set({ applicantType: 'STAFF', applicantId: profile._id, applicantName: profile.name })
+    }).catch(() => live && setOwnTeacherProfile(null))
+    return () => { live = false }
+  }, [locked, user.role])
+
   useEffect(() => {   // pre-select the current academic year
-    if (locked || type !== 'STUDENT' || yearId || !years?.length) return
+    if (locked || user.role !== 'SCHOOL_ADMIN' || type !== 'STUDENT' || yearId || !years?.length) return
     const cur = years.find(y => y.isCurrent); if (cur) set({ academicYearId: cur._id })
-  }, [type, years])  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [locked, user.role, type, yearId, years])  // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (locked || type !== 'STUDENT' || !classId) { setStudents(null); return }
@@ -23,6 +46,9 @@ export default function LeaveApplicantPicker({ values, setValues, lookups }) {
     return () => { live = false }
   }, [type, classId, locked])
 
+  const Select = ({ label, value, onChange, children, disabled }) => <label className="field-label"><span>{label}<span style={{ color: '#c65353' }}> *</span></span>
+    <select className="plain-input" value={value || ''} disabled={disabled} onChange={e => onChange(e.target.value)}><option value="">Select</option>{children}</select></label>
+
   if (locked) {
     const y = years?.find(x => x._id === yearId), c = classes?.find(x => x._id === classId)
     return <div className="field-label"><span>Applicant</span>
@@ -30,9 +56,21 @@ export default function LeaveApplicantPicker({ values, setValues, lookups }) {
         {type === 'STAFF' ? 'Staff' : 'Student'} · {capWords(values.applicantName) || '—'}{y ? ` · ${y.name}` : ''}{c ? ` · ${classLabel(c)}` : ''}</div></div>
   }
 
+  if (user.role === 'PARENT') {
+    return children === null ? <div className="field-label"><span>Student</span><div className="plain-input">Loading your children…</div></div>
+      : <Select label="Student" value={values.applicantId} onChange={id => {
+        const student = children.find(item => item._id === id)
+        set({ applicantType: 'STUDENT', applicantId: id, classId: student?.classId || '', applicantName: student?.name || '' })
+      }}>
+        {children.map(student => <option key={student._id} value={student._id}>{capWords(student.name)}{student.className ? ` · ${student.className}` : ''}</option>)}
+      </Select>
+  }
+
+  if (user.role === 'TEACHER') {
+    return <div className="field-label"><span>Teacher leave</span><div className="plain-input" style={{ background: '#f4f7fc' }}>{ownTeacherProfile ? capWords(ownTeacherProfile.name) : ownTeacherProfile === null ? 'Teacher profile not linked to this login.' : 'Loading teacher profile…'}</div></div>
+  }
+
   const classOptions = (classes || []).filter(c => !yearId || c.academicYearId === yearId)
-  const Select = ({ label, value, onChange, children, disabled }) => <label className="field-label"><span>{label}<span style={{ color: '#c65353' }}> *</span></span>
-    <select className="plain-input" value={value || ''} disabled={disabled} onChange={e => onChange(e.target.value)}><option value="">Select</option>{children}</select></label>
   const hint = t => <span style={{ fontSize: 11, color: '#c65353', fontWeight: 500 }}>{t}</span>
 
   return <>

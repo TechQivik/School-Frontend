@@ -26,6 +26,7 @@ import ReportCardDesignPage from './modules/school/exams/ReportCardDesignPage'
 import QuestionPapersPage from './modules/school/exams/QuestionPapersPage'
 import AttendancePage from './modules/school/pages/AttendancePage'
 import DynamicModulePage from './modules/school/DynamicModulePage'
+import TimetablePage from './modules/school/TimetablePage'
 
 export default function App() {
   return <Routes>
@@ -48,7 +49,8 @@ export default function App() {
     </Route>
     <Route element={<ProtectedRoute allowedRole="SCHOOL_ADMIN"><MainLayout portal="school" /></ProtectedRoute>}>
       <Route path="/school/dashboard" element={<SchoolDashboardPage />} />
-      {SCHOOL_MODULES.map(m => <Route key={m.key} path={`/school/${m.key}`} element={<ModulePage cfg={m} />} />)}
+      {SCHOOL_MODULES.filter(m => m.module !== 'TIMETABLE').map(m => <Route key={m.key} path={`/school/${m.key}`} element={<ModulePage cfg={m} />} />)}
+      <Route path="/school/timetable" element={<TimetablePage />} />
       <Route path="/school/attendance" element={<AttendancePage key="student" type="STUDENT" />} />
       <Route path="/school/staff-attendance" element={<AttendancePage key="staff" type="STAFF" />} />
       <Route path="/school/marks" element={<MarksEntryPage />} />

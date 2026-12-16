@@ -20,6 +20,7 @@ export default function Header({ portal }) {
   const [activeResult, setActiveResult] = useState(0)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [notifications, setNotifications] = useState([])
+  const [unreadCount, setUnreadCount] = useState(0)
   const [notificationsLoading, setNotificationsLoading] = useState(false)
   const [notificationsError, setNotificationsError] = useState('')
   const [readingId, setReadingId] = useState('')
@@ -88,7 +89,6 @@ export default function Header({ portal }) {
     && tenant?.modules?.includes('INVENTORY')
     && tenant?.permissions?.INVENTORY?.includes('view')
   const notificationId = user?._id || user?.id
-  const unreadCount = notifications.filter(item => !item.readBy?.some(id => String(id?._id || id) === String(notificationId))).length
   const lowStockCount = lowStock?.count || 0
   const alertCount = unreadCount + lowStockCount
   const canReadAlerts = canReadNotifications || canReadLowStock
@@ -97,8 +97,12 @@ export default function Header({ portal }) {
     setNotificationsLoading(true)
     setNotificationsError('')
     try {
-      const response = await api('/school/notifications?limit=100')
+      const [response, unreadResponse] = await Promise.all([
+        api('/school/notifications?limit=100'),
+        api('/school/notifications/unread-count'),
+      ])
       setNotifications(response.data.items)
+      setUnreadCount(unreadResponse.data.count)
     } catch (error) {
       setNotificationsError(error.message)
     } finally {
@@ -121,7 +125,7 @@ export default function Header({ portal }) {
 
   useEffect(() => {
     if (canReadNotifications) loadNotifications()
-    else setNotifications([])
+    else { setNotifications([]); setUnreadCount(0) }
     if (canReadLowStock) loadLowStock()
     else setLowStock(null)
     if (!canReadNotifications && !canReadLowStock) return undefined
@@ -146,7 +150,8 @@ export default function Header({ portal }) {
       setReadingId(String(item._id))
       try {
         const response = await api(`/school/notifications/${item._id}/read`, { method: 'PATCH' })
-        setNotifications(items => items.map(notification => notification._id === item._id ? response.data.item : notification))
+        setNotifications(items => items.map(notification => notification._id === item._id ? { ...notification, ...response.data.item } : notification))
+        setUnreadCount(count => Math.max(0, count - 1))
       } catch (error) {
         setNotificationsError(error.message)
         setReadingId('')

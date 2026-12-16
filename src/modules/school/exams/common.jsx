@@ -9,7 +9,7 @@ export function useExams() {
   useEffect(() => {
     Promise.all([api('/school/exams?limit=100'), api('/school/classes?limit=100')]).then(([e, c]) => {
       const cls = new Map(c.data.items.map(x => [x._id, `${x.name}${x.section ? ' ' + x.section : ''}`]))
-      setExams(e.data.items.map(x => ({ ...x, className: cls.get(x.classId) || '' })).sort((a, b) => String(b.startDate || b.createdAt).localeCompare(String(a.startDate || a.createdAt))))
+      setExams(e.data.items.map(x => ({ ...x, className: (x.classIds?.length ? x.classIds : [x.classId]).map(id => cls.get(id)).filter(Boolean).join(', ') })).sort((a, b) => String(b.startDate || b.createdAt).localeCompare(String(a.startDate || a.createdAt))))
     }).catch(x => { setErr(x.message); setExams([]) })
   }, [])
   return { exams, err }
