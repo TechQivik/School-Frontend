@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Search } from 'lucide-react'
+import { Plus, Search, Upload } from 'lucide-react'
 import PageHeader from '../../components/common/PageHeader'
 import FormFields from '../../components/common/FormFields'
 import { ErrorBox, Modal, NoAccess, OkBox, Pager, RowButtons, fmtVal, humanize, label, useTenant } from '../../components/common/ui'
@@ -8,9 +8,11 @@ import { REF_SOURCES } from './moduleConfig'
 import { fmtTime, normText } from '../../utils/format'
 import { api } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
+import BulkImportPanel from './BulkImportPanel'
 
 const allFields = fs => fs.flatMap(f => f[2] === 'lines' ? [f, ...f[3]] : [f])
 const btn = { height: 32, padding: '0 12px', fontSize: 12 }
+const BULK_IMPORT_KEYS = new Set(['students', 'teachers', 'parents', 'classes', 'subjects', 'admissions', 'exams', 'fee-structures', 'fee-invoices', 'transport', 'inventory'])
 
 export default function ModulePage({ cfg }) {
   const confirm = useConfirm()
@@ -23,9 +25,10 @@ export default function ModulePage({ cfg }) {
   const [filters, setFilters] = useState({})
   const [dlg, setDlg] = useState(null) // { mode: create | edit | action | header, item?, action?, header?, title }
   const [form, setForm] = useState({}), [formErr, setFormErr] = useState(''), [busy, setBusy] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
 
   const refSources = useMemo(() => [...new Set([...[...allFields(cfg.fields), ...(cfg.actions || []).flatMap(a => allFields(a.fields || [])), ...(cfg.headerActions || []).flatMap(h => allFields(h.fields || []))].filter(f => ['ref', 'multiRef', 'uniqueRef'].includes(f[2])).map(f => f[3]), ...(cfg.filters || []).filter(f => f[2] === 'ref').map(f => f[3]), ...(cfg.lookups || [])])], [cfg])
-  useEffect(() => { setPage(1); setQ(''); setFilters({}); setItems([]); setErr(''); setOk(''); setDlg(null) }, [cfg.path])
+  useEffect(() => { setPage(1); setQ(''); setFilters({}); setItems([]); setErr(''); setOk(''); setDlg(null); setBulkOpen(false) }, [cfg.path])
   useEffect(() => { let live = true; refSources.forEach(s => api(REF_SOURCES[s].path).then(r => live && setLookups(x => ({ ...x, [s]: r.data.items }))).catch(() => live && setLookups(x => ({ ...x, [s]: [] })))); return () => { live = false } }, [refSources])
   useEffect(() => { if (user.role === 'SCHOOL_ADMIN') api('/branches').then(r => setBranches(r.data.items)).catch(() => {}) }, [user.role])
 
@@ -106,14 +109,19 @@ export default function ModulePage({ cfg }) {
   const actionAllowed = a => can(a.perm || 'edit') && (!a.roles || a.roles.includes(user.role))   // row buttons that change data need Edit; Download needs only View
   const visibleActions = it => (cfg.actions || []).filter(a => (!a.show || a.show(it)) && actionAllowed(a))
   const hasActions = (can('edit') && cfg.fields.length > 0) || can('delete') || (cfg.actions || []).some(actionAllowed)
+  const canCreate = can('create') && !cfg.noCreate && (!cfg.createRoles || cfg.createRoles.includes(user.role))
+  const canBulkImport = can('create') && BULK_IMPORT_KEYS.has(cfg.key) && (!cfg.createRoles || cfg.createRoles.includes(user.role))
+  const bulkFields = cfg.bulkFields || cfg.fields.filter(field => field[2] !== 'hidden' && (field[2] !== 'custom' || field[0] === 'studentIds' || field[0] === 'previousInstitutionCertificates'))
 
   const headerButtons = (cfg.headerActions || []).filter(h => can(h.perm || 'create') && (!h.roles || h.roles.includes(user.role)))
   if (tenant?.permissions && !can('view')) return <><PageHeader title={cfg.title} description="" /><NoAccess what={`the ${cfg.title} module`} /></>
   return <>
-    <PageHeader title={cfg.title} description={`View${can('create') ? ', add' : ''}${can('edit') ? ', edit' : ''}${can('delete') ? ' and delete' : ''} ${cfg.title.toLowerCase()}.`}
+    <PageHeader title={cfg.title} description={`View${canCreate ? ', add' : ''}${can('edit') ? ', edit' : ''}${can('delete') ? ' and delete' : ''} ${cfg.title.toLowerCase()}.`}
       action={<>{headerButtons.map(h => <button key={h.label} className="secondary-button" onClick={() => openHeader(h)}>{h.label}</button>)}
-        {!cfg.noCreate && can('create') && <button className="primary-button" onClick={openCreate}><Plus size={17} /> Add</button>}</>} />
+        {canBulkImport && bulkFields.length > 0 && <button className="secondary-button" onClick={() => setBulkOpen(open => !open)}><Upload size={16} /> Bulk upload</button>}
+        {canCreate && <button className="primary-button" onClick={openCreate}><Plus size={17} /> Add</button>}</>} />
     <OkBox msg={ok} /><ErrorBox msg={err} />
+    {bulkOpen && <BulkImportPanel cfg={cfg} fields={bulkFields} lookups={lookups} branches={branches} onComplete={() => { setOk('CSV records imported.'); load() }} onClose={() => setBulkOpen(false)} />}
     <section className="panel listing-panel">
       <div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search..." value={q} onChange={e => { setQ(e.target.value); setPage(1) }} /></div>
         {(cfg.filters || []).map(([k, text, type, src]) => <select key={k} className="plain-input" style={{ width: 200 }} value={filters[k] || ''} onChange={e => { setFilters(f => ({ ...f, [k]: e.target.value })); setPage(1) }}><option value="">{text}</option>

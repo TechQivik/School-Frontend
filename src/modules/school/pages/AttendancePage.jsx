@@ -3,6 +3,8 @@ import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, NoAccess, OkBox, useTenant } from '../../../components/common/ui'
 import { capWords, classLabel } from '../../../utils/format'
 import { api } from '../../../api/client'
+import { Upload } from 'lucide-react'
+import BulkImportPanel from '../BulkImportPanel'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const monthStart = () => today().slice(0, 8) + '01'
@@ -15,9 +17,29 @@ const SESSIONS = [['fn', 'Forenoon'], ['an', 'Afternoon']]
 const whole = m => ({ mode: m, fn: m, an: m })
 const kind = x => (x.fn === 'PRESENT' && x.an === 'PRESENT' ? 'PRESENT' : x.fn === 'ABSENT' && x.an === 'ABSENT' ? 'ABSENT' : 'PARTIAL')
 const describe = x => kind(x) === 'PRESENT' ? 'Present all day' : kind(x) === 'ABSENT' ? 'Absent all day' : `${x.fn === 'PRESENT' ? 'Forenoon present, afternoon absent' : 'Forenoon absent, afternoon present'}`
+const ATTENDANCE_BULK_FIELDS = [
+  ['date', 'Date (YYYY-MM-DD)', 'date', null, '*'],
+  ['classId', 'Class', 'ref', 'classes'],
+  ['person', 'Student name / admission no / ID or staff name / staff ID', 'text', null, '*'],
+  ['forenoon', 'Forenoon (PRESENT or ABSENT)', 'select', ['PRESENT', 'ABSENT'], '*'],
+  ['afternoon', 'Afternoon (PRESENT or ABSENT)', 'select', ['PRESENT', 'ABSENT'], '*'],
+]
+
+async function fetchAll(path) {
+  const items = []
+  let page = 1, pages = 1
+  while (page <= pages) {
+    const response = await api(`${path}&page=${page}`)
+    items.push(...response.data.items)
+    pages = response.data.pagination?.pages || 1
+    page++
+  }
+  return items
+}
 
 export default function AttendancePage({ type = 'STUDENT' }) {
   const isStudent = type === 'STUDENT', module = isStudent ? 'STUDENT_ATTENDANCE' : 'STAFF_ATTENDANCE'
+  const label = isStudent ? 'Student' : 'Staff'
   const tenant = useTenant(), canMark = !!tenant?.permissions?.[module]?.includes('create')
   const [tab, setTab] = useState('mark')
   const [classes, setClasses] = useState([]), [years, setYears] = useState([]), [branches, setBranches] = useState([])
@@ -25,11 +47,26 @@ export default function AttendancePage({ type = 'STUDENT' }) {
   const [sheet, setSheet] = useState(null), [marks, setMarks] = useState({}), [loading, setLoading] = useState(false)
   const [from, setFrom] = useState(monthStart()), [to, setTo] = useState(today()), [summary, setSummary] = useState(null)
   const [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false), [bulkPeople, setBulkPeople] = useState([])
+  const [bulkClasses, setBulkClasses] = useState([])
+  const [bulkReady, setBulkReady] = useState(false)
 
   useEffect(() => {
     if (isStudent) Promise.all([api('/school/classes?limit=100'), api('/school/academic-years?limit=100')]).then(([c, y]) => { setClasses(c.data.items); setYears(y.data.items); setClassId(id => { const saved = (() => { try { return localStorage.getItem('attendanceClass') } catch { return null } })(); return id || (c.data.items.some(x => x._id === saved) ? saved : c.data.items[0]?._id) || '' }) }).catch(e => setErr(e.message))
     else api('/branches').then(r => { setBranches(r.data.items); setBranchId(id => id || r.data.items[0]?._id || '') }).catch(() => setBranchId('own'))   // teachers use their own branch
   }, [isStudent])
+
+  useEffect(() => {
+    if (!bulkOpen) return
+    let active = true
+    setBulkReady(false)
+    const peoplePath = isStudent ? '/school/students?limit=100&status=ACTIVE' : '/school/teachers?limit=100'
+    const classRequest = isStudent ? fetchAll('/school/classes?limit=100') : Promise.resolve([])
+    Promise.all([fetchAll(peoplePath), classRequest]).then(([people, classRows]) => {
+      if (active) { setBulkPeople(people); setBulkClasses(classRows); setBulkReady(true) }
+    }).catch(error => active && setErr(error.message))
+    return () => { active = false }
+  }, [bulkOpen, isStudent])
 
   const q = useMemo(() => isStudent ? (classId ? `classId=${classId}` : '') : (branchId && branchId !== 'own' ? `branchId=${branchId}` : branchId ? 'x=1' : ''), [isStudent, classId, branchId])
   const load = useCallback(() => {
@@ -60,6 +97,57 @@ export default function AttendancePage({ type = 'STUDENT' }) {
       setOk(`Attendance saved for ${date}.`); await load()
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
+  const bulkConfig = {
+    key: `${type.toLowerCase()}-attendance`,
+    title: `${label} attendance`,
+    confirmImport: 'Attendance upload replaces the saved attendance sheet for each date and class included. Continue?',
+    confirmTitle: 'Replace attendance sheets',
+    confirmLabel: 'Import attendance',
+    validate: row => !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || Number.isNaN(Date.parse(`${row.date}T00:00:00Z`)) || new Date(`${row.date}T00:00:00Z`).toISOString().slice(0, 10) !== row.date ? 'Date must be a valid date in YYYY-MM-DD format.'
+      : isStudent && !row.classId ? 'Choose a class for student attendance.'
+        : '',
+    importRows: async (records, selectedBranchId, activeLookups) => {
+      const failures = [], groups = new Map()
+      records.forEach(record => {
+        const row = record.payload
+        const rawPerson = String(row.person || '').trim().toLowerCase()
+        const candidates = bulkPeople.filter(person => String(person._id) === String(row.person)
+          || String(person.name || '').trim().toLowerCase() === rawPerson
+          || String((isStudent ? person.admissionNo : person.staffId) || '').trim().toLowerCase() === rawPerson)
+        if (candidates.length !== 1) {
+          failures.push(`Row ${record.line}: ${candidates.length ? 'Person matches multiple records; use an ID.' : 'Person not found; check the name, admission no, staff ID, or ID.'}`)
+          return
+        }
+        const person = candidates[0]
+        const classRow = isStudent ? (activeLookups.classes || bulkClasses).find(item => String(item._id) === String(row.classId)) : null
+        if (isStudent && !classRow) {
+          failures.push(`Row ${record.line}: Class not found.`)
+          return
+        }
+        const classKey = classRow?._id || ''
+        const groupKey = [type, row.date, classKey, isStudent ? classRow.branchId : selectedBranchId].join('|')
+        const group = groups.get(groupKey) || { type, date: row.date, classId: classKey, branchId: isStudent ? classRow.branchId : selectedBranchId, rows: [], seen: new Set() }
+        if (group.seen.has(String(person._id))) {
+          failures.push(`Row ${record.line}: Person is repeated for the same date and class.`)
+          return
+        }
+        group.seen.add(String(person._id))
+        group.rows.push({ line: record.line, value: { personId: person._id, forenoon: row.forenoon, afternoon: row.afternoon } })
+        groups.set(groupKey, group)
+      })
+      if (failures.length) return { success: 0, failures }
+      let success = 0
+      for (const group of groups.values()) {
+        try {
+          await api('/school/attendance/mark', { method: 'POST', body: { type: group.type, date: group.date, classId: group.classId || undefined, branchId: group.branchId, records: group.rows.map(item => item.value) } })
+          success += group.rows.length
+        } catch (error) {
+          failures.push(...group.rows.map(item => `Row ${item.line}: ${error.message}`))
+        }
+      }
+      return { success, failures }
+    },
+  }
   const loadSummary = useCallback(() => {
     if (!q) return
     api(`/school/attendance/summary?type=${type}&from=${from}&to=${to}${isStudent ? `&classId=${classId}` : ''}${!isStudent && branchId && branchId !== 'own' ? `&branchId=${branchId}` : ''}`).then(r => setSummary(r.data.summary)).catch(e => setErr(e.message))
@@ -67,13 +155,15 @@ export default function AttendancePage({ type = 'STUDENT' }) {
   useEffect(() => { if (tab === 'summary') loadSummary() }, [tab, loadSummary])
 
   const className = c => { const y = years.find(x => x._id === c.academicYearId); return `${classLabel(c)}${y ? ` · ${y.name}` : ''}` }
-  const label = isStudent ? 'Student' : 'Staff'
   if (tenant?.permissions && !tenant.permissions[module]?.includes('view')) return <><PageHeader title={`${label} attendance`} description="" /><NoAccess what={`${label.toLowerCase()} attendance`} /></>
   const pill = (txt, c, bg) => <span style={{ background: bg, color: c, padding: '5px 10px', borderRadius: 999, fontWeight: 700 }}>{txt}</span>
   return <>
-    <PageHeader title={`${label} attendance`} description={`Mark ${isStudent ? 'each student' : 'each staff member'} Present or Absent, then choose Forenoon / Afternoon if the day was split. Saving again for the same day updates it.`} />
+    <PageHeader title={`${label} attendance`} description={`Mark ${isStudent ? 'each student' : 'each staff member'} Present or Absent, then choose Forenoon / Afternoon if the day was split. Saving again for the same day updates it.`}
+      action={canMark && <button className="secondary-button" onClick={() => setBulkOpen(open => !open)}><Upload size={15} /> Bulk upload</button>} />
     <div className="chip-row"><button className={tab === 'mark' ? 'on' : ''} onClick={() => setTab('mark')}>Mark attendance</button><button className={tab === 'summary' ? 'on' : ''} onClick={() => setTab('summary')}>Summary</button></div>
     <OkBox msg={ok} /><ErrorBox msg={err} />
+    {bulkOpen && <BulkImportPanel cfg={bulkConfig} fields={ATTENDANCE_BULK_FIELDS.filter(field => field[0] !== 'classId' || isStudent).map(field => field[0] === 'classId' && isStudent ? [...field.slice(0, 4), '*'] : field)}
+      lookups={{ classes: bulkClasses }} branches={branches} ready={bulkReady} onComplete={() => { setOk('Attendance CSV imported.'); load() }} onClose={() => setBulkOpen(false)} />}
     <section className="panel listing-panel">
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 14, marginBottom: 16 }}>
         {tab === 'mark' ? <label className="field-label"><span>Date</span><input className="plain-input" type="date" max={today()} value={date} onChange={e => setDate(e.target.value || today())} /></label>

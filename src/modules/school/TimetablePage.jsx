@@ -1,10 +1,53 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, Save, Trash2 } from 'lucide-react'
+import { Plus, Save, Trash2, Upload } from 'lucide-react'
 import PageHeader from '../../components/common/PageHeader'
 import { ErrorBox, NoAccess, OkBox, usePerm } from '../../components/common/ui'
 import { api } from '../../api/client'
 import { capWords, classLabel } from '../../utils/format'
 import { useConfirm } from '../../components/common/ConfirmProvider'
+import BulkImportPanel from './BulkImportPanel'
+
+const TIMETABLE_BULK_FIELDS = [
+  ['classId', 'Class', 'ref', 'classes', '*'],
+  ['day', 'Day (1=Mon … 7=Sun)', 'number', null, '*'],
+  ['period', 'Period (1–12)', 'number', null, '*'],
+  ['startTime', 'Start time (HH:MM)', 'time', null, '*'],
+  ['endTime', 'End time (HH:MM)', 'time', null, '*'],
+  ['subjectId', 'Subject', 'ref', 'subjects', '*'],
+]
+
+const TIMETABLE_BULK_CONFIG = {
+  key: 'timetable',
+  title: 'Timetable',
+  confirmImport: 'This replaces the complete weekly timetable for each class included in the CSV. Continue?',
+  confirmTitle: 'Replace class timetables',
+  confirmLabel: 'Replace timetables',
+  importRows: async records => {
+    const groups = new Map()
+    records.forEach(record => {
+      const { classId, ...entry } = record.payload
+      groups.set(classId, [...(groups.get(classId) || []), { line: record.line, entry }])
+    })
+    let success = 0
+    const failures = []
+    for (const [classId, rows] of groups) {
+      try {
+        await api(`/school/timetable/class/${classId}`, { method: 'PUT', body: { items: rows.map(row => row.entry) } })
+        success += rows.length
+      } catch (error) {
+        failures.push(...rows.map(row => `Row ${row.line}: ${error.message}`))
+      }
+    }
+    return { success, failures }
+  },
+  validate: row => !Number.isInteger(row.day) || row.day < 1 || row.day > 7
+    ? 'Day must be a number from 1 to 7.'
+    : !Number.isInteger(row.period) || row.period < 1 || row.period > 12
+      ? 'Period must be a number from 1 to 12.'
+      : !row.startTime || !row.endTime || row.endTime <= row.startTime
+        ? 'Enter valid times; end time must be after start time.'
+        : '',
+}
 
 const DAYS = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [7, 'Sun']]
 const TIME_PRESETS = [['08:00', '08:45'], ['08:45', '09:30'], ['09:45', '10:30'], ['10:30', '11:15'], ['11:30', '12:15'], ['13:00', '13:45'], ['13:45', '14:30'], ['14:30', '15:15'], ['15:15', '16:00'], ['16:00', '16:45'], ['16:45', '17:30'], ['17:30', '18:15']]
@@ -34,6 +77,7 @@ export default function TimetablePage() {
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
+  const [bulkOpen, setBulkOpen] = useState(false)
   const editable = can('edit')
 
   useEffect(() => {
@@ -113,14 +157,16 @@ export default function TimetablePage() {
 
   if (loaded && !can('view')) return <><PageHeader title="Timetable" description="" /><NoAccess what="Timetable" /></>
   return <>
-    <PageHeader title="Class timetable" description="Build a complete weekly timetable for a class in one grid." action={<div style={{ display: 'flex', gap: 8 }}>
+    <PageHeader title="Class timetable" description="Build a complete weekly timetable for a class in one grid." action={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
       <select className="plain-input" value={classId} onChange={event => setClass(event.target.value)} disabled={!classes.length || loading}>
         {!classes.length && <option value="">Loading classes…</option>}
         {classes.map(cls => <option key={cls._id} value={cls._id}>{classLabel(cls)}</option>)}
       </select>
+      {editable && <button className="secondary-button" disabled={saving || loading} onClick={() => setBulkOpen(open => !open)}><Upload size={15} /> Bulk upload</button>}
       {editable && <button className="primary-button" disabled={saving || loading || !dirty} onClick={save}><Save size={16} /> {saving ? 'Saving…' : 'Save timetable'}</button>}
     </div>} />
     <ErrorBox msg={err} /><OkBox msg={ok} />
+    {bulkOpen && <BulkImportPanel cfg={TIMETABLE_BULK_CONFIG} fields={TIMETABLE_BULK_FIELDS} lookups={{ classes, subjects }} branches={[]} onComplete={() => { setDirty(false); setOk('Timetables imported.'); if (classId) api(`/school/timetable/class/${classId}`).then(response => { const items = response.data.items || [], count = Math.max(8, ...items.map(item => Number(item.period) || 0)), rows = blankPeriods(count); for (const item of items) { const row = rows[item.period - 1]; if (row && !row.days[item.day]) { row.startTime = item.startTime || ''; row.endTime = item.endTime || ''; row.days[item.day] = { subjectId: String(item.subjectId || '') } } } setPeriods(rows) }).catch(error => setErr(error.message)) }} onClose={() => setBulkOpen(false)} />}
     {!editable && can('view') && <div className="warn-text" style={{ marginBottom: 12 }}>You have view-only timetable access.</div>}
     {classes.length > 0 && <section className="panel listing-panel">
       <div className="panel-heading"><div><h3>{classLabel(classes.find(cls => cls._id === classId))}</h3><p>Set period times once, then choose a subject for each day.</p></div>

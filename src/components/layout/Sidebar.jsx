@@ -170,6 +170,7 @@ export function getQuickSearchItems(portal, role, tenant) {
     const slug = path.split('/').pop()
     const module = MODULE_OF[slug]
     if (!isAdmin && ['branches', 'accounts', 'roles', 'reports', 'report-card-design'].includes(slug)) return []
+    if (role === 'STUDENT' && slug === 'leaves') return []
     if (module && !modules.has(module)) return []
     if (module && !tenant?.permissions?.[module]?.includes('view')) return []
     return [{ label, path, group: group.label, searchText: tenant?.moduleLabels?.[module] || '' }]
@@ -236,6 +237,9 @@ export default function Sidebar({ portal }) {
 
           // Hide admin-only modules from teachers
           if (!isAdmin && ADMIN_ONLY.includes(slug)) {
+            return false
+          }
+          if (user?.role === 'STUDENT' && slug === 'leaves') {
             return false
           }
 
