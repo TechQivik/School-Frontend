@@ -1,0 +1,90 @@
+import { tenantModel, oid } from './_base.js';
+
+export const Attendance = tenantModel('Attendance', {
+  type: { type: String, enum: ['STUDENT', 'STAFF'], required: true },
+  date: { type: Date, required: true },
+  classId: oid('ClassRoom'),
+  // forenoon / afternoon are PRESENT or ABSENT; status is derived (PRESENT = both, ABSENT = neither, PARTIAL = one). LATE / HALF_DAY / LEAVE are legacy.
+  records: [{ personId: { type: Object, required: true }, forenoon: { type: String, enum: ['PRESENT', 'ABSENT'] }, afternoon: { type: String, enum: ['PRESENT', 'ABSENT'] }, status: { type: String, enum: ['PRESENT', 'ABSENT', 'PARTIAL', 'LATE', 'HALF_DAY', 'LEAVE'], required: true }, remark: String, _id: false }],
+}, [[{ schoolId: 1, branchId: 1, type: 1, date: 1, classId: 1 }, { unique: true }]]);
+
+export const Homework = tenantModel('Homework', {
+  classId: oid('ClassRoom', { required: true }), subjectId: oid('Subject'), assignedTeacherId: oid('Teacher'), title: { type: String, required: true },
+  description: String, dueDate: Date, attachments: [String], notificationId: oid('Notification'),
+  signatures: [{ studentId: oid('Student'), parentId: oid('Parent'), signedAt: Date, _id: false }], // parent signature
+});
+export const DailyActivity = tenantModel('DailyActivity', { classId: oid('ClassRoom'), date: { type: Date, default: Date.now }, title: String, notes: String, mediaUrls: [String] });
+
+export const Leave = tenantModel('Leave', {
+  applicantType: { type: String, enum: ['STUDENT', 'STAFF'], required: true }, applicantId: { type: Object, required: true },
+  leaveType: { type: String, enum: ['LEAVE', 'OD', 'PERMISSION'], default: 'LEAVE' },
+  applicantName: String, classId: oid('ClassRoom'), academicYearId: oid('AcademicYear'), // filled by the server from the chosen student / staff
+  fromDate: { type: Date, required: true }, toDate: { type: Date, required: true }, reason: String,
+  status: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'PENDING' }, decidedBy: oid('User'),
+});
+
+export const Exam = tenantModel('Exam', {
+  name: { type: String, required: true }, classId: oid('ClassRoom', { required: true }), classIds: [oid('ClassRoom')], academicYearId: oid('AcademicYear'),
+  term: String, startDate: Date, endDate: Date, published: { type: Boolean, default: false },
+  schedule: [{ subjectId: oid('Subject'), date: Date, startTime: String, endTime: String, maxMarks: Number, passMarks: Number, _id: false }],
+});
+export const Mark = tenantModel('Mark', {
+  examId: oid('Exam', { required: true }), studentId: oid('Student', { required: true }),
+  subjectId: oid('Subject', { required: true }), marks: { type: Number, min: 0, required: true }, absent: { type: Boolean, default: false },
+}, [[{ examId: 1, studentId: 1, subjectId: 1 }, { unique: true }]]);
+
+export const FeeStructure = tenantModel('FeeStructure', {
+  name: { type: String, required: true }, classId: oid('ClassRoom'), classIds: [oid('ClassRoom')], academicYearId: oid('AcademicYear', { required: true }),
+  components: [{ title: String, amount: Number, dueDate: Date, _id: false }],
+});
+export const FeeInvoice = tenantModel('FeeInvoice', {
+  studentId: oid('Student', { required: true }), structureId: oid('FeeStructure'), title: String,
+  classId: oid('ClassRoom'),                         // the student's class when the invoice was made (class-wise lists)
+  dueNotificationId: oid('Notification'),
+  category: { type: String, enum: ['FEES', 'TRANSPORT'], default: 'FEES' }, routeId: oid('TransportRoute'),
+  amount: { type: Number, required: true }, discount: { type: Number, default: 0 }, paid: { type: Number, default: 0 },
+  dueDate: Date, status: { type: String, enum: ['UNPAID', 'PARTIAL', 'PAID'], default: 'UNPAID' },
+  payments: [{ amount: Number, mode: { type: String, enum: ['CASH', 'UPI', 'CARD', 'ONLINE'] }, ref: String, paidAt: { type: Date, default: Date.now }, receiptNo: String,
+    approvalStatus: { type: String, enum: ['PENDING', 'APPROVED', 'REJECTED'], default: 'APPROVED' }, reportedBy: oid('User'), approvedBy: oid('User'), approvedAt: Date }],
+});
+
+export const Period = tenantModel('Timetable', { classId: oid('ClassRoom', { required: true }), day: { type: Number, min: 1, max: 7 }, period: Number, startTime: String, endTime: String, subjectId: oid('Subject'), teacherId: oid('Teacher') },
+  [[{ schoolId: 1, branchId: 1, classId: 1, day: 1, period: 1 }, { unique: true }]]);
+
+export const TransportRoute = tenantModel('TransportRoute', {
+  name: { type: String, required: true }, vehicleNo: String, driverName: String, driverPhone: String, stops: [String],
+  billingType: { type: String, enum: ['MONTHLY', 'TERM'], default: 'MONTHLY' }, monthlyFee: Number, termFee: Number,
+});
+export const Payroll = tenantModel('Payroll', { teacherId: oid('Teacher', { required: true }), teacherName: String, staffId: String, monthDays: Number, month: { type: String, required: true }, basic: Number, allowances: { type: Number, default: 0 }, deductions: { type: Number, default: 0 }, lopDays: { type: Number, default: 0 }, net: Number, status: { type: String, enum: ['DRAFT', 'PAID'], default: 'DRAFT' } },
+  [[{ schoolId: 1, teacherId: 1, month: 1 }, { unique: true }]]);
+export const InventoryItem = tenantModel('InventoryItem', { name: { type: String, required: true }, category: String, quantity: { type: Number, default: 0 }, minStock: { type: Number, default: 0 }, unit: String });
+export const Event = tenantModel('Event', { name: { type: String, required: true }, date: Date, description: String, gallery: [String] });
+export const Certificate = tenantModel('Certificate', { studentId: oid('Student', { required: true }), type: { type: String, enum: ['BONAFIDE', 'TC', 'CONDUCT', 'ACHIEVEMENT'], required: true }, serialNo: String, issuedOn: { type: Date, default: Date.now }, remark: String, data: Object });
+export const Portfolio = tenantModel('Portfolio', { studentId: oid('Student', { required: true }), classId: oid('ClassRoom'), category: String, title: String, description: String, mediaUrls: [String], date: Date });
+export const Notification = tenantModel('Notification', { title: { type: String, required: true }, body: String, audience: { type: String, enum: ['ALL', 'PARENTS', 'TEACHERS', 'STUDENTS', 'CLASS', 'TARGETED'], default: 'ALL' }, classId: oid('ClassRoom'), readBy: [oid('User')],
+  fromDate: Date, toDate: Date,      // shown / pushed to parents, teachers and students only between these dates (blank = always)
+  recipientUserIds: [oid('User')],
+  reminderKey: String,
+  source: String,
+  pushedAt: Date }, [[{ schoolId: 1, reminderKey: 1 }, { unique: true, partialFilterExpression: { reminderKey: { $type: 'string' } } }]]); // pushedAt = when sent to phones
+export const Feedback = tenantModel('Feedback', {
+  reporterUserId: oid('User', { required: true }),
+  reporterRole: { type: String, enum: ['PARENT', 'STUDENT', 'TEACHER'], required: true },
+  studentId: oid('Student'),
+  classId: oid('ClassRoom'),
+  category: { type: String, enum: ['ACADEMIC', 'TEACHING', 'FACILITIES', 'TRANSPORT', 'OTHER'], required: true },
+  rating: { type: Number, min: 1, max: 5, required: true },
+  subject: { type: String, required: true, trim: true, maxlength: 120 },
+  message: { type: String, required: true, trim: true, maxlength: 2000 },
+  status: { type: String, enum: ['OPEN', 'REVIEWED', 'RESOLVED'], default: 'OPEN' },
+  adminReply: { type: String, trim: true, maxlength: 2000 },
+  reviewedBy: oid('User'),
+  reviewedAt: Date,
+});
+export const ChatMessage = tenantModel('ChatMessage', { fromUserId: oid('User', { required: true }), toUserId: oid('User', { required: true }), text: { type: String, required: true } });
+export const Meeting = tenantModel('Meeting', { title: { type: String, required: true }, scheduledAt: Date, link: String, audience: { type: String, enum: ['ALL', 'PARENTS', 'TEACHERS', 'STUDENTS'], default: 'ALL' }, notificationId: oid('Notification') });
+
+// Extra-curricular: one record per student per activity / event they took part in.
+export const EXTRA_CATEGORIES = ['SPORTS', 'ARTS', 'MUSIC', 'DANCE', 'CLUBS', 'NCC_NSS', 'COMPETITION', 'OTHER'];
+export const EXTRA_LEVELS = ['SCHOOL', 'ZONE', 'DISTRICT', 'STATE', 'NATIONAL', 'INTERNATIONAL'];
+export const ExtraCurricular = tenantModel('ExtraCurricular', { studentId: oid('Student', { required: true }), classId: oid('ClassRoom'), activity: { type: String, required: true }, category: { type: String, enum: EXTRA_CATEGORIES, default: 'OTHER' }, level: { type: String, enum: EXTRA_LEVELS, default: 'SCHOOL' }, position: String, achievement: String, date: Date, remarks: String });
