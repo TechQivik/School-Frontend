@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Plus, Save, Trash2, Upload } from 'lucide-react'
+import { Eye, Plus, Save, Trash2, Upload } from 'lucide-react'
 import PageHeader from '../../components/common/PageHeader'
 import { ErrorBox, NoAccess, OkBox, usePerm } from '../../components/common/ui'
 import { api } from '../../api/client'
@@ -70,6 +70,7 @@ export default function TimetablePage() {
   const { loaded, can } = usePerm('TIMETABLE')
   const [classes, setClasses] = useState([])
   const [subjects, setSubjects] = useState([])
+  const [teachers, setTeachers] = useState([])
   const [classId, setClassId] = useState('')
   const [periods, setPeriods] = useState(blankPeriods(8))
   const [err, setErr] = useState('')
@@ -78,11 +79,12 @@ export default function TimetablePage() {
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
+  const [viewFormat, setViewFormat] = useState(false)
   const editable = can('edit')
 
   useEffect(() => {
-    Promise.all([fetchAll('/school/classes?limit=100'), fetchAll('/school/subjects?limit=100')])
-      .then(([cls, subs]) => { setClasses(cls); setSubjects(subs); if (cls.length) setClassId(cls[0]._id) })
+    Promise.all([fetchAll('/school/classes?limit=100'), fetchAll('/school/subjects?limit=100'), fetchAll('/school/teachers?limit=100')])
+      .then(([cls, subs, teacherList]) => { setClasses(cls); setSubjects(subs); setTeachers(teacherList); if (cls.length) setClassId(cls[0]._id) })
       .catch(error => setErr(error.message))
   }, [])
 
@@ -117,6 +119,7 @@ export default function TimetablePage() {
   }, [classId])
 
   const availableSubjects = useMemo(() => subjects.filter(subject => !subject.classId || String(subject.classId) === String(classId)), [subjects, classId])
+  const teacherById = useMemo(() => new Map(teachers.map(teacher => [String(teacher._id), teacher.name])), [teachers])
   const updatePeriod = (periodIndex, patch) => {
     setPeriods(current => current.map((row, index) => index === periodIndex ? { ...row, ...patch } : row))
     setDirty(true); setOk('')
@@ -162,6 +165,9 @@ export default function TimetablePage() {
         {!classes.length && <option value="">Loading classes…</option>}
         {classes.map(cls => <option key={cls._id} value={cls._id}>{classLabel(cls)}</option>)}
       </select>
+      {viewFormat
+        ? editable && <button className="secondary-button" disabled={saving || loading} onClick={() => setViewFormat(false)}>Edit grid</button>
+        : <button className="secondary-button" disabled={saving || loading || dirty} onClick={() => setViewFormat(true)}><Eye size={15} /> View format</button>}
       {editable && <button className="secondary-button" disabled={saving || loading} onClick={() => setBulkOpen(open => !open)}><Upload size={15} /> Bulk upload</button>}
       {editable && <button className="primary-button" disabled={saving || loading || !dirty} onClick={save}><Save size={16} /> {saving ? 'Saving…' : 'Save timetable'}</button>}
     </div>} />
@@ -172,7 +178,23 @@ export default function TimetablePage() {
       <div className="panel-heading"><div><h3>{classLabel(classes.find(cls => cls._id === classId))}</h3><p>Set period times once, then choose a subject for each day.</p></div>
         {editable && <button className="secondary-button" disabled={periods.length >= 12 || loading} onClick={addPeriod}><Plus size={15} /> Add period</button>}
       </div>
-      {loading ? <div className="empty-state">Loading timetable…</div> : <div className="table-scroll">
+      {loading ? <div className="empty-state">Loading timetable…</div> : viewFormat ? <div className="table-scroll">
+        <table className="data-table" style={{ minWidth: 1050 }}>
+          <thead><tr><th>Period</th><th>Time</th>{DAYS.map(([day, label]) => <th key={day}>{label}</th>)}</tr></thead>
+          <tbody>{periods.map(row => <tr key={row.period}>
+            <td><strong>Period {row.period}</strong></td>
+            <td>{row.startTime && row.endTime ? `${row.startTime} – ${row.endTime}` : '—'}</td>
+            {DAYS.map(([day]) => {
+              const cell = row.days[day]
+              const subject = availableSubjects.find(item => String(item._id) === String(cell?.subjectId))
+              const teacherId = subject?.teacherId && typeof subject.teacherId === 'object' ? subject.teacherId._id : subject?.teacherId
+              return <td key={day} style={{ minWidth: 140 }}>
+                {subject ? <><strong>{capWords(subject.name)}</strong><br /><small>{teacherById.get(String(teacherId)) || (teacherId ? 'Teacher assigned' : 'Teacher not assigned')}</small></> : '—'}
+              </td>
+            })}
+          </tr>)}</tbody>
+        </table>
+      </div> : <div className="table-scroll">
         <table className="data-table" style={{ minWidth: 1050 }}>
           <thead><tr><th>Period</th><th>Start</th><th>End</th>{DAYS.map(([day, label]) => <th key={day}>{label}</th>)}{editable && <th />}</tr></thead>
           <tbody>{periods.map((row, index) => <tr key={row.period}>
@@ -181,7 +203,8 @@ export default function TimetablePage() {
             <td><input className="plain-input" type="time" value={row.endTime} disabled={!editable} onChange={event => updatePeriod(index, { endTime: event.target.value })} /></td>
             {DAYS.map(([day]) => {
               const cell = row.days[day]
-              const teacher = subjects.find(subject => String(subject._id) === String(cell?.subjectId))?.teacherId
+              const assignedTeacher = subjects.find(subject => String(subject._id) === String(cell?.subjectId))?.teacherId
+              const teacher = assignedTeacher && typeof assignedTeacher === 'object' ? assignedTeacher._id : assignedTeacher
               return <td key={day} style={{ minWidth: 150 }}>
                 <select className="plain-input" value={cell?.subjectId || ''} disabled={!editable} onChange={event => updateCell(index, day, event.target.value)}>
                   <option value="">— Free —</option>

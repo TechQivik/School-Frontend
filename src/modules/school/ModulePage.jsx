@@ -134,7 +134,7 @@ export default function ModulePage({ cfg }) {
         {!items.length && !err && <div className="empty-state">No records yet.</div>}</div>
       <Pager pagination={pagination} onPage={setPage} />
     </section>
-    {dlg && <Modal title={dlg.title} onClose={() => setDlg(null)} wide={allFields(fields).some(f => f[2] === 'lines')}>
+    {dlg && <Modal title={dlg.title} onClose={() => setDlg(null)} wide={allFields(fields).some(f => f[2] === 'lines') || dlg.mode === 'action'}>
       <form onSubmit={submit}>
         {dlg.mode === 'create' && branches.length > 1 && !cfg.branchFromStudent && !cfg.branchFromSelection && <label className="field-label">Branch<select className="plain-input" value={form.branchId || branches[0]._id} onChange={e => setForm({ ...form, branchId: e.target.value })}>{branches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}</select></label>}
         <FormFields fields={fields} values={form} setValues={setForm} lookups={lookups} />

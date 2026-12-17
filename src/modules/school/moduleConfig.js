@@ -9,6 +9,7 @@ import InvoicePaymentsPanel from './InvoicePaymentsPanel'
 import TransportStudentsPanel from './TransportStudentsPanel'
 import PortfolioStudentPicker from './PortfolioStudentPicker'
 import TeacherCertificatesField from './TeacherCertificatesField'
+import ClassStudentsPanel from './ClassStudentsPanel'
 
 // One config entry = one working screen (list + search + add + EDIT + DELETE) against /school/<path>.
 //   field = [key, label, type, opts, required]
@@ -75,7 +76,8 @@ export const SCHOOL_MODULES = [
   { key: 'academic-years', module: 'ACADEMIC_YEAR', title: 'Academic years', path: 'academic-years', cols: ['name', 'startDate', 'endDate', 'isCurrent'], fields: [['name', 'Name (2026-27)', 'text', null, '*'], ['startDate', 'Start', 'date', null, '*'], ['endDate', 'End', 'date', null, '*'], ['isCurrent', 'Current year', 'checkbox']] },
   { key: 'classes', module: 'STUDENTS', title: 'Classes & boards', path: 'classes', cols: ['name', 'section', 'group', 'board', 'academicYearId', 'capacity'], heads: { name: 'Class', group: 'Group' },
     render: { name: i => (CLASS_OPTIONS.find(([v]) => v === i.name) || [, capWords(i.name)])[1], group: i => i.group || '—' },
-    fields: [['name', 'Class', 'select', CLASS_OPTIONS, '*'], ['group', 'Group (11th and 12th only)', 'ref', 'groups', null, v => isSenior(v.name)], ['section', 'Section', 'text'], ['board', 'Board', 'select', sel('MATRIC', 'CBSE', 'ICSE', 'ISC', 'STATE', 'IGCSE'), '*'], ['academicYearId', 'Academic year', 'ref', 'academic-years', '*'], ['classTeacherId', 'Class teacher', 'ref', 'teachers'], ['capacity', 'Capacity', 'number']] },
+    fields: [['name', 'Class', 'select', CLASS_OPTIONS, '*'], ['group', 'Group (11th and 12th only)', 'ref', 'groups', null, v => isSenior(v.name)], ['section', 'Section', 'text'], ['board', 'Board', 'select', sel('MATRIC', 'CBSE', 'ICSE', 'ISC', 'STATE', 'IGCSE'), '*'], ['academicYearId', 'Academic year', 'ref', 'academic-years', '*'], ['classTeacherId', 'Class teacher', 'ref', 'teachers'], ['capacity', 'Capacity', 'number']],
+    actions: [{ label: 'View students', perm: 'view', roles: ['SCHOOL_ADMIN', 'TEACHER'], defaultValues: cls => ({ classId: cls._id }), fields: [['classId', 'Class', 'hidden'], ['students', 'Students', 'custom', ClassStudentsPanel]], submit: () => Promise.resolve({}), done: 'Student list closed.' }] },
   { key: 'groups', module: 'STUDENTS', title: 'Group master', path: 'groups', cols: ['name', 'isActive'], heads: { name: 'Group', isActive: 'Status' },
     defaults: { isActive: true }, render: { isActive: i => i.isActive === false ? 'Inactive' : 'Active' },
     fields: [['name', 'Group name', 'text', null, '*'], ['isActive', 'Active', 'checkbox']] },
@@ -90,7 +92,7 @@ export const SCHOOL_MODULES = [
     } },
     fields: [['classId', 'Class', 'ref', 'classes', '*'], ['subjectId', 'Subject', 'ref', 'subjects'], ['assignedTeacherId', 'Assigned teacher', 'custom', HomeworkTeacherPicker, '*'], ['title', 'Title', 'text', null, '*'], ['description', 'Description', 'text'], ['dueDate', 'Due date', 'date']] },
   { key: 'daily-activities', module: 'DAILY_ACTIVITIES', title: 'Daily activities', path: 'daily-activities', cols: ['title', 'classId', 'date', 'notes'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['title', 'Title', 'text', null, '*'], ['date', 'Date', 'date'], ['notes', 'Notes', 'text']] },
-  { key: 'leaves', branchFromStudent: true, createRoles: ['TEACHER', 'PARENT'], module: 'LEAVE', title: 'Leave', path: 'leaves', cols: ['applicantType', 'applicantId', 'academicYearId', 'classId', 'fromDate', 'toDate', 'reason', 'status'],
+  { key: 'leaves', branchFromStudent: true, createRoles: ['TEACHER', 'PARENT'], module: 'LEAVE', title: 'Leave', path: 'leaves', cols: ['applicantType', 'applicantId', 'leaveType', 'academicYearId', 'classId', 'fromDate', 'toDate', 'reason', 'status'],
     heads: { applicantType: 'Type', applicantId: 'Name', academicYearId: 'Academic year', classId: 'Class' },
     lookups: ['academic-years', 'classes', 'teachers'],
     render: {
@@ -100,9 +102,12 @@ export const SCHOOL_MODULES = [
       classId: (i, lk) => i.applicantType === 'STAFF' ? '—' : classLabel((lk.classes || []).find(c => c._id === i.classId)),
     },
     validate: v => v.fromDate && v.toDate && v.toDate < v.fromDate ? 'The "To" date cannot be before the "From" date.' : '',
+    render: { leaveType: i => ({ LEAVE: 'Leave', OD: 'On duty (OD)', PERMISSION: 'Permission' }[i.leaveType] || 'Leave') },
+    defaults: { leaveType: 'LEAVE' },
     fields: [['applicantType', 'Leave for', 'hidden'], ['academicYearId', 'Academic year', 'hidden'], ['classId', 'Class', 'hidden'], ['applicantId', 'Student / Staff', 'custom', LeaveApplicantPicker, '*'],
+      ['leaveType', 'Request type', 'select', [['LEAVE', 'Leave'], ['OD', 'On duty (OD)'], ['PERMISSION', 'Permission']], '*', v => v.applicantType === 'STAFF'],
       ['fromDate', 'From', 'date', null, '*'], ['toDate', 'To', 'date', null, '*'], ['reason', 'Reason', 'text']],
-    actions: ['APPROVED', 'REJECTED'].map(s => ({ label: s === 'APPROVED' ? 'Approve' : 'Reject', show: i => i.status === 'PENDING', roles: ['SCHOOL_ADMIN'],
+    actions: ['APPROVED', 'REJECTED'].map(s => ({ label: s === 'APPROVED' ? 'Approve' : 'Reject', show: i => i.status === 'PENDING', roles: ['SCHOOL_ADMIN', 'TEACHER'],
       confirm: s === 'APPROVED' ? 'Approve this leave request?' : 'Reject this leave request?',
       confirmLabel: s === 'APPROVED' ? 'Approve leave' : 'Reject leave', destructive: s === 'REJECTED',
       submit: i => api(`/school/leaves/${i._id}/decision`, { method: 'PATCH', body: { status: s } }), done: `Leave ${s.toLowerCase()}.` })) },

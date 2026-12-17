@@ -13,7 +13,7 @@ export default function ResultsPage() {
   const confirm = useConfirm()
   const [sp, setSp] = useSearchParams()
   const { exams, err: listErr } = useExams()
-  const { user } = useAuth(); const isAdmin = user?.role === 'SCHOOL_ADMIN'
+  const { user } = useAuth(); const isAdmin = user?.role === 'SCHOOL_ADMIN', isParent = user?.role === 'PARENT'
   const can = useCan()
   const examId = sp.get('exam') || '', classId = sp.get('class') || ''
   const [tab, setTab] = useState('results'), [d, setD] = useState(null), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState('')
@@ -32,6 +32,10 @@ export default function ResultsPage() {
   }
   const unpublish = async () => { if (await confirm('Unpublish results? Parents will stop seeing them until you publish again.', { title: 'Unpublish results', confirmLabel: 'Unpublish results', destructive: true })) await run('pub', async () => { const r = await api(`/school/exams/${examId}/unpublish`, { method: 'POST' }); setOk(r.message); load() }) }
   const card = (sid, name) => run('rc' + (sid || 'all'), () => downloadFile(`${sid ? `/school/exams/${examId}/report-card/${sid}` : `/school/exams/${examId}/report-cards`}?classId=${d.exam.classId}`, `report-card-${name}.pdf`))
+  const acknowledge = studentId => run('ack' + studentId, async () => {
+    const response = await api(`/school/exams/${examId}/report-card/${studentId}/acknowledge`, { method: 'POST' })
+    setOk(response.message); load()
+  })
   const aiDraft = () => run('ai', async () => {
     const empty = remarks.filter(r => !r.remark.trim() && r.result !== 'PENDING').map(r => r.studentId)
     if (!empty.length) { setOk('Every student already has a remark.'); return }
@@ -55,22 +59,22 @@ export default function ResultsPage() {
     <ErrorBox msg={listErr || err} /><OkBox msg={ok} />
     {!examId && <div className="panel empty-state">Choose an exam to see results.</div>}
     {d && <>
-      <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
+      {!isParent && <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(4,1fr)' }}>
         {[['Students', `${s.complete} / ${s.students}`, 'all marks entered'], ['Pass %', s.passPercent == null ? '—' : s.passPercent + '%', `${s.passed} passed`], ['Class average', s.classAverage == null ? '—' : s.classAverage + '%', ''], ['Top scorer', s.highest ? s.highest.name : '—', s.highest ? s.highest.percentage + '%' : '']].map(([l, v, sub]) =>
           <div className="stat-card" key={l}><div className="stat-top">{l}</div><div className="stat-value" style={{ fontSize: 22 }}>{v}</div><div className="stat-bottom">{sub}</div></div>)}
-      </div>
+      </div>}
       <section className="panel listing-panel">
         <div className="list-toolbar" style={{ flexWrap: 'wrap', gap: 10 }}>
-          <Tabs value={tab} onChange={setTab} tabs={[['results', 'Results'], ['subjects', 'Subject summary'], ['remarks', 'Remarks']]} />
+          <Tabs value={tab} onChange={setTab} tabs={isParent ? [['results', 'Results']] : [['results', 'Results'], ['subjects', 'Subject summary'], ['remarks', 'Remarks']]} />
           {d.exam.classes.length > 1 && <select className="plain-input" value={d.exam.classId} onChange={e => setSp({ exam: examId, class: e.target.value }, { replace: true })}>
             {d.exam.classes.map(c => <option key={c._id} value={c._id}>{c.name}{c.section ? ` ${c.section}` : ''}</option>)}</select>}
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <span className={`status-pill ${d.exam.published ? 'active' : 'pending'}`}>{d.exam.published ? 'Published' : 'Not published'}</span>
             {isAdmin && d.exam.published && <button className="secondary-button" disabled={!!busy} onClick={unpublish}><Undo2 size={16} /> Unpublish</button>}
             {!d.exam.published && can('MARKS', 'edit') && <button className="primary-button" disabled={!!busy} onClick={() => publish()}><Send size={16} /> Publish to parents</button>}
-            {can('MARKS', 'view') && <Link className="secondary-button" to={`/school/marks?exam=${examId}&class=${d.exam.classId}`}>Enter marks</Link>}
-            <button className="secondary-button" onClick={exportCsv}><Download size={16} /> Excel (CSV)</button>
-            <button className="secondary-button" disabled={!!busy} onClick={() => card(null, 'class')}><Download size={16} /> {busy === 'rcall' ? 'Preparing…' : 'All report cards'}</button>
+            {!isParent && can('MARKS', 'view') && <Link className="secondary-button" to={`/school/marks?exam=${examId}&class=${d.exam.classId}`}>Enter marks</Link>}
+            {!isParent && <button className="secondary-button" onClick={exportCsv}><Download size={16} /> Excel (CSV)</button>}
+            {!isParent && <button className="secondary-button" disabled={!!busy} onClick={() => card(null, 'class')}><Download size={16} /> {busy === 'rcall' ? 'Preparing…' : 'All report cards'}</button>}
           </div>
         </div>
         {tab === 'results' && <div className="table-scroll"><table className="data-table">
@@ -80,7 +84,12 @@ export default function ResultsPage() {
             {r.subjects.map(x => <td key={x.subjectId} style={{ textAlign: 'center', color: x.absent || (x.marks !== null && !x.pass) ? '#c53030' : undefined, fontWeight: 600 }}>{x.absent ? 'AB' : x.marks ?? '—'}</td>)}
             <td><strong>{r.total}</strong>/{r.max}</td><td>{r.percentage}%</td><td><strong>{r.grade}</strong></td>
             <td><span className={`status-pill ${r.result === 'PASS' ? 'active' : r.result === 'FAIL' ? 'suspended' : 'pending'}`}>{r.result === 'INCOMPLETE' ? 'Marks missing' : r.result === 'PENDING' ? 'No marks' : r.result}</span></td>
-            <td className="action-col">{r.entered > 0 && <button className="secondary-button" style={{ height: 32, fontSize: 12 }} disabled={!!busy} onClick={() => card(r.studentId, r.name)}>{busy === 'rc' + r.studentId ? '…' : 'Report card'}</button>}</td>
+            <td className="action-col">{r.entered > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <button className="secondary-button" style={{ height: 32, fontSize: 12 }} disabled={!!busy} onClick={() => card(r.studentId, r.name)}>{busy === 'rc' + r.studentId ? '…' : 'Report card'}</button>
+              {isParent && (r.parentAcknowledgement
+                ? <span className="status-pill active">Acknowledged</span>
+                : <button className="primary-button" style={{ height: 32, fontSize: 12 }} disabled={!!busy} onClick={() => acknowledge(r.studentId)}>{busy === 'ack' + r.studentId ? 'Saving…' : 'Acknowledge'}</button>)}
+            </div>}</td>
           </tr>)}</tbody></table>{!d.results.length && <div className="empty-state">No students.</div>}</div>}
         {tab === 'subjects' && <div className="table-scroll"><table className="data-table"><thead><tr><th>Subject</th><th>Max</th><th>Entered</th><th>Absent</th><th>Below pass</th><th>Average</th><th>Highest</th></tr></thead>
           <tbody>{s.subjects.map(x => <tr key={x.subjectId}><td><strong>{x.subject}</strong></td><td>{x.maxMarks}</td><td>{x.entered}/{s.students}</td><td>{x.absent}</td><td style={{ color: x.failed ? '#c53030' : undefined }}>{x.failed}</td><td>{x.average ?? '—'}</td><td>{x.highest ?? '—'}</td></tr>)}</tbody></table></div>}

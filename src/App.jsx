@@ -7,7 +7,6 @@ import SchoolsPage from './modules/super-admin/schools/SchoolsPage'
 import SubscriptionsPage from './modules/super-admin/subscriptions/SubscriptionsPage'
 import PlansPage from './modules/super-admin/subscription-plans/PlansPage'
 import ModuleManagementPage from './modules/super-admin/module-management/ModuleManagementPage'
-import ModuleMasterPage from './modules/super-admin/module-management/ModuleMasterPage'
 import PlaceholderPage from './components/common/PlaceholderPage'
 import ModulePage from './modules/school/ModulePage'
 import { SCHOOL_MODULES } from './modules/school/moduleConfig'
@@ -18,6 +17,7 @@ import SettingsPage from './modules/super-admin/settings/SettingsPage'
 import BranchesPage from './modules/school/pages/BranchesPage'
 import UserAccountsPage from './modules/school/pages/UserAccountsPage'
 import SchoolReportsPage from './modules/school/pages/SchoolReportsPage'
+import FeedbackPage from './modules/school/pages/FeedbackPage'
 import SchoolSettingsPage from './modules/school/pages/SchoolSettingsPage'
 import SchoolDashboardPage from './modules/school/pages/SchoolDashboardPage'
 import MarksEntryPage from './modules/school/exams/MarksEntryPage'
@@ -39,7 +39,6 @@ export default function App() {
       <Route path="/super-admin/dashboard" element={<SuperAdminDashboard />} />
       <Route path="/super-admin/schools" element={<SchoolsPage />} />
       <Route path="/super-admin/subscriptions" element={<SubscriptionsPage />} />
-      <Route path="/super-admin/module-master" element={<ModuleMasterPage />} />
       <Route path="/super-admin/plans" element={<PlansPage />} />
       <Route path="/super-admin/modules" element={<ModuleManagementPage />} />
       <Route path="/super-admin/admins" element={<AdminUsersPage />} />
@@ -62,6 +61,7 @@ export default function App() {
       <Route path="/school/accounts" element={<UserAccountsPage />} />
       <Route path="/school/roles" element={<UserRolesPage base="/school" />} />
       <Route path="/school/reports" element={<SchoolReportsPage />} />
+      <Route path="/school/feedback" element={<FeedbackPage />} />
       <Route path="/school/settings" element={<SchoolSettingsPage />} />
       <Route path="/school/modules/:moduleKey/:screenKey" element={<DynamicModulePage />} />
       <Route path="/school/modules/:moduleKey" element={<DynamicModulePage />} />

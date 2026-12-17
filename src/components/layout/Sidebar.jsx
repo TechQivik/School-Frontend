@@ -18,7 +18,6 @@ const superItems = [
   {
     label: 'SaaS management',
     items: [
-      ['Module master', '/super-admin/module-master', Layers],
       ['Subscription plan', '/super-admin/plans', Layers],
       ['School', '/super-admin/schools', School],
       ['Subscription', '/super-admin/subscriptions', CreditCard],
@@ -98,7 +97,8 @@ const schoolItems = [
       ['Events & gallery', '/school/events', Package],
       ['Certificates', '/school/certificates', FileBarChart],
       ['Portfolio', '/school/portfolio', GraduationCap],
-      ['Extra curricular', '/school/extra-curricular', GraduationCap]
+      ['Extra curricular', '/school/extra-curricular', GraduationCap],
+      ['Feedback', '/school/feedback', MessageCircle]
     ]
   }
 ]
@@ -133,6 +133,7 @@ const MODULE_OF = {
   'extra-curricular': 'EXTRA_CURRICULAR',
   branches: 'MULTI_BRANCH',
   reports: 'REPORTS',
+  feedback: 'FEEDBACK',
   marks: 'MARKS',
   results: 'EXAMS',
   'question-papers': 'QUESTION_PAPERS',

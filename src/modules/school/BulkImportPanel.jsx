@@ -4,7 +4,15 @@ import { api } from '../../api/client'
 import { useConfirm } from '../../components/common/ConfirmProvider'
 import { REF_SOURCES } from './moduleConfig'
 
-function parseCsv(text) {
+const normalizeHeader = value => String(value).trim().toLowerCase().replace(/[^a-z0-9]/g, '')
+
+function csvHeader(field) {
+  if (field[0] === 'classId') return 'Class'
+  if (field[0] === 'classIds') return 'Classes'
+  return field[1]
+}
+
+function parseCsv(text, fields) {
   const rows = []
   let row = [], value = '', quoted = false
   const input = text.replace(/^\uFEFF/, '')
@@ -29,9 +37,16 @@ function parseCsv(text) {
   if (!rows.length) throw new Error('The CSV file is empty.')
   const headers = rows[0].map(header => header.trim())
   if (!headers[0] || new Set(headers).size !== headers.length) throw new Error('CSV column names must be present and unique.')
+  const fieldHeaders = new Map()
+  for (const field of fields) {
+    fieldHeaders.set(normalizeHeader(field[0]), field[0])
+    fieldHeaders.set(normalizeHeader(csvHeader(field)), field[0])
+  }
+  const mappedHeaders = headers.map(header => fieldHeaders.get(normalizeHeader(header)) || header)
+  if (new Set(mappedHeaders).size !== mappedHeaders.length) throw new Error('CSV contains duplicate columns for the same field.')
   return rows.slice(1).map((cells, index) => {
     if (cells.length > headers.length) throw new Error(`Row ${index + 2} has more values than the header.`)
-    return { line: index + 2, values: Object.fromEntries(headers.map((header, i) => [header, (cells[i] || '').trim()])) }
+    return { line: index + 2, values: Object.fromEntries(mappedHeaders.map((header, i) => [header, (cells[i] || '').trim()])) }
   }).filter(row => Object.values(row.values).some(Boolean))
 }
 
@@ -132,7 +147,7 @@ export default function BulkImportPanel({ cfg, fields, lookups, branches, ready 
   useEffect(() => { if (!branchId && branches.length) setBranchId(branches[0]._id) }, [branchId, branches])
 
   const downloadTemplate = () => {
-    const header = fields.map(field => field[0]).join(',')
+    const header = fields.map(csvHeader).join(',')
     const blob = new Blob([`\uFEFF${header}\r\n`], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
@@ -146,7 +161,7 @@ export default function BulkImportPanel({ cfg, fields, lookups, branches, ready 
     if (!file) return
     setBusy(true); setMessage(''); setFailures([])
     try {
-      const rows = parseCsv(await file.text())
+      const rows = parseCsv(await file.text(), fields)
       if (!rows.length) throw new Error('Add at least one data row below the CSV headers.')
       if (rows.length > 500) throw new Error('Upload up to 500 records at a time.')
       const prepared = rows.map(({ line, values }) => {

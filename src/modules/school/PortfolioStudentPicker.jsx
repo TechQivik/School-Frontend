@@ -15,7 +15,7 @@ export default function PortfolioStudentPicker({ values, setValues, lookups }) {
       const items = []
       let page = 1, pages = 1
       while (page <= pages) {
-        const response = await api(`/school/students?classId=${encodeURIComponent(classId)}&status=ACTIVE&limit=100&page=${page}`)
+        const response = await api(`/school/students?classId=${encodeURIComponent(classId)}&limit=100&page=${page}`)
         items.push(...response.data.items)
         pages = response.data.pagination?.pages || 1
         page++
@@ -29,7 +29,6 @@ export default function PortfolioStudentPicker({ values, setValues, lookups }) {
   }, [classId])
   const classes = lookups.classes || []
   const student = (lookups['students-all'] || []).find(item => String(item._id) === String(values.studentId))
-  if (values._id) return <label className="field-label"><span>Student</span><div className="plain-input" style={{ background: '#f4f7fc' }}>{classLabel(classes.find(item => String(item._id) === String(classId)))} · {student ? `${capWords(student.name)} (${student.admissionNo})` : '—'}</div></label>
   return <label className="field-label">
     <span>Class and student<span style={{ color: '#c65353' }}> *</span></span>
     <select className="plain-input" value={classId || ''} onChange={event => setValues(current => ({ ...current, classId: event.target.value, studentId: '' }))}>
@@ -42,6 +41,7 @@ export default function PortfolioStudentPicker({ values, setValues, lookups }) {
           <option value="">Select a student</option>
           {students.map(item => <option key={item._id} value={item._id}>{capWords(item.name)}{item.admissionNo ? ` (${item.admissionNo})` : ''}</option>)}
         </select>}
-    {classId && !classes.some(item => item._id === classId) && <span style={{ color: '#c53030', fontSize: 12 }}>Selected class is unavailable.</span>}
+    {values._id && student && <span style={{ fontSize: 12, color: '#64748b' }}>Current student: {capWords(student.name)}{student.admissionNo ? ` (${student.admissionNo})` : ''}</span>}
+    {classId && !classes.some(item => String(item._id) === String(classId)) && <span style={{ color: '#c53030', fontSize: 12 }}>Selected class is unavailable.</span>}
   </label>
 }
