@@ -1,0 +1,116 @@
+.modal-card.screen-config {
+  box-sizing: border-box;
+  width: min(1104px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  padding: 22px;
+  overflow-x: hidden;
+}
+
+.screen-config form.screen-config-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  min-width: 0;
+}
+
+.screen-config-grid > * {
+  min-width: 0;
+}
+
+.screen-config .field-label {
+  display: block;
+  min-width: 0;
+}
+
+.screen-config .plain-input,
+.screen-config select.plain-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 5px;
+}
+
+.screen-create-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  margin-bottom: 12px;
+}
+
+.screen-config form.screen-create-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+}
+
+.existing-field-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(130px, 0.8fr) auto;
+}
+
+.field-options-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  margin-top: 10px;
+}
+
+.option-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  margin-top: 8px;
+}
+
+.screen-config form.add-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: stretch;
+  align-content: start;
+  padding: 14px;
+  background: var(--surface-alt, #f8fafc);
+  border-radius: 8px;
+}
+
+.add-field-grid > .field-label,
+.add-field-grid > button {
+  width: 100%;
+}
+
+.add-field-grid > button {
+  justify-self: start;
+  width: max-content;
+}
+
+@media (max-width: 720px) {
+  .screen-config {
+    padding: 16px;
+  }
+
+  .existing-field-grid,
+  .add-field-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .screen-create-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .screen-config form.screen-create-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .screen-create-grid button,
+  .add-field-grid > button {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 460px) {
+  .screen-config-grid,
+  .existing-field-grid,
+  .add-field-grid,
+  .field-options-grid,
+  .option-grid,
+  .screen-create-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .screen-config form.screen-config-grid,
+  .screen-config form.screen-create-grid,
+  .screen-config form.add-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
