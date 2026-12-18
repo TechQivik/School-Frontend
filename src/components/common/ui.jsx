@@ -1,14 +1,15 @@
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { api } from '../../api/client'
 
 export function Modal({ title, subtitle, onClose, children, wide }) {
   useEffect(() => { const h = e => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [onClose])
-  return <div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && onClose()}>
+  return createPortal(<div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && onClose()}>
     <div className="modal-card" style={wide ? { width: 'min(760px,100%)' } : undefined}>
       <div className="modal-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button type="button" className="icon-button" onClick={onClose}><X size={19} /></button></div>
       {children}
-    </div></div>
+    </div></div>, document.body)
 }
 export const ErrorBox = ({ msg }) => msg ? <div className="form-error">{msg}</div> : null
 export const OkBox = ({ msg }) => msg ? <div className="inline-success">{msg}</div> : null

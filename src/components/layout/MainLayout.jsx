@@ -13,7 +13,14 @@ export default function MainLayout({ portal }) {
     window.addEventListener('school-theme-change', updateTheme)
     return () => window.removeEventListener('school-theme-change', updateTheme)
   }, [])
-  return <div className="app-shell" data-school-theme={theme}>
+  const branding = tenant?.branding || {}
+  const hasBranding = Boolean(branding.buttonColor || branding.textColor || branding.backgroundColor)
+  const brandingStyle = {
+    ...(branding.buttonColor ? { '--school-button': branding.buttonColor } : {}),
+    ...(branding.textColor ? { '--school-text': branding.textColor, '--ink': branding.textColor } : {}),
+    ...(branding.backgroundColor ? { '--school-background': branding.backgroundColor, '--bg': branding.backgroundColor } : {}),
+  }
+  return <div className="app-shell" data-school-theme={theme} data-school-branding={hasBranding ? 'true' : undefined} style={brandingStyle}>
     <Sidebar portal={portal} />
     <div className="main-area"><Header portal={portal} /><main className="page-content"><Outlet /></main></div>
   </div>

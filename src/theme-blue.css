@@ -182,9 +182,26 @@ h1,h2,h3,.brand-name,.stat-value,.page-heading h1{font-family:'Manrope','Plus Ja
 .maintenance-timeline-copy>strong{font-size:13px;color:var(--b950)}
 .maintenance-timeline-copy time{display:flex;align-items:center;gap:5px;font-size:11px;color:#7a8497}
 .maintenance-timeline-copy p{margin:2px 0 0;padding:10px 12px;border-radius:10px;background:var(--b50);font-size:12px;line-height:1.55;color:#455065}
+.modal-backdrop{overflow-y:auto;overscroll-behavior:contain}
+.modal-card{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.modal-heading{position:sticky;top:-23px;z-index:2;background:#fff;padding-top:1px}
+.modal-actions{position:sticky;bottom:-23px;z-index:2;background:#fff;padding:10px 0 2px}
+.app-shell[data-school-theme="GREEN"],.app-shell[data-school-theme="VIOLET"],.app-shell[data-school-theme="ROSE"],.app-shell[data-school-theme="AMBER"]{background:var(--school-background,var(--bg));color:var(--school-text,var(--ink))}
+.app-shell[data-school-theme="BLUE"]{background:var(--school-background,var(--bg));color:var(--school-text,var(--ink))}
+.app-shell[data-school-branding="true"] .main-area{background:var(--school-background,var(--bg))}
+.app-shell[data-school-branding="true"] .primary-button{background:var(--school-button);border-color:var(--school-button);box-shadow:0 6px 16px color-mix(in srgb,var(--school-button) 28%,transparent)}
+.app-shell[data-school-branding="true"] .primary-button:hover{background:color-mix(in srgb,var(--school-button) 86%,#000);border-color:color-mix(in srgb,var(--school-button) 86%,#000)}
+.app-shell[data-school-branding="true"] .secondary-button{color:var(--school-button);border-color:color-mix(in srgb,var(--school-button) 35%,#fff)}
+.app-shell[data-school-branding="true"] .nav-link.active{background:var(--school-button);box-shadow:0 8px 20px color-mix(in srgb,var(--school-button) 35%,transparent)}
+.app-shell[data-school-branding="true"] .page-heading h1,.app-shell[data-school-branding="true"] .page-heading p,.app-shell[data-school-branding="true"] .panel-heading h3,.app-shell[data-school-branding="true"] .panel-heading p,.app-shell[data-school-branding="true"] .data-table td,.app-shell[data-school-branding="true"] .field-label,.app-shell[data-school-branding="true"] .stat-top,.app-shell[data-school-branding="true"] .stat-value,.app-shell[data-school-branding="true"] .stat-bottom,.app-shell[data-school-branding="true"] .profile-copy strong,.app-shell[data-school-branding="true"] .profile-copy span,.app-shell[data-school-branding="true"] .school-cell strong,.app-shell[data-school-branding="true"] .breadcrumb,.app-shell[data-school-branding="true"] .breadcrumb strong,.app-shell[data-school-branding="true"] .empty-state,.app-shell[data-school-branding="true"] .welcome-strip strong,.app-shell[data-school-branding="true"] .welcome-strip span,.app-shell[data-school-branding="true"] .activity-copy strong,.app-shell[data-school-branding="true"] .activity-copy span{color:var(--school-text)}
+.school-branding-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.school-branding-fields input[type="color"]{height:40px;padding:4px;cursor:pointer}
+.school-branding-preview{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:10px}
+.school-branding-preview>span{width:28px;height:28px;border-radius:8px;flex-shrink:0}
+.school-branding-preview p{margin:0;font-size:12px}
 @keyframes login-arrive{from{opacity:0}to{opacity:1}}
 @keyframes login-card-arrive{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes workspace-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes workspace-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @keyframes login-float{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(-12px,16px,0)}}
 @media(prefers-reduced-motion:reduce){.login-page,.login-card,.login-left:before,.login-left:after,.page-content{animation:none!important;transition:none!important}}
 
