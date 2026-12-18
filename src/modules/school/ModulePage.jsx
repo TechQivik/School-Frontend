@@ -160,7 +160,7 @@ export default function ModulePage({ cfg }) {
       <div className="table-scroll"><table className="data-table"><thead><tr>{cfg.cols.map(c => <th key={c}>{head(c)}</th>)}{hasActions && <th className="action-col">Action</th>}</tr></thead>
         <tbody>{items.map(it => <tr key={it._id}>{cfg.cols.map(c => <td key={c}>{cell(c, it[c], it)}</td>)}
           {hasActions && <td><RowButtons
-            extra={visibleActions(it).map(a => <button key={a.label} className="secondary-button" style={btn} onClick={() => startAction(it, a)}>{a.label}</button>)}
+            extra={visibleActions(it).map(a => { const Icon = a.icon; return <button key={a.label} type="button" className="secondary-button" style={Icon ? { ...btn, width: 36, padding: 0 } : btn} title={a.label} aria-label={a.label} onClick={() => startAction(it, a)}>{Icon ? <Icon size={16} /> : a.label}</button> })}
             onEdit={can('edit') && cfg.fields.length && (!cfg.editRoles || cfg.editRoles.includes(user.role)) ? () => openEdit(it) : null} onDelete={can('delete') ? () => remove(it) : null} /></td>}</tr>)}</tbody></table>
         {!items.length && !err && <div className="empty-state">No records yet.</div>}</div>
       <Pager pagination={pagination} onPage={setPage} />

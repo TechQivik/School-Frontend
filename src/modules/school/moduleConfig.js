@@ -15,6 +15,8 @@ import ProfileImageField from './ProfileImageField'
 import FeeComponentsViewer from './FeeComponentsViewer'
 import SessionStudentMapping from './SessionStudentMapping'
 import MaintenanceAssigneePicker from './MaintenanceAssigneePicker'
+import MaintenanceHistoryPanel from './MaintenanceHistoryPanel'
+import { History } from 'lucide-react'
 
 // One config entry = one working screen (list + search + add + EDIT + DELETE) against /school/<path>.
 //   field = [key, label, type, opts, required]
@@ -187,16 +189,16 @@ export const SCHOOL_MODULES = [
     fields: [['studentId', 'Student', 'ref', 'students-all', '*'], ['reason', 'Reason for early leave / outside permission', 'text', null, '*'], ['exitAt', 'Exit time', 'datetime'], ['returnAt', 'Expected / actual return time', 'datetime']],
     actions: ['APPROVED', 'REJECTED'].map(status => ({ label: status === 'APPROVED' ? 'Approve' : 'Reject', show: item => item.status === 'PENDING', roles: ['SCHOOL_ADMIN'], confirm: `Confirm ${status.toLowerCase()} of this gate pass?`, confirmLabel: status === 'APPROVED' ? 'Approve pass' : 'Reject pass', destructive: status === 'REJECTED',
       fields: [['decisionNote', 'Decision note', 'text']], submit: (item, values) => api(`/school/gate-passes/${item._id}/decision`, { method: 'PATCH', body: { status, decisionNote: values.decisionNote } }), done: `Gate pass ${status.toLowerCase()}.` })) },
-  { key: 'maintenance', module: 'MAINTENANCE', title: 'School maintenance', path: 'maintenance', cols: ['location', 'category', 'description', 'assignedStaffId', 'status', 'completedAt', 'maintenanceHistory'], heads: { assignedStaffId: 'Assigned staff', completedAt: 'Completed', maintenanceHistory: 'History' }, lookups: ['all-staff'], editRoles: ['SCHOOL_ADMIN'],
+  { key: 'maintenance', module: 'MAINTENANCE', title: 'School maintenance', path: 'maintenance', cols: ['location', 'category', 'description', 'assignedStaffId', 'status', 'completedAt'], heads: { assignedStaffId: 'Assigned staff', completedAt: 'Completed' }, lookups: ['all-staff'], editRoles: ['SCHOOL_ADMIN'],
     render: { assignedStaffId: (i, lk) => capWords((lk['all-staff'] || []).find(staff => String(staff._id) === String(i.assignedStaffId))?.name) || '—',
       status: i => ({ PENDING: 'Pending', IN_PROGRESS: 'In progress', COMPLETED: 'Completed' }[i.status] || 'Pending'),
-      completedAt: i => i.completedAt ? new Date(i.completedAt).toLocaleDateString('en-IN') : '—',
-      maintenanceHistory: i => (i.history || []).map(entry => `${entry.status.replaceAll('_', ' ')} · ${new Date(entry.at).toLocaleString('en-IN')}${entry.note ? ` · ${entry.note}` : ''}`).join(' | ') || '—' },
+      completedAt: i => i.completedAt ? new Date(i.completedAt).toLocaleDateString('en-IN') : '—' },
     defaults: { status: 'PENDING' },
     fields: [['location', 'Location / asset', 'text', null, '*'], ['category', 'Category', 'select', [['CLASSROOM', 'Classroom'], ['WASHROOM', 'Washroom'], ['ELECTRICAL', 'Electrical'], ['PLUMBING', 'Plumbing'], ['EQUIPMENT', 'Equipment'], ['OTHER', 'Other']], '*'],
       ['description', 'Issue description', 'text', null, '*'], ['assignee', 'Staff category and assignee', 'custom', MaintenanceAssigneePicker], ['assignedStaffId', 'Assigned staff', 'hidden'], ['status', 'Status', 'select', [['PENDING', 'Pending'], ['IN_PROGRESS', 'In progress'], ['COMPLETED', 'Completed']]],
       ['resolutionNotes', 'Work / completion notes', 'text']],
-    actions: [{ label: 'Update progress', roles: ['TEACHER'], show: i => i.status !== 'COMPLETED',
+    actions: [{ label: 'History', icon: History, perm: 'view', viewOnly: true, defaultValues: item => ({ history: item.history || [] }), fields: [['history', 'Maintenance history', 'custom', MaintenanceHistoryPanel]] },
+      { label: 'Update progress', roles: ['TEACHER'], show: i => i.status !== 'COMPLETED',
       fields: [['status', 'Status', 'select', [['PENDING', 'Pending'], ['IN_PROGRESS', 'In progress'], ['COMPLETED', 'Completed']], '*'], ['resolutionNotes', 'Work / completion notes', 'text']],
       submit: (item, values) => api(`/school/maintenance/${item._id}`, { method: 'PATCH', body: values }), done: 'Maintenance progress updated.' }] },
   { key: 'fee-invoices', branchFromStudent: true, module: 'FEES', title: 'Fee invoices', path: 'fee-invoices', cols: ['classId', 'studentId', 'title', 'category', 'amount', 'paid', 'balance', 'status'], heads: { classId: 'Class', studentId: 'Student', category: 'Type', amount: 'Fee total', paid: 'Collected', balance: 'Balance' },

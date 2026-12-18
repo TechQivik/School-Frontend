@@ -306,7 +306,7 @@ export default function Sidebar({ portal }) {
 
         {!collapsed && (
           <div>
-            <div className="brand-name">School Management</div>
+            <div className="brand-name">{tenant?.schoolName || 'School Management'}</div>
             <div className="brand-caption">EDUCATION</div>
           </div>
         )}
