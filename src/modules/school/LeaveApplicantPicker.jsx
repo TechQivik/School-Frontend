@@ -78,7 +78,7 @@ export default function LeaveApplicantPicker({ values, setValues, lookups }) {
       <option value="STUDENT">Student</option><option value="STAFF">Staff</option></Select>
 
     {type === 'STAFF' && (teachers === undefined ? <select className="plain-input" disabled><option>Loading…</option></select>
-      : !teachers.length ? hint('No staff yet. Add one in "Teachers" first.')
+      : !teachers.length ? hint('No teaching staff yet. Add them in "Staff" first.')
         : <Select label="Staff" value={values.applicantId} onChange={v => set({ applicantId: v })}>{teachers.map(t => <option key={t._id} value={t._id}>{capWords(t.name)}{t.staffId ? ` (${t.staffId})` : ''}</option>)}</Select>)}
 
     {type === 'STUDENT' && <>

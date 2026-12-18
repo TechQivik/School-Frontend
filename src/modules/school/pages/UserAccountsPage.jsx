@@ -2,20 +2,21 @@ import { useCallback, useEffect, useState } from 'react'
 import { Plus } from 'lucide-react'
 import LoginLink from '../../../components/common/LoginLink'
 import PageHeader from '../../../components/common/PageHeader'
-import { ErrorBox, Modal, OkBox, RowButtons, label } from '../../../components/common/ui'
+import { ErrorBox, Modal, OkBox, Pager, RowButtons, label } from '../../../components/common/ui'
 import { api } from '../../../api/client'
 import { useConfirm } from '../../../components/common/ConfirmProvider'
 
 const ROLES = ['TEACHER', 'PARENT', 'STUDENT']
+const roleLabel = role => role === 'TEACHER' ? 'Teaching Staff' : label(role)
 const blank = { name: '', email: '', password: '', role: 'TEACHER', phone: '', studentIds: [], classIds: [], branchId: '' }
 export default function UserAccountsPage() {
   const confirm = useConfirm()
-  const [rows, setRows] = useState([]), [role, setRole] = useState(''), [students, setStudents] = useState([]), [classes, setClasses] = useState([]), [branches, setBranches] = useState([])
+  const [rows, setRows] = useState([]), [pagination, setPagination] = useState(null), [page, setPage] = useState(1), [role, setRole] = useState(''), [students, setStudents] = useState([]), [classes, setClasses] = useState([]), [branches, setBranches] = useState([])
   const [dlg, setDlg] = useState(null), [f, setF] = useState(blank), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false)
-  const load = useCallback(() => api(`/school/users${role ? `?role=${role}` : ''}`).then(r => setRows(r.data.items)).catch(e => setErr(e.message)), [role])
+  const load = useCallback(() => api(`/school/users?limit=15&page=${page}${role ? `&role=${role}` : ''}`).then(r => { setRows(r.data.items); setPagination(r.data.pagination); setErr('') }).catch(e => setErr(e.message)), [role, page])
   useEffect(() => { load() }, [load])
   useEffect(() => { api('/school/students?limit=100').then(r => setStudents(r.data.items)).catch(() => {}); api('/school/classes?limit=100').then(r => setClasses(r.data.items)).catch(() => {}); api('/branches').then(r => setBranches(r.data.items)).catch(() => {}) }, [])
-  const open = u => { setErr(''); setF(u ? { name: u.name, email: u.email, password: '', role: u.role, isActive: u.isActive, studentIds: (u.children || []).map(c => c._id), classIds: (u.classes || []).map(c => c._id), branchId: u.branchId || branches[0]?._id || '' } : { ...blank, branchId: branches[0]?._id || '' }); setDlg(u ? { edit: u } : {}) }
+  const open = u => { setErr(''); setF(u ? { name: u.name, email: u.email, password: '', role: u.role, isActive: u.isActive, studentIds: (u.children || []).map(c => c._id), classIds: (u.classIds || []).map(c => c._id), branchId: u.branchId || branches[0]?._id || '' } : { ...blank, branchId: branches[0]?._id || '' }); setDlg(u ? { edit: u } : {}) }
   const save = async e => { e.preventDefault(); setBusy(true); setErr('')
     try {
       if (dlg.edit) {
@@ -38,17 +39,17 @@ export default function UserAccountsPage() {
   const kids = f.role === 'TEACHER' ? null : f.role === 'STUDENT'
     ? <label className="field-label">Linked student<select className="plain-input" value={f.studentIds[0] || ''} onChange={e => setF({ ...f, studentIds: e.target.value ? [e.target.value] : [] })}><option value="">Select student</option>{students.map(s => <option key={s._id} value={s._id}>{s.name} ({s.admissionNo})</option>)}</select></label>
     : <div className="field-label">Children (tick all that apply)<div style={{ maxHeight: 150, overflowY: 'auto', border: '1.5px solid var(--b100)', borderRadius: 11, padding: 8, display: 'grid', gap: 4 }}>{students.map(s => <label key={s._id} style={{ fontSize: 13 }}><input type="checkbox" checked={f.studentIds.includes(s._id)} onChange={() => pickKid(s._id)} /> {s.name} ({s.admissionNo})</label>)}{!students.length && <span style={{ fontSize: 12, color: '#c65353' }}>No students yet. Add students first.</span>}</div></div>
-  return <><PageHeader title="User accounts" description="Logins for teachers, parents and students. Parents and students are linked to their own children, so they only see their own data." action={<button className="primary-button" onClick={() => open()}><Plus size={17} /> Add login</button>} />
+  return <><PageHeader title="User accounts" description="Logins for teaching staff, parents and students. Parents and students are linked to their own children, so they only see their own data." action={<button className="primary-button" onClick={() => open()}><Plus size={17} /> Add login</button>} />
     <LoginLink />
     <OkBox msg={ok} /><ErrorBox msg={!dlg ? err : ''} />
-    <section className="panel listing-panel"><div className="list-toolbar"><select className="plain-input" style={{ width: 200 }} value={role} onChange={e => setRole(e.target.value)}><option value="">All roles</option>{ROLES.map(r => <option key={r} value={r}>{label(r)}</option>)}</select></div>
+    <section className="panel listing-panel"><div className="list-toolbar"><select className="plain-input" style={{ width: 200 }} value={role} onChange={e => { setRole(e.target.value); setPage(1) }}><option value="">All roles</option>{ROLES.map(r => <option key={r} value={r}>{r === 'TEACHER' ? 'Teaching Staff' : label(r)}</option>)}</select></div>
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Classes / linked children</th><th>Status</th><th className="action-col">Action</th></tr></thead>
-        <tbody>{rows.map(u => <tr key={u._id}><td><strong>{u.name}</strong></td><td>{u.email}</td><td><span className="plan-tag standard">{label(u.role)}</span></td><td>{u.role === 'TEACHER' ? (u.classes || []).map(c => `${c.name}${c.section ? ` - ${c.section}` : ''}`).join(', ') || 'None assigned' : (u.children || []).map(c => c.name).join(', ') || 'None linked'}</td>
+        <tbody>{rows.map(u => <tr key={u._id}><td><strong>{u.name}</strong></td><td>{u.email}</td><td><span className="plan-tag standard">{u.role === 'TEACHER' ? 'Teaching Staff' : label(u.role)}</span></td><td>{u.role === 'TEACHER' ? (u.classIds || []).map(c => `${c.name}${c.section ? ` - ${c.section}` : ''}`).join(', ') || 'None assigned' : (u.children || []).map(c => c.name).join(', ') || 'None linked'}</td>
           <td><span className={`status-pill ${u.isActive ? 'active' : 'suspended'}`}><i />{u.isActive ? 'ACTIVE' : 'INACTIVE'}</span></td>
           <td><RowButtons extra={u.role !== 'SCHOOL_ADMIN' && <button className="secondary-button" style={{ height: 32, padding: '0 12px', fontSize: 12 }} onClick={() => toggle(u)}>{u.isActive ? 'Deactivate' : 'Activate'}</button>} onEdit={u.role === 'SCHOOL_ADMIN' ? null : () => open(u)} onDelete={u.role === 'SCHOOL_ADMIN' ? null : () => del(u)} /></td></tr>)}</tbody></table>
-        {!rows.length && <div className="empty-state">No logins yet.</div>}</div></section>
+        {!rows.length && <div className="empty-state">No logins yet.</div>}</div><Pager pagination={pagination} onPage={setPage} /></section>
     {dlg && <Modal title={dlg.edit ? 'Edit login' : 'Add login'} onClose={() => setDlg(null)}><form onSubmit={save}>
-      {!dlg.edit && <label className="field-label">Role<select className="plain-input" value={f.role} onChange={e => setF({ ...f, role: e.target.value, studentIds: [], classIds: [] })}>{ROLES.map(r => <option key={r} value={r}>{label(r)}</option>)}</select></label>}
+      {!dlg.edit && <label className="field-label">Role<select className="plain-input" value={f.role} onChange={e => setF({ ...f, role: e.target.value, studentIds: [], classIds: [] })}>{ROLES.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}</select></label>}
       <label className="field-label"><span>Name <span style={{ color: '#c65353' }}>*</span></span><input className="plain-input" required value={f.name} onChange={e => setF({ ...f, name: e.target.value })} /></label>
       <label className="field-label"><span>Email (login) <span style={{ color: '#c65353' }}>*</span></span><input className="plain-input" type="email" required value={f.email} onChange={e => setF({ ...f, email: e.target.value })} /></label>
       <label className="field-label">{dlg.edit ? 'New password (leave blank to keep)' : 'Password (10+ characters) *'}<input className="plain-input" type="password" autoComplete="new-password" required={!dlg.edit} minLength={dlg.edit && !f.password ? 0 : 10} value={f.password} onChange={e => setF({ ...f, password: e.target.value })} /></label>

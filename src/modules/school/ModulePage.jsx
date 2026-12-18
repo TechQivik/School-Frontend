@@ -101,11 +101,14 @@ export default function ModulePage({ cfg }) {
   const clean = (fields, v) => Object.fromEntries(fields.map(f => [f[0], f[2] === 'lines' ? (v[f[0]] || []).filter(r => Object.values(r).some(x => x !== '' && x != null)) : v[f[0]]]).filter(([, x]) => x !== undefined && x !== ''))
 
   const fields = dlg?.mode === 'action' || dlg?.mode === 'view' ? dlg.action.fields : dlg?.mode === 'header' ? dlg.header.fields : cfg.fields
+  const visibleFields = dlg?.mode === 'edit' && cfg.optionalOnEdit?.length
+    ? fields.map(field => cfg.optionalOnEdit.includes(field[0]) ? [...field.slice(0, 4), null, ...field.slice(5)] : field)
+    : fields
   const submit = async e => {
     e.preventDefault(); setFormErr('')
     if (dlg.mode === 'view') return setDlg(null)
     const shown = fields.filter(f => !f[5] || f[5](form))   // fields hidden by their showIf are neither required nor sent
-    const missing = shown.find(([k, , t, , req]) => req === '*' && t !== 'lines' && (form[k] === undefined || form[k] === '' || (['multiRef', 'multiSelect'].includes(t) && !form[k]?.length)))
+    const missing = shown.find(([k, , t, , req]) => req === '*' && !(dlg.mode === 'edit' && cfg.optionalOnEdit?.includes(k)) && t !== 'lines' && (form[k] === undefined || form[k] === '' || (['multiRef', 'multiSelect'].includes(t) && !form[k]?.length)))
     if (missing) return setFormErr(`${missing[1].replace(/ \(.*\)$/, '')} is required.`)
     let body = clean(shown, form)
     const invalid = dlg.mode === 'edit' || dlg.mode === 'create' ? cfg.validate?.(body) : ''
@@ -165,7 +168,7 @@ export default function ModulePage({ cfg }) {
     {dlg && <Modal title={dlg.title} onClose={() => setDlg(null)} wide={allFields(fields).some(f => f[2] === 'lines') || dlg.mode === 'action' || dlg.mode === 'view'}>
       <form onSubmit={submit}>
         {dlg.mode === 'create' && branches.length > 1 && !cfg.branchFromStudent && !cfg.branchFromSelection && <label className="field-label">Branch<select className="plain-input" value={form.branchId || branches[0]._id} onChange={e => setForm({ ...form, branchId: e.target.value })}>{branches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}</select></label>}
-        <FormFields fields={fields} values={form} setValues={setForm} lookups={lookups} />
+        <FormFields fields={visibleFields} values={form} setValues={setForm} lookups={lookups} />
         <ErrorBox msg={formErr} />
         <div className="modal-actions">{dlg.mode !== 'view' && <button type="button" className="secondary-button" onClick={() => setDlg(null)}>Cancel</button>}<button className={dlg.mode === 'view' ? 'secondary-button' : 'primary-button'} disabled={busy}>{dlg.mode === 'view' ? 'Close' : busy ? 'Saving…' : dlg.mode === 'edit' ? 'Update' : dlg.mode === 'create' ? 'Save' : 'Confirm'}</button></div>
       </form></Modal>}

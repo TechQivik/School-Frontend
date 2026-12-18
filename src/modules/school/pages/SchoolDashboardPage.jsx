@@ -25,7 +25,7 @@ export default function SchoolDashboardPage() {
   const sub = d.subscription, at = d.attendance?.today, fees = d.fees
   const kpis = [
     d.people && ['Active students', d.people.students.toLocaleString('en-IN'), GraduationCap, 'violet', `${d.people.classes} class(es)`],
-    d.teachers !== undefined && ['Teachers', d.teachers.toLocaleString('en-IN'), Users, 'green', d.parents !== undefined ? `${d.parents} parent(s) on record` : 'on staff'],
+    d.teachers !== undefined && ['Staff', d.teachers.toLocaleString('en-IN'), Users, 'green', d.parents !== undefined ? `${d.parents} parent(s) on record` : 'on staff'],
     d.attendance && ["Today's attendance", at.percentage == null ? '—' : `${at.percentage}%`, CalendarCheck, 'blue', at.marked ? `${at.present} present · ${at.absent} absent${at.partial ? ` · ${at.partial} one session` : ''}` : `Not marked yet (${at.classesMarked}/${at.classes} classes)`],
     fees && ['Fees collected', compactMoney(fees.collected), Wallet, 'orange', `${fees.collectionRate}% of ${compactMoney(fees.billed)} billed`],
   ].filter(Boolean)

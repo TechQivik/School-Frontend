@@ -45,7 +45,7 @@ const schoolItems = [
     label: 'People',
     items: [
       ['Students', '/school/students', GraduationCap],
-      ['Teachers', '/school/teachers', Users],
+      ['Staff', '/school/teachers', Users],
       ['Parents', '/school/parents', Users],
       ['Admissions', '/school/admissions', School],
       ['Staff attendance', '/school/staff-attendance', CalendarCheck]

@@ -186,7 +186,7 @@ export default function AttendancePage({ type = 'STUDENT' }) {
             {sheet.marked && <span style={{ color: '#16825a', fontWeight: 700, padding: '5px 4px' }}>✓ Saved earlier for this day</span>}</div>
           {canMark && <div style={{ display: 'flex', gap: 8 }}><button className="secondary-button" onClick={() => markAll('PRESENT')}>Mark all present</button><button className="secondary-button" onClick={() => setMarks({})}>Clear</button></div>}</div>}
         {loading && <div className="empty-state">Loading…</div>}
-        {!loading && sheet && !people.length && <div className="empty-state">{isStudent ? 'There are no active students in this class yet.' : 'There are no staff members in this branch yet. Add them under Teachers.'}</div>}
+        {!loading && sheet && !people.length && <div className="empty-state">{isStudent ? 'There are no active students in this class yet.' : 'There are no staff members in this branch yet. Add them under Staff.'}</div>}
         {!loading && !!people.length && <div className="table-scroll"><table className="data-table"><thead><tr><th>{isStudent ? 'Admission no' : 'Staff ID'}</th><th>Name</th><th>Attendance</th></tr></thead>
           <tbody>{people.map(p => { const m = marks[p.personId]; return <tr key={p.personId}><td>{p.idNo || '—'}</td><td><strong>{capWords(p.name)}</strong></td>
             <td><div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>

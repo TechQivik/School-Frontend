@@ -4,7 +4,7 @@ import { api } from '../../../api/client'
 import { useAuth } from '../../../context/AuthContext'
 import './ChatPage.css'
 
-const roleLabel = role => ({ PARENT: 'Parent', TEACHER: 'Teacher', SCHOOL_ADMIN: 'School Administration' }[role] || 'School')
+const roleLabel = role => ({ PARENT: 'Parent', TEACHER: 'Teaching Staff', SCHOOL_ADMIN: 'School Administration' }[role] || 'School')
 const sameId = (a, b) => String(a?._id || a || '') === String(b?._id || b || '')
 
 export default function ChatPage() {
@@ -261,7 +261,7 @@ export default function ChatPage() {
             <div className="chat-list-label">{isParent ? 'Teachers for your children' : 'Parents in your classes'}</div>
             {visibleContacts.length ? visibleContacts.map((contact, index) => <button className="chat-contact" key={`${contact.studentId}-${contact.teacherUserId || contact.parentUserId}-${index}`} onClick={() => openContact(contact)}>
               <span className={`chat-avatar ${contact.office ? 'office' : ''}`}>{contact.office ? <ShieldCheck size={18} /> : <UserRound size={18} />}</span>
-              <span className="chat-contact-copy"><strong>{contact.name}</strong><small>{isParent ? `${contact.studentName} · ${contact.className}` : `${contact.studentName} · ${contact.className}`}</small><small className="chat-contact-detail">{contact.office ? 'School Administration' : (contact.subjects || []).join(', ') || 'Teacher'}</small></span>
+              <span className="chat-contact-copy"><strong>{contact.name}</strong><small>{contact.studentName} · {contact.className}</small><small className="chat-contact-detail">{contact.office ? 'School Administration' : (contact.subjects || []).join(', ') || 'Teaching Staff'}</small></span>
               <MessageCircle size={15} className="chat-contact-icon" />
             </button>) : <div className="chat-list-empty">{isParent ? 'No teachers or School office contacts are enabled for your child.' : 'No parents are available for your assigned classes.'}</div>}
           </div>}

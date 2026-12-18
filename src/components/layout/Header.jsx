@@ -175,7 +175,7 @@ export default function Header({ portal }) {
 
   return <header className="topbar">
     <div className="mobile-menu" aria-hidden="true"><Menu size={20} /></div>
-    <div className="breadcrumb">Workspace <span>/</span> <strong>{portal === 'super-admin' ? 'Super Admin' : portal === 'parent' ? 'Parent Portal' : user?.role === 'TEACHER' ? 'Teacher' : 'School Admin'}</strong></div>
+    <div className="breadcrumb">Workspace <span>/</span> <strong>{portal === 'super-admin' ? 'Super Admin' : portal === 'parent' ? 'Parent Portal' : user?.role === 'TEACHER' ? 'Staff' : 'School Admin'}</strong></div>
     <div className="topbar-actions">
       <div className="header-search-wrap" ref={searchWrapRef}>
         <div className="search-box" role="search">

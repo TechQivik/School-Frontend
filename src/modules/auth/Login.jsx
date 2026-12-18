@@ -33,8 +33,8 @@ export default function Login({ portal }) {
     </div>
     <div className="login-right"><div className="login-card">
       <div className="login-card-icon">{isSuper?<ShieldCheck size={22}/>:isTeacher||isParent?<Users size={22}/>:<Building2 size={22}/>}</div>
-      <div className="eyebrow">{isSuper?'PLATFORM CONTROL':isTeacher?'TEACHER LOGIN':isParent?'PARENT LOGIN':'SCHOOL WORKSPACE'}</div>
-      <h2>{isSuper?'Welcome back':isTeacher?'Welcome, teacher':isParent?'Welcome, parent':'Welcome to your school'}</h2>
+      <div className="eyebrow">{isSuper?'PLATFORM CONTROL':isTeacher?'STAFF LOGIN':isParent?'PARENT LOGIN':'SCHOOL WORKSPACE'}</div>
+      <h2>{isSuper?'Welcome back':isTeacher?'Welcome to the staff portal':isParent?'Welcome, parent':'Welcome to your school'}</h2>
       <p className="login-subtitle">{isSuper?'Sign in to manage schools, plans and subscriptions.':isTeacher?'Sign in with the email and password your school gave you.':isParent?'Sign in with the parent account linked to your child.':'Sign in to manage your school operations.'}</p>
       <form onSubmit={submit}>
         <label className="field-label">Email address<div className="field-wrap"><span className="field-at">@</span><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com" /></div></label>
@@ -43,7 +43,7 @@ export default function Login({ portal }) {
         <div className="form-meta"><label className="remember"><input type="checkbox" defaultChecked/> Remember me</label><a href="#forgot" onClick={e=>e.preventDefault()}>Forgot password?</a></div>
         <button className="primary-button login-submit" type="submit">Sign in <ArrowRight size={17}/></button>
       </form>
-      <div className="login-switch">Other logins: {({ 'super-admin': [['School login','/school/login'],['Teacher login','/teacher/login'],['Parent login','/parent/login']], school: [['Super Admin login','/super-admin/login'],['Teacher login','/teacher/login'],['Parent login','/parent/login']], teacher: [['School login','/school/login'],['Parent login','/parent/login'],['Super Admin login','/super-admin/login']], parent: [['School Admin login','/school/login'],['Teacher login','/teacher/login']] })[portal].map(([t,h],i)=><span key={h}>{i?' · ':''}<a href={h}>{t}</a></span>)}</div>
+      <div className="login-switch">Other logins: {({ 'super-admin': [['School login','/school/login'],['Staff login','/teacher/login']], school: [['Super Admin login','/super-admin/login'],['Staff login','/teacher/login']], teacher: [['School login','/school/login'],['Super Admin login','/super-admin/login']] })[portal].map(([t,h],i)=><span key={h}>{i?' · ':''}<a href={h}>{t}</a></span>)}</div>
     </div><div className="login-security"><ShieldCheck size={15}/> Your school management is protected with role-based access</div></div>
   </div>
 }
