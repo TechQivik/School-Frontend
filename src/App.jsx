@@ -27,6 +27,7 @@ import QuestionPapersPage from './modules/school/exams/QuestionPapersPage'
 import AttendancePage from './modules/school/pages/AttendancePage'
 import DynamicModulePage from './modules/school/DynamicModulePage'
 import TimetablePage from './modules/school/TimetablePage'
+import ChatPage from './modules/school/pages/ChatPage'
 import { ConfirmProvider } from './components/common/ConfirmProvider'
 
 export default function App() {
@@ -35,6 +36,7 @@ export default function App() {
     <Route path="/super-admin/login" element={<Login portal="super-admin" />} />
     <Route path="/school/login" element={<Login portal="school" />} />
     <Route path="/teacher/login" element={<Login portal="teacher" />} />
+    <Route path="/parent/login" element={<Login portal="parent" />} />
     <Route element={<ProtectedRoute allowedRole="SUPER_ADMIN"><MainLayout portal="super-admin" /></ProtectedRoute>}>
       <Route path="/super-admin/dashboard" element={<SuperAdminDashboard />} />
       <Route path="/super-admin/schools" element={<SchoolsPage />} />
@@ -47,10 +49,11 @@ export default function App() {
       <Route path="/super-admin/settings" element={<SettingsPage />} />
       <Route path="/super-admin/*" element={<Navigate to="/super-admin/dashboard" replace />} />
     </Route>
-    <Route element={<ProtectedRoute allowedRole="SCHOOL_ADMIN"><MainLayout portal="school" /></ProtectedRoute>}>
+    <Route element={<ProtectedRoute allowedRole={['SCHOOL_ADMIN', 'TEACHER']}><MainLayout portal="school" /></ProtectedRoute>}>
       <Route path="/school/dashboard" element={<SchoolDashboardPage />} />
       {SCHOOL_MODULES.filter(m => m.module !== 'TIMETABLE').map(m => <Route key={m.key} path={`/school/${m.key}`} element={<ModulePage cfg={m} />} />)}
       <Route path="/school/timetable" element={<TimetablePage />} />
+      <Route path="/school/chat" element={<ChatPage />} />
       <Route path="/school/attendance" element={<AttendancePage key="student" type="STUDENT" />} />
       <Route path="/school/staff-attendance" element={<AttendancePage key="staff" type="STAFF" />} />
       <Route path="/school/marks" element={<MarksEntryPage />} />
@@ -66,6 +69,9 @@ export default function App() {
       <Route path="/school/modules/:moduleKey/:screenKey" element={<DynamicModulePage />} />
       <Route path="/school/modules/:moduleKey" element={<DynamicModulePage />} />
       <Route path="/school/*" element={<PlaceholderPage title="School workspace" />} />
+    </Route>
+    <Route element={<ProtectedRoute allowedRole="PARENT"><MainLayout portal="parent" /></ProtectedRoute>}>
+      <Route path="/parent/chat" element={<ChatPage />} />
     </Route>
     <Route path="*" element={<Navigate to="/super-admin/login" replace />} />
   </Routes></ConfirmProvider>

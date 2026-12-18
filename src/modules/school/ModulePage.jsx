@@ -29,7 +29,30 @@ export default function ModulePage({ cfg }) {
 
   const refSources = useMemo(() => [...new Set([...[...allFields(cfg.fields), ...(cfg.actions || []).flatMap(a => allFields(a.fields || [])), ...(cfg.headerActions || []).flatMap(h => allFields(h.fields || []))].filter(f => ['ref', 'multiRef', 'uniqueRef'].includes(f[2])).map(f => f[3]), ...(cfg.filters || []).filter(f => f[2] === 'ref').map(f => f[3]), ...(cfg.lookups || [])])], [cfg])
   useEffect(() => { setPage(1); setQ(''); setFilters({}); setItems([]); setErr(''); setOk(''); setDlg(null); setBulkOpen(false) }, [cfg.path])
-  useEffect(() => { let live = true; refSources.forEach(s => api(REF_SOURCES[s].path).then(r => live && setLookups(x => ({ ...x, [s]: r.data.items }))).catch(() => live && setLookups(x => ({ ...x, [s]: [] })))); return () => { live = false } }, [refSources])
+  useEffect(() => {
+    let live = true
+    const loadLookup = async source => {
+      try {
+        const path = REF_SOURCES[source].path
+        const first = await api(path)
+        const items = [...first.data.items]
+        const pages = first.data.pagination?.pages || 1
+        for (let pageNumber = 2; pageNumber <= pages; pageNumber++) {
+          const separator = path.includes('?') ? '&' : '?'
+          const response = await api(`${path}${separator}page=${pageNumber}`)
+          items.push(...response.data.items)
+        }
+        if (live) setLookups(current => ({ ...current, [source]: items }))
+      } catch (error) {
+        if (live) {
+          setLookups(current => ({ ...current, [source]: [] }))
+          setErr(error.message)
+        }
+      }
+    }
+    refSources.forEach(loadLookup)
+    return () => { live = false }
+  }, [refSources])
   useEffect(() => { if (user.role === 'SCHOOL_ADMIN') api('/branches').then(r => setBranches(r.data.items)).catch(() => {}) }, [user.role])
 
   const filterQuery = Object.entries(filters).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('')
@@ -63,7 +86,7 @@ export default function ModulePage({ cfg }) {
   const startAction = async (item, a) => {
     if (a.fields) {
       setForm(a.defaultValues ? a.defaultValues(item) : {})
-      return open('action', { item, action: a, title: a.label })
+      return open(a.viewOnly ? 'view' : 'action', { item, action: a, title: a.label })
     }
     const message = typeof a.confirm === 'function' ? a.confirm(item) : a.confirm
     if (message && !(await confirm(message, { title: a.label, confirmLabel: a.confirmLabel || 'Continue', destructive: a.destructive }))) return
@@ -77,17 +100,22 @@ export default function ModulePage({ cfg }) {
   // keep only filled values; for line items drop completely empty rows
   const clean = (fields, v) => Object.fromEntries(fields.map(f => [f[0], f[2] === 'lines' ? (v[f[0]] || []).filter(r => Object.values(r).some(x => x !== '' && x != null)) : v[f[0]]]).filter(([, x]) => x !== undefined && x !== ''))
 
-  const fields = dlg?.mode === 'action' ? dlg.action.fields : dlg?.mode === 'header' ? dlg.header.fields : cfg.fields
+  const fields = dlg?.mode === 'action' || dlg?.mode === 'view' ? dlg.action.fields : dlg?.mode === 'header' ? dlg.header.fields : cfg.fields
   const submit = async e => {
     e.preventDefault(); setFormErr('')
+    if (dlg.mode === 'view') return setDlg(null)
     const shown = fields.filter(f => !f[5] || f[5](form))   // fields hidden by their showIf are neither required nor sent
-    const missing = shown.find(([k, , t, , req]) => req === '*' && t !== 'lines' && (form[k] === undefined || form[k] === '' || (t === 'multiRef' && !form[k]?.length)))
+    const missing = shown.find(([k, , t, , req]) => req === '*' && t !== 'lines' && (form[k] === undefined || form[k] === '' || (['multiRef', 'multiSelect'].includes(t) && !form[k]?.length)))
     if (missing) return setFormErr(`${missing[1].replace(/ \(.*\)$/, '')} is required.`)
     let body = clean(shown, form)
     const invalid = dlg.mode === 'edit' || dlg.mode === 'create' ? cfg.validate?.(body) : ''
     if (invalid) return setFormErr(invalid)
     if (cfg.toBody && (dlg.mode === 'edit' || dlg.mode === 'create')) body = cfg.toBody(body)
-    if (dlg.mode === 'action') return runAction(dlg.item, dlg.action, body)
+    if (dlg.mode === 'action') {
+      const message = typeof dlg.action.confirm === 'function' ? dlg.action.confirm(dlg.item, body) : dlg.action.confirm
+      if (message && !(await confirm(message, { title: dlg.action.label, confirmLabel: dlg.action.confirmLabel || 'Continue', destructive: dlg.action.destructive }))) return
+      return runAction(dlg.item, dlg.action, body)
+    }
     const confirmation = cfg.confirmChange?.({ mode: dlg.mode, item: dlg.item, values: body })
     if (confirmation && !(await confirm(confirmation, { title: 'Confirm approval', confirmLabel: 'Approve' }))) return
     setBusy(true)
@@ -130,16 +158,16 @@ export default function ModulePage({ cfg }) {
         <tbody>{items.map(it => <tr key={it._id}>{cfg.cols.map(c => <td key={c}>{cell(c, it[c], it)}</td>)}
           {hasActions && <td><RowButtons
             extra={visibleActions(it).map(a => <button key={a.label} className="secondary-button" style={btn} onClick={() => startAction(it, a)}>{a.label}</button>)}
-            onEdit={can('edit') && cfg.fields.length ? () => openEdit(it) : null} onDelete={can('delete') ? () => remove(it) : null} /></td>}</tr>)}</tbody></table>
+            onEdit={can('edit') && cfg.fields.length && (!cfg.editRoles || cfg.editRoles.includes(user.role)) ? () => openEdit(it) : null} onDelete={can('delete') ? () => remove(it) : null} /></td>}</tr>)}</tbody></table>
         {!items.length && !err && <div className="empty-state">No records yet.</div>}</div>
       <Pager pagination={pagination} onPage={setPage} />
     </section>
-    {dlg && <Modal title={dlg.title} onClose={() => setDlg(null)} wide={allFields(fields).some(f => f[2] === 'lines') || dlg.mode === 'action'}>
+    {dlg && <Modal title={dlg.title} onClose={() => setDlg(null)} wide={allFields(fields).some(f => f[2] === 'lines') || dlg.mode === 'action' || dlg.mode === 'view'}>
       <form onSubmit={submit}>
         {dlg.mode === 'create' && branches.length > 1 && !cfg.branchFromStudent && !cfg.branchFromSelection && <label className="field-label">Branch<select className="plain-input" value={form.branchId || branches[0]._id} onChange={e => setForm({ ...form, branchId: e.target.value })}>{branches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}</select></label>}
         <FormFields fields={fields} values={form} setValues={setForm} lookups={lookups} />
         <ErrorBox msg={formErr} />
-        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setDlg(null)}>Cancel</button><button className="primary-button" disabled={busy}>{busy ? 'Saving…' : dlg.mode === 'edit' ? 'Update' : dlg.mode === 'create' ? 'Save' : 'Confirm'}</button></div>
+        <div className="modal-actions">{dlg.mode !== 'view' && <button type="button" className="secondary-button" onClick={() => setDlg(null)}>Cancel</button>}<button className={dlg.mode === 'view' ? 'secondary-button' : 'primary-button'} disabled={busy}>{dlg.mode === 'view' ? 'Close' : busy ? 'Saving…' : dlg.mode === 'edit' ? 'Update' : dlg.mode === 'create' ? 'Save' : 'Confirm'}</button></div>
       </form></Modal>}
   </>
 }

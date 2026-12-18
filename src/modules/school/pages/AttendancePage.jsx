@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, NoAccess, OkBox, useTenant } from '../../../components/common/ui'
 import { capWords, classLabel } from '../../../utils/format'
-import { api } from '../../../api/client'
-import { Upload } from 'lucide-react'
+import { api, downloadFile } from '../../../api/client'
+import { Download, Upload } from 'lucide-react'
 import BulkImportPanel from '../BulkImportPanel'
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -50,6 +50,7 @@ export default function AttendancePage({ type = 'STUDENT' }) {
   const [bulkOpen, setBulkOpen] = useState(false), [bulkPeople, setBulkPeople] = useState([])
   const [bulkClasses, setBulkClasses] = useState([])
   const [bulkReady, setBulkReady] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     if (isStudent) Promise.all([api('/school/classes?limit=100'), api('/school/academic-years?limit=100')]).then(([c, y]) => { setClasses(c.data.items); setYears(y.data.items); setClassId(id => { const saved = (() => { try { return localStorage.getItem('attendanceClass') } catch { return null } })(); return id || (c.data.items.some(x => x._id === saved) ? saved : c.data.items[0]?._id) || '' }) }).catch(e => setErr(e.message))
@@ -153,6 +154,12 @@ export default function AttendancePage({ type = 'STUDENT' }) {
     api(`/school/attendance/summary?type=${type}&from=${from}&to=${to}${isStudent ? `&classId=${classId}` : ''}${!isStudent && branchId && branchId !== 'own' ? `&branchId=${branchId}` : ''}`).then(r => setSummary(r.data.summary)).catch(e => setErr(e.message))
   }, [q, type, from, to, isStudent, classId, branchId])
   useEffect(() => { if (tab === 'summary') loadSummary() }, [tab, loadSummary])
+  const downloadAttendancePdf = async () => {
+    setExporting(true); setErr('')
+    try { await downloadFile(`/school/attendance/summary.pdf?classId=${encodeURIComponent(classId)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`, 'student-attendance-summary.pdf') }
+    catch (error) { setErr(error.message) }
+    finally { setExporting(false) }
+  }
 
   const className = c => { const y = years.find(x => x._id === c.academicYearId); return `${classLabel(c)}${y ? ` · ${y.name}` : ''}` }
   if (tenant?.permissions && !tenant.permissions[module]?.includes('view')) return <><PageHeader title={`${label} attendance`} description="" /><NoAccess what={`${label.toLowerCase()} attendance`} /></>
@@ -192,11 +199,12 @@ export default function AttendancePage({ type = 'STUDENT' }) {
           : <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 12 }}>You can view attendance but you do not have permission to mark it.</p>)}
       </>}
 
-      {tab === 'summary' && (summary === null ? <div className="empty-state">Loading…</div> : !people.length ? <div className="empty-state">No people to show.</div> :
+      {tab === 'summary' && <>{isStudent && <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}><button className="secondary-button" disabled={exporting || !classId || !from || !to} onClick={downloadAttendancePdf}><Download size={15} />{exporting ? 'Preparing PDF…' : 'Download class PDF'}</button></div>}
+        {summary === null ? <div className="empty-state">Loading…</div> : !people.length ? <div className="empty-state">No people to show.</div> :
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Name</th><th>Present days</th><th>Absent days</th><th>One session</th><th>Forenoon present</th><th>Afternoon present</th><th>Days marked</th><th>Attendance %</th></tr></thead>
           <tbody>{people.map(p => { const s = summary[p.personId] || {}; return <tr key={p.personId}><td><strong>{capWords(p.name)}</strong><span className="muted-line">{p.idNo}</span></td><td>{s.PRESENT || 0}</td><td>{s.ABSENT || 0}</td><td>{s.PARTIAL || 0}</td><td>{s.FORENOON_PRESENT || 0}</td><td>{s.AFTERNOON_PRESENT || 0}</td><td>{s.total || 0}</td>
             <td><strong className={s.total && s.percentage < 75 ? 'danger-text' : ''}>{s.total ? `${s.percentage}%` : '—'}</strong></td></tr> })}</tbody></table>
-          <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 10 }}>Attendance % counts both sessions of every day marked (forenoon + afternoon).</p></div>)}
+          <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 10 }}>Attendance % counts both sessions of every day marked (forenoon + afternoon).</p></div>}</>}
     </section>
   </>
 }

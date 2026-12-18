@@ -1,4 +1,5 @@
 import { api, downloadFile, viewFile } from '../../api/client'
+import { createElement } from 'react'
 import { CLASS_OPTIONS, capWords, classLabel, isSenior } from '../../utils/format'
 import LeaveApplicantPicker from './LeaveApplicantPicker'
 import HomeworkTeacherPicker from './HomeworkTeacherPicker'
@@ -10,6 +11,9 @@ import TransportStudentsPanel from './TransportStudentsPanel'
 import PortfolioStudentPicker from './PortfolioStudentPicker'
 import TeacherCertificatesField from './TeacherCertificatesField'
 import ClassStudentsPanel from './ClassStudentsPanel'
+import ProfileImageField from './ProfileImageField'
+import FeeComponentsViewer from './FeeComponentsViewer'
+import SessionStudentMapping from './SessionStudentMapping'
 
 // One config entry = one working screen (list + search + add + EDIT + DELETE) against /school/<path>.
 //   field = [key, label, type, opts, required]
@@ -29,7 +33,8 @@ export const REF_SOURCES = {
   'students-all': { path: '/school/students?limit=100', label: s => `${capWords(s.name)}${s.admissionNo ? ' (' + s.admissionNo + ')' : ''}`, empty: '' },
   'academic-years': { path: '/school/academic-years?limit=100', label: y => `${y.name}${y.isCurrent ? ' (current)' : ''}`, empty: 'No academic years yet. Open "Academic years" in the menu and add one first (e.g. 2026-27).' },
   subjects: { path: '/school/subjects?limit=100', label: s => capWords(s.name), empty: 'No subjects yet. Add one in "Subjects" first.' },
-  teachers: { path: '/school/teachers?limit=100', label: t => `${capWords(t.name)}${t.staffId ? ' (' + t.staffId + ')' : ''}`, empty: 'No teachers yet. Add one in "Teachers" first.' },
+  teachers: { path: '/school/teachers?limit=100', label: t => `${capWords(t.name)}${t.staffId ? ' (' + t.staffId + ')' : ''}`, filter: t => t.staffCategory !== 'OFFICE_STAFF', empty: 'No teachers yet. Add one in "Teachers" first.' },
+  'all-staff': { path: '/school/teachers?limit=100', label: t => `${capWords(t.name)}${t.staffId ? ' (' + t.staffId + ')' : ''}`, empty: 'No staff yet. Add one in "Staff" first.' },
   groups: { path: '/school/groups?active=true', label: g => g.name, value: g => g.name, empty: 'No active groups yet. Add or activate one in "Group master" first.' },   // stored by name
   'transport-routes': { path: '/school/transport-routes?limit=100', label: r => capWords(r.name), empty: 'No transport routes yet. Add one in "Transport" first.' },
 }
@@ -39,17 +44,24 @@ const EXTRA_CATEGORIES = [['SPORTS', 'Sports'], ['ARTS', 'Arts & crafts'], ['MUS
 const EXTRA_LEVELS = [['SCHOOL', 'School'], ['ZONE', 'Zone'], ['DISTRICT', 'District'], ['STATE', 'State'], ['NATIONAL', 'National'], ['INTERNATIONAL', 'International']]
 const AUDIENCES = [['ALL', 'Everyone'], ['PARENTS', 'Parents'], ['TEACHERS', 'Teachers'], ['STUDENTS', 'Students'], ['CLASS', 'A class']]
 const MEET_AUDIENCES = [['ALL', 'All'], ['PARENTS', 'Parents'], ['TEACHERS', 'Teachers'], ['STUDENTS', 'Students']]
+const DAYS_OF_WEEK = [['MONDAY', 'Monday'], ['TUESDAY', 'Tuesday'], ['WEDNESDAY', 'Wednesday'], ['THURSDAY', 'Thursday'], ['FRIDAY', 'Friday'], ['SATURDAY', 'Saturday'], ['SUNDAY', 'Sunday']]
+const toIsoDateTime = value => value ? new Date(value).toISOString() : value
 
 export const SCHOOL_MODULES = [
-  { key: 'students', module: 'STUDENTS', title: 'Students', path: 'students', cols: ['admissionNo', 'name', 'classId', 'parentName', 'parentPhone', 'gender', 'status'], heads: { parentName: 'Parent', parentPhone: 'Parent mobile' }, lookups: ['classes'],
+  { key: 'students', module: 'STUDENTS', title: 'Students', path: 'students', cols: ['photoUrl', 'admissionNo', 'name', 'classId', 'parentName', 'parentPhone', 'gender', 'status'], heads: { parentName: 'Parent', parentPhone: 'Parent mobile', photoUrl: 'Photo' }, lookups: ['classes'],
+    render: { photoUrl: i => i.photoUrl ? createElement('img', { src: i.photoUrl, alt: `${i.name} profile`, style: { width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' } }) : '—' },
     fields: [['admissionNo', 'Admission No', 'text', null, '*'], ['name', 'Name', 'text', null, '*'], ['classId', 'Class / section', 'ref', 'classes', '*'], ['rollNo', 'Roll No', 'text'],
+      ['photoUrl', 'Profile image', 'custom', ProfileImageField],
       ['parentName', 'Parent name', 'text', null, '*'], ['parentOccupation', 'Parent occupation', 'text'], ['parentPhone', 'Parent mobile number', 'text', '*'], ['guardianName', 'Guardian name', 'text'],
       ['dob', 'DOB', 'date'], ['gender', 'Gender', 'select', [['MALE', 'Male'], ['FEMALE', 'Female'], ['OTHER', 'Other']]], ['status', 'Status', 'select', [['ACTIVE', 'Active'], ['TC_ISSUED', 'TC issued'], ['ALUMNI', 'Alumni']]],
       ['transportRouteId', 'Transport route (if the student uses the school bus)', 'ref', 'transport-routes'], ['address', 'Address', 'text']] },
-  { key: 'teachers', module: 'TEACHERS', title: 'Teachers', path: 'teachers', cols: ['staffId', 'name', 'phone', 'experienceYears', 'employmentStatus', 'basicSalary'], heads: { experienceYears: 'Experience (years)', employmentStatus: 'Working status' },
+  { key: 'teachers', module: 'TEACHERS', title: 'Teachers and office staff', path: 'teachers', cols: ['photoUrl', 'staffId', 'name', 'staffCategory', 'phone', 'experienceYears', 'employmentStatus', 'basicSalary'], heads: { experienceYears: 'Experience (years)', employmentStatus: 'Working status', staffCategory: 'Category', photoUrl: 'Photo' },
     createRequest: body => api('/school/teachers/with-certificates', { method: 'POST', body }),
-    render: { employmentStatus: i => ({ WORKING: 'Working', NOTICE_PERIOD: 'Notice period', RELIEVED: 'Relieved' }[i.employmentStatus] || 'Working') },
-    fields: [['staffId', 'Staff ID', 'text', null, '*'], ['name', 'Name', 'text', null, '*'], ['phone', 'Phone', 'text'], ['email', 'Email', 'text'], ['qualification', 'Qualification', 'text'], ['joiningDate', 'Joining date', 'date'],
+    render: { employmentStatus: i => ({ WORKING: 'Working', NOTICE_PERIOD: 'Notice period', RELIEVED: 'Relieved' }[i.employmentStatus] || 'Working'),
+      staffCategory: i => i.staffCategory === 'OFFICE_STAFF' ? 'Office staff' : 'Teacher',
+      photoUrl: i => i.photoUrl ? createElement('img', { src: i.photoUrl, alt: `${i.name} profile`, style: { width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' } }) : '—' },
+    fields: [['staffCategory', 'Staff category', 'select', [['TEACHER', 'Teacher'], ['OFFICE_STAFF', 'Office Staff']], '*'], ['photoUrl', 'Profile image', 'custom', ProfileImageField],
+      ['staffId', 'Staff ID', 'text', null, '*'], ['name', 'Name', 'text', null, '*'], ['phone', 'Phone', 'text'], ['email', 'Email', 'text'], ['qualification', 'Qualification', 'text'], ['joiningDate', 'Joining date', 'date'],
       ['experienceYears', 'Years of experience', 'number'], ['teacherCertificates', 'Previous institution certificates', 'custom', TeacherCertificatesField],
       ['guardianName', 'Guardian name', 'text'], ['guardianPhone', 'Guardian phone', 'text'], ['maritalStatus', 'Marital status', 'select', [['MARRIED', 'Married'], ['UNMARRIED', 'Unmarried']]],
       ['employmentStatus', 'Working status', 'select', [['WORKING', 'Working'], ['NOTICE_PERIOD', 'Notice period'], ['RELIEVED', 'Relieved']]], ['noticePeriodDays', 'Notice period (days)', 'number', null, null, v => v.employmentStatus === 'NOTICE_PERIOD'],
@@ -61,7 +73,8 @@ export const SCHOOL_MODULES = [
     fields: [['name', 'Name', 'text', null, '*'], ['phone', 'Mobile number', 'text', null, '*'], ['email', 'Email', 'text'], ['occupation', 'Occupation', 'text'], ['guardianName', 'Guardian name', 'text'],
       ['studentIds', 'Children / students', 'custom', ParentStudentPicker, '*']],
     validate: v => v.studentIds?.length ? '' : 'Select at least one student for this parent.' },
-  { key: 'admissions', module: 'ADMISSIONS', title: 'Admissions', path: 'admissions', cols: ['applicantName', 'appliedClass', 'appliedGroup', 'phone', 'status'], heads: { appliedClass: 'Class', appliedGroup: 'Group' },
+  { key: 'admissions', module: 'ADMISSIONS', title: 'Admissions', path: 'admissions', cols: ['photoUrl', 'applicantName', 'appliedClass', 'appliedGroup', 'phone', 'status'], heads: { appliedClass: 'Class', appliedGroup: 'Group', photoUrl: 'Photo' },
+    render: { photoUrl: i => i.photoUrl ? createElement('img', { src: i.photoUrl, alt: `${i.applicantName} profile`, style: { width: 34, height: 34, borderRadius: '50%', objectFit: 'cover' } }) : '—' },
     render: { appliedClass: i => (CLASS_OPTIONS.find(([v]) => v === i.appliedClass) || [, i.appliedClass])[1] || '—', appliedGroup: i => i.appliedGroup || '—' },
     confirmImport: rows => rows.some(row => row.payload.status === 'APPROVED') ? 'This CSV includes approved admission applications. Continue importing them as approved?' : '',
     confirmTitle: 'Confirm approved admissions',
@@ -69,7 +82,7 @@ export const SCHOOL_MODULES = [
     confirmChange: ({ item, values }) => values.status === 'APPROVED' && item?.status !== 'APPROVED'
       ? 'Approve this admission application?'
       : '',
-    fields: [['applicantName', 'Applicant', 'text', null, '*'], ['appliedClass', 'Applied class', 'select', CLASS_OPTIONS], ['appliedGroup', 'Group', 'ref', 'groups', null, v => isSenior(v.appliedClass)],
+    fields: [['applicantName', 'Applicant', 'text', null, '*'], ['photoUrl', 'Profile image', 'custom', ProfileImageField], ['appliedClass', 'Applied class', 'select', CLASS_OPTIONS], ['appliedGroup', 'Group', 'ref', 'groups', null, v => isSenior(v.appliedClass)],
       ['parentName', 'Parent name', 'text'], ['parentOccupation', 'Parent occupation', 'text'], ['guardianName', 'Guardian name', 'text'], ['phone', 'Parent mobile number', 'text'],
       ['status', 'Status', 'select', sel('APPLIED', 'SHORTLISTED', 'APPROVED', 'REJECTED')]],
     actions: [{ label: 'Enroll', show: i => i.status === 'APPROVED', fields: [['admissionNo', 'Admission No', 'text', null, '*'], ['classId', 'Class', 'ref', 'classes', '*']], submit: (i, v) => api(`/school/admissions/${i._id}/enroll`, { method: 'POST', body: v }), done: 'Student enrolled.' }] },
@@ -134,7 +147,53 @@ export const SCHOOL_MODULES = [
       ['schedule', 'Subjects & marks (needed for marks entry)', 'lines', [['subjectId', 'Subject', 'uniqueRef', 'subjects'], ['date', 'Exam date', 'date'], ['startTime', 'Start time', 'time'], ['endTime', 'End time', 'time'], ['maxMarks', 'Max marks', 'number'], ['passMarks', 'Min marks', 'number']]]],
     actions: [{ label: 'Publish results', show: i => !i.published, roles: ['SCHOOL_ADMIN'], confirm: 'Publish results? Marks will be locked.', submit: i => api(`/school/exams/${i._id}/publish`, { method: 'POST' }), done: 'Results published.' }] },
   { key: 'fee-structures', module: 'FEES', title: 'Fee structures', path: 'fee-structures', cols: ['name', 'classIds', 'academicYearId', 'components'], heads: { classIds: 'Classes' }, render: { classIds: (i, lk) => (i.classIds?.length ? i.classIds : i.classId ? [i.classId] : []).map(id => classLabel((lk.classes || []).find(c => c._id === id))).filter(Boolean).join(', ') || '—' }, lookups: ['classes'], fields: [['name', 'Name', 'text', null, '*'], ['academicYearId', 'Academic year', 'ref', 'academic-years', '*'], ['classIds', 'Classes (select all sections sharing these fees)', 'multiRef', 'classes', '*'], ['components', 'Fee components', 'lines', [['title', 'Title', 'text'], ['amount', 'Amount', 'number'], ['dueDate', 'Due date', 'date']]]],
-    actions: [{ label: 'Generate invoices', roles: ['SCHOOL_ADMIN'], confirm: 'Create invoices for every active student in scope? (Safe to repeat — no duplicates.)', submit: i => api(`/school/fee-structures/${i._id}/generate`, { method: 'POST' }), done: r => r.message }] },
+    actions: [{ label: 'View components', perm: 'view', viewOnly: true, defaultValues: i => ({ components: i.components || [] }), fields: [['components', 'Fee components', 'custom', FeeComponentsViewer]] },
+      { label: 'Generate invoices', roles: ['SCHOOL_ADMIN'], confirm: 'Create invoices for every active student in scope? (Safe to repeat — no duplicates.)', submit: i => api(`/school/fee-structures/${i._id}/generate`, { method: 'POST' }), done: r => r.message }] },
+  { key: 'extra-sessions', module: 'EXTRA_SESSIONS', title: 'Extra sessions', path: 'extra-sessions', cols: ['name', 'category', 'classIds', 'daysOfWeek', 'startTime', 'endTime', 'staffId', 'status'], heads: { classIds: 'Classes / sections', daysOfWeek: 'Days', staffId: 'In-charge' }, lookups: ['classes', 'students-all', 'teachers'],
+    render: { category: i => i.category === 'ACADEMIC' ? 'Academic' : 'Non-academic', daysOfWeek: i => (i.daysOfWeek || []).map(day => (DAYS_OF_WEEK.find(([value]) => value === day) || [, day])[1]).join(', ') || '—',
+      classIds: (i, lk) => (i.classIds || []).map(id => classLabel((lk.classes || []).find(cls => String(cls._id) === String(id)))).filter(Boolean).join(', ') || '—',
+      staffId: (i, lk) => capWords((lk.teachers || []).find(staff => String(staff._id) === String(i.staffId))?.name) || '—',
+      status: i => i.status === 'CANCELLED' ? 'Cancelled' : 'Active' },
+    validate: v => {
+      if (v.startTime && v.endTime && v.endTime <= v.startTime) return 'End time must be after start time.'
+      if (v.startTime && v.endTime && Number(v.durationMinutes) !== (Number(v.endTime.slice(0, 2)) * 60 + Number(v.endTime.slice(3))) - (Number(v.startTime.slice(0, 2)) * 60 + Number(v.startTime.slice(3)))) return 'Duration must match the selected time range.'
+      return ''
+    },
+    defaults: { category: 'ACADEMIC', status: 'ACTIVE', daysOfWeek: [] },
+    fields: [['category', 'Category', 'select', [['ACADEMIC', 'Academic'], ['NON_ACADEMIC', 'Non-Academic']], '*'], ['name', 'Session name', 'text', null, '*'],
+      ['sessionMapping', 'Class and student mapping', 'custom', SessionStudentMapping], ['staffId', 'Staff in-charge', 'ref', 'teachers', '*'],
+      ['daysOfWeek', 'Recurring weekdays', 'multiSelect', DAYS_OF_WEEK, '*'], ['startTime', 'Start time', 'time', null, '*'], ['endTime', 'End time', 'time', null, '*'],
+      ['durationMinutes', 'Duration (minutes)', 'number', null, '*'], ['status', 'Schedule status', 'select', [['ACTIVE', 'Active'], ['CANCELLED', 'Cancelled']]]],
+    toForm: i => ({ ...i, sessionMapping: true }), toBody: v => { const { sessionMapping, ...body } = v; return body } },
+  { key: 'visitors', module: 'VISITORS', title: 'Visitor management', path: 'visitors', cols: ['name', 'phone', 'purpose', 'personToVisit', 'entryAt', 'exitAt', 'status', 'visitHistory'], heads: { personToVisit: 'Person to visit', entryAt: 'Entry time', exitAt: 'Exit time', visitHistory: 'History' },
+    render: { entryAt: i => i.entryAt ? new Date(i.entryAt).toLocaleString('en-IN') : '—', exitAt: i => i.exitAt ? new Date(i.exitAt).toLocaleString('en-IN') : '—',
+      status: i => ({ EXPECTED: 'Expected', ON_CAMPUS: 'On campus', CHECKED_OUT: 'Checked out' }[i.status] || 'Expected'),
+      visitHistory: i => (i.history || []).map(entry => `${entry.action.replaceAll('_', ' ')} · ${new Date(entry.at).toLocaleString('en-IN')}${entry.note ? ` · ${entry.note}` : ''}`).join(' | ') || '—' },
+    defaults: { status: 'EXPECTED' },
+    toBody: v => ({ ...v, entryAt: toIsoDateTime(v.entryAt), exitAt: toIsoDateTime(v.exitAt) }),
+    fields: [['name', 'Visitor name', 'text', null, '*'], ['phone', 'Phone number', 'text'], ['purpose', 'Purpose of visit', 'text', null, '*'], ['personToVisit', 'Staff / person to visit', 'text'],
+      ['entryAt', 'Entry date and time', 'datetime'], ['exitAt', 'Exit date and time', 'datetime'], ['status', 'Visit status', 'select', [['EXPECTED', 'Expected'], ['ON_CAMPUS', 'On campus'], ['CHECKED_OUT', 'Checked out']]]] },
+  { key: 'gate-passes', module: 'GATE_PASSES', title: 'Gate passes', path: 'gate-passes', cols: ['studentId', 'reason', 'requestedAt', 'status', 'exitAt', 'returnAt'], heads: { studentId: 'Student', requestedAt: 'Requested', exitAt: 'Exit time', returnAt: 'Return time' }, lookups: ['students-all'],
+    render: { studentId: (i, lk) => { const student = (lk['students-all'] || []).find(item => String(item._id) === String(i.studentId)); return student ? `${capWords(student.name)} (${student.admissionNo || '—'})` : '—' },
+      status: i => ({ PENDING: 'Pending approval', APPROVED: 'Approved', REJECTED: 'Rejected' }[i.status] || i.status),
+      requestedAt: i => i.requestedAt ? new Date(i.requestedAt).toLocaleString('en-IN') : '—',
+      exitAt: i => i.exitAt ? new Date(i.exitAt).toLocaleString('en-IN') : '—', returnAt: i => i.returnAt ? new Date(i.returnAt).toLocaleString('en-IN') : '—' },
+    defaults: { status: 'PENDING' }, toBody: v => ({ ...v, exitAt: toIsoDateTime(v.exitAt), returnAt: toIsoDateTime(v.returnAt) }),
+    fields: [['studentId', 'Student', 'ref', 'students-all', '*'], ['reason', 'Reason for early leave / outside permission', 'text', null, '*'], ['exitAt', 'Exit time', 'datetime'], ['returnAt', 'Expected / actual return time', 'datetime']],
+    actions: ['APPROVED', 'REJECTED'].map(status => ({ label: status === 'APPROVED' ? 'Approve' : 'Reject', show: item => item.status === 'PENDING', roles: ['SCHOOL_ADMIN'], confirm: `Confirm ${status.toLowerCase()} of this gate pass?`, confirmLabel: status === 'APPROVED' ? 'Approve pass' : 'Reject pass', destructive: status === 'REJECTED',
+      fields: [['decisionNote', 'Decision note', 'text']], submit: (item, values) => api(`/school/gate-passes/${item._id}/decision`, { method: 'PATCH', body: { status, decisionNote: values.decisionNote } }), done: `Gate pass ${status.toLowerCase()}.` })) },
+  { key: 'maintenance', module: 'MAINTENANCE', title: 'School maintenance', path: 'maintenance', cols: ['location', 'category', 'description', 'assignedStaffId', 'status', 'completedAt', 'maintenanceHistory'], heads: { assignedStaffId: 'Assigned staff', completedAt: 'Completed', maintenanceHistory: 'History' }, lookups: ['all-staff'], editRoles: ['SCHOOL_ADMIN'],
+    render: { assignedStaffId: (i, lk) => capWords((lk['all-staff'] || []).find(staff => String(staff._id) === String(i.assignedStaffId))?.name) || '—',
+      status: i => ({ PENDING: 'Pending', IN_PROGRESS: 'In progress', COMPLETED: 'Completed' }[i.status] || 'Pending'),
+      completedAt: i => i.completedAt ? new Date(i.completedAt).toLocaleDateString('en-IN') : '—',
+      maintenanceHistory: i => (i.history || []).map(entry => `${entry.status.replaceAll('_', ' ')} · ${new Date(entry.at).toLocaleString('en-IN')}${entry.note ? ` · ${entry.note}` : ''}`).join(' | ') || '—' },
+    defaults: { status: 'PENDING' },
+    fields: [['location', 'Location / asset', 'text', null, '*'], ['category', 'Category', 'select', [['CLASSROOM', 'Classroom'], ['WASHROOM', 'Washroom'], ['ELECTRICAL', 'Electrical'], ['PLUMBING', 'Plumbing'], ['EQUIPMENT', 'Equipment'], ['OTHER', 'Other']], '*'],
+      ['description', 'Issue description', 'text', null, '*'], ['assignedStaffId', 'Assigned staff', 'ref', 'all-staff'], ['status', 'Status', 'select', [['PENDING', 'Pending'], ['IN_PROGRESS', 'In progress'], ['COMPLETED', 'Completed']]],
+      ['resolutionNotes', 'Work / completion notes', 'text']],
+    actions: [{ label: 'Update progress', roles: ['TEACHER'], show: i => i.status !== 'COMPLETED',
+      fields: [['status', 'Status', 'select', [['PENDING', 'Pending'], ['IN_PROGRESS', 'In progress'], ['COMPLETED', 'Completed']], '*'], ['resolutionNotes', 'Work / completion notes', 'text']],
+      submit: (item, values) => api(`/school/maintenance/${item._id}`, { method: 'PATCH', body: values }), done: 'Maintenance progress updated.' }] },
   { key: 'fee-invoices', branchFromStudent: true, module: 'FEES', title: 'Fee invoices', path: 'fee-invoices', cols: ['classId', 'studentId', 'title', 'category', 'amount', 'paid', 'balance', 'status'], heads: { classId: 'Class', studentId: 'Student', category: 'Type', amount: 'Fee total', paid: 'Collected', balance: 'Balance' },
     lookups: ['classes', 'academic-years', 'students-all'],
     filters: [['classId', 'All classes', 'ref', 'classes'], ['category', 'All types', 'select', [['FEES', 'Fees'], ['TRANSPORT', 'Transport']]]],

@@ -3,9 +3,13 @@ import { useAuth } from '../../context/AuthContext'
 export default function ProtectedRoute({ allowedRole, children }) {
   const { user, loading } = useAuth()
   if (loading) return null
-  const isSuper = allowedRole === 'SUPER_ADMIN'
+  const allowedRoles = allowedRole ? (Array.isArray(allowedRole) ? allowedRole : [allowedRole]) : null
   const last = (() => { try { return localStorage.getItem('loginPortal') } catch { return null } })()
-  if (!user) return <Navigate to={isSuper ? '/super-admin/login' : last === 'teacher' ? '/teacher/login' : '/school/login'} replace />
-  if ((user.role === 'SUPER_ADMIN') !== isSuper) return <Navigate to={user.role === 'SUPER_ADMIN' ? '/super-admin/dashboard' : '/school/dashboard'} replace />
+  const loginPath = allowedRoles
+    ? allowedRoles.includes('PARENT') ? '/parent/login' : allowedRoles.includes('SUPER_ADMIN') ? '/super-admin/login' : allowedRoles.includes('TEACHER') && !allowedRoles.includes('SCHOOL_ADMIN') ? '/teacher/login' : '/school/login'
+    : last === 'parent' ? '/parent/login' : last === 'teacher' ? '/teacher/login' : '/school/login'
+  if (!user) return <Navigate to={loginPath} replace />
+  const homePath = user.role === 'SUPER_ADMIN' ? '/super-admin/dashboard' : user.role === 'PARENT' ? '/parent/chat' : user.role === 'TEACHER' ? '/school/dashboard' : '/school/dashboard'
+  if (allowedRoles && !allowedRoles.includes(user.role)) return <Navigate to={homePath} replace />
   return children ?? <Outlet />
 }

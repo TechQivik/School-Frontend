@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { humanize, useTenant } from '../common/ui'
 import {
   LayoutDashboard, School, CreditCard, Layers, Settings, Users,
-  GraduationCap, CalendarCheck, BookOpen, Bus, Wallet, Package,
+  GraduationCap, CalendarCheck, BookOpen, Bus, Wallet, Package, Clock3, ClipboardCheck, LogIn, Wrench,
   MessageCircle, Bell, FileBarChart, ChevronDown, ChevronLeft,
   ShieldCheck, Lock, PenLine, Award, Sparkles, Palette
 } from 'lucide-react'
@@ -77,9 +77,17 @@ const schoolItems = [
       ['Transport', '/school/transport', Bus],
       ['Payroll', '/school/payroll', Wallet],
       ['Inventory', '/school/inventory', Package],
+      ['Extra sessions', '/school/extra-sessions', Clock3],
+      ['Visitor management', '/school/visitors', LogIn],
+      ['Gate passes', '/school/gate-passes', ClipboardCheck],
+      ['School maintenance', '/school/maintenance', Wrench],
       ['Notifications', '/school/notifications', Bell],
       ['Meetings', '/school/meetings', MessageCircle]
     ]
+  },
+  {
+    label: 'Communication',
+    items: [['Parent & school chat', '/school/chat', MessageCircle]]
   },
   {
     label: 'Administration',
@@ -101,6 +109,10 @@ const schoolItems = [
       ['Feedback', '/school/feedback', MessageCircle]
     ]
   }
+]
+
+const parentItems = [
+  { label: 'Communication', items: [['Chat with school', '/parent/chat', MessageCircle, 'CHAT']] }
 ]
 
 const MODULE_OF = {
@@ -129,10 +141,15 @@ const MODULE_OF = {
   certificates: 'CERTIFICATES',
   portfolio: 'PORTFOLIO',
   'extra-curricular': 'EXTRA_CURRICULAR',
+  'extra-sessions': 'EXTRA_SESSIONS',
+  visitors: 'VISITORS',
+  'gate-passes': 'GATE_PASSES',
+  maintenance: 'MAINTENANCE',
   subjects: 'STUDENTS',
   'extra-curricular': 'EXTRA_CURRICULAR',
   branches: 'MULTI_BRANCH',
   reports: 'REPORTS',
+  chat: 'CHAT',
   feedback: 'FEEDBACK',
   marks: 'MARKS',
   results: 'EXAMS',
@@ -166,6 +183,7 @@ export function getQuickSearchItems(portal, role, tenant) {
   if (portal === 'super-admin') {
     return superItems.flatMap(group => group.items.map(([label, path]) => ({ label, path, group: group.label })))
   }
+  if (portal === 'parent') return parentItems.flatMap(group => group.items.map(([label, path]) => ({ label, path, group: group.label })))
   const modules = new Set(tenant?.modules || [])
   const baseItems = schoolItems.flatMap(group => group.items.flatMap(([label, path]) => {
     const slug = path.split('/').pop()
@@ -230,6 +248,8 @@ export default function Sidebar({ portal }) {
 
   const groups = portal === 'super-admin'
     ? superItems
+    : portal === 'parent'
+      ? parentItems
     : schoolNavigation.map(group => ({
         ...group,
         items: group.items.filter(([, to, , moduleOverride]) => {
@@ -374,17 +394,14 @@ export default function Sidebar({ portal }) {
           : <ChevronLeft size={17} />}
       </button>
 
-      <NavLink
+      {portal !== 'parent' && <NavLink
         to={`/${portal}/settings`}
         className="sidebar-bottom"
         style={{ textDecoration: 'none' }}
       >
         <Settings size={17} />
-
-        {!collapsed && (
-          <span>Settings</span>
-        )}
-      </NavLink>
+        {!collapsed && <span>Settings</span>}
+      </NavLink>}
 
     </aside>
   )

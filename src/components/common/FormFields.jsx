@@ -7,7 +7,17 @@ import DatePicker from './DatePicker'
 // field = [key, label, type, opts, required, showIf?]
 //   type: text | number | date | month | time | select | checkbox | ref | multiRef | uniqueRef | lines | hidden | custom
 //   select opts: ['A','B'] or [['VALUE','Shown text'], ...]     showIf: values => boolean (field is hidden when false)
-const toInput = (v, type) => ((type === 'date') && typeof v === 'string' ? v.slice(0, 10) : v ?? '')
+const toInput = (v, type) => {
+  if (type === 'date' && typeof v === 'string') return v.slice(0, 10)
+  if (type === 'datetime' && v) {
+    const date = new Date(v)
+    if (!Number.isNaN(date.getTime())) {
+      const pad = number => String(number).padStart(2, '0')
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+    }
+  }
+  return v ?? ''
+}
 const Req = ({ r }) => r === '*' ? <span style={{ color: '#c65353' }}> *</span> : null
 const pair = o => Array.isArray(o) ? o : [o, label(o)]
 
@@ -18,7 +28,7 @@ function MultiRefPicker({ source, sourceKey, items, value, onChange }) {
   const search = query.trim().toLowerCase()
   const visible = items.filter(item => {
     const board = String(item.board || '').toLowerCase()
-    return `${source.label(item)} ${board}`.toLowerCase().includes(search)
+    return (!source.filter || source.filter(item)) && `${source.label(item)} ${board}`.toLowerCase().includes(search)
   })
   const groups = sourceKey === 'classes'
     ? [...visible.reduce((map, item) => {
@@ -70,7 +80,7 @@ function Input({ f, value, onChange, lookups, excludedValues = [] }) {
     const val = src.value || (o => o._id)
     return <select className="plain-input" value={value ?? ''} onChange={e => onChange(e.target.value)}><option value="">Select</option>
       {value && !items.some(o => val(o) === value) && <option value={value}>{value}</option>}
-      {items.filter(o => type !== 'uniqueRef' || !excludedValues.includes(val(o)) || val(o) === value).map(o => <option key={val(o)} value={val(o)}>{src.label(o)}</option>)}</select>
+      {items.filter(o => (!src.filter || src.filter(o)) && (type !== 'uniqueRef' || !excludedValues.includes(val(o)) || val(o) === value)).map(o => <option key={val(o)} value={val(o)}>{src.label(o)}</option>)}</select>
   }
   if (type === 'multiRef') {
     const src = REF_SOURCES[opts], items = lookups[opts]
@@ -84,9 +94,23 @@ function Input({ f, value, onChange, lookups, excludedValues = [] }) {
       {value && !list.some(([v]) => v === value) && <option value={value}>{label(value)}</option>}   {/* keeps an older value that is not in the list any more */}
       {list.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
   }
+  if (type === 'multiSelect') {
+    const selected = Array.isArray(value) ? value : []
+    return <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+      {opts.map(option => {
+        const [optionValue, optionLabel] = pair(option)
+        const checked = selected.includes(optionValue)
+        return <label key={optionValue} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 10px', border: '1px solid #d5deea', borderRadius: 8, cursor: 'pointer' }}>
+          <input type="checkbox" checked={checked} onChange={() => onChange(checked ? selected.filter(item => item !== optionValue) : [...selected, optionValue])} />
+          {optionLabel}
+        </label>
+      })}
+    </div>
+  }
   if (type === 'checkbox') return <input type="checkbox" style={{ width: 20, height: 20 }} checked={!!value} onChange={e => onChange(e.target.checked)} />
   if (type === 'number') return <input className="plain-input" type="number" min="0" value={value ?? ''} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
   if (type === 'time') return <input className="plain-input" type="time" value={toTimeInput(value)} onChange={e => onChange(e.target.value)} />
+  if (type === 'datetime') return <input className="plain-input" type="datetime-local" value={toInput(value, type)} onChange={e => onChange(e.target.value)} />
   if (type === 'month') return <input className="plain-input" type="month" value={value ?? ''} onChange={e => onChange(e.target.value)} />   // calendar month picker -> "2026-12"
   if (type === 'date') return <DatePicker value={toInput(value, type)} onChange={onChange} />
   return <input className="plain-input" type="text" value={toInput(value, type)} onChange={e => onChange(normText(key, e.target.value))} />
