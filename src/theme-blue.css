@@ -202,11 +202,11 @@ h1,h2,h3,.brand-name,.stat-value,.page-heading h1{font-family:'Manrope','Plus Ja
 .school-logo-preview{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:10px}.school-logo-preview img{width:64px;height:64px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px}
 .school-popup-preview{grid-column:1/-1;border:1px solid var(--line);border-radius:10px;padding:14px;box-shadow:0 10px 30px rgba(15,30,61,.12)}
 .school-popup-preview strong{display:block;font-size:13px}.school-popup-preview p{margin:4px 0 10px;font-size:12px}.school-popup-preview button{border:1px solid;border-radius:8px;padding:7px 12px;color:#fff;font-size:12px;font-weight:700}
-.app-shell[data-school-branding="true"] .modal-card{background:var(--school-modal-background,#fff);color:var(--school-modal-text,var(--school-text,var(--ink)))}
-.app-shell[data-school-branding="true"] .modal-heading,.app-shell[data-school-branding="true"] .modal-actions{background:var(--school-modal-background,#fff);color:var(--school-modal-text,var(--school-text,var(--ink)))}
-.app-shell[data-school-branding="true"] .modal-heading h2,.app-shell[data-school-branding="true"] .modal-heading p,.app-shell[data-school-branding="true"] .modal-card .field-label,.app-shell[data-school-branding="true"] .modal-card p{color:var(--school-modal-text,var(--school-text,var(--ink)))}
-.app-shell[data-school-branding="true"] .modal-card .primary-button{background:var(--school-modal-button,var(--school-button));border-color:var(--school-modal-button,var(--school-button))}
-.app-shell[data-school-branding="true"] .modal-card .secondary-button{color:var(--school-modal-button,var(--school-button));border-color:color-mix(in srgb,var(--school-modal-button,var(--school-button)) 35%,#fff)}
+.modal-backdrop .modal-card{background:var(--school-modal-background,#fff);color:var(--school-modal-text,var(--ink))}
+.modal-backdrop .modal-heading,.modal-backdrop .modal-actions{background:var(--school-modal-background,#fff);color:var(--school-modal-text,var(--ink))}
+.modal-backdrop .modal-heading h2,.modal-backdrop .modal-heading p,.modal-backdrop .modal-card .field-label,.modal-backdrop .modal-card p{color:var(--school-modal-text,var(--ink))}
+.modal-backdrop .modal-card .primary-button{background:var(--school-modal-button,#1d63ed);border-color:var(--school-modal-button,#1d63ed)}
+.modal-backdrop .modal-card .secondary-button{color:var(--school-modal-button,#1d63ed);border-color:color-mix(in srgb,var(--school-modal-button,#1d63ed) 35%,#fff)}
 @keyframes login-arrive{from{opacity:0}to{opacity:1}}
 @keyframes login-card-arrive{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes workspace-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}

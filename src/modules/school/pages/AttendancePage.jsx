@@ -45,7 +45,7 @@ export default function AttendancePage({ type = 'STUDENT' }) {
   const [classes, setClasses] = useState([]), [years, setYears] = useState([]), [branches, setBranches] = useState([])
   const [classId, setClassId] = useState(''), [branchId, setBranchId] = useState(''), [date, setDate] = useState(today())
   const [sheet, setSheet] = useState(null), [marks, setMarks] = useState({}), [loading, setLoading] = useState(false)
-  const [from, setFrom] = useState(monthStart()), [to, setTo] = useState(today()), [summary, setSummary] = useState(null)
+  const [from, setFrom] = useState(monthStart()), [to, setTo] = useState(today()), [summary, setSummary] = useState(null), [takers, setTakers] = useState([])
   const [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false), [bulkPeople, setBulkPeople] = useState([])
   const [bulkClasses, setBulkClasses] = useState([])
@@ -151,7 +151,7 @@ export default function AttendancePage({ type = 'STUDENT' }) {
   }
   const loadSummary = useCallback(() => {
     if (!q) return
-    api(`/school/attendance/summary?type=${type}&from=${from}&to=${to}${isStudent ? `&classId=${classId}` : ''}${!isStudent && branchId && branchId !== 'own' ? `&branchId=${branchId}` : ''}`).then(r => setSummary(r.data.summary)).catch(e => setErr(e.message))
+    api(`/school/attendance/summary?type=${type}&from=${from}&to=${to}${isStudent ? `&classId=${classId}` : ''}${!isStudent && branchId && branchId !== 'own' ? `&branchId=${branchId}` : ''}`).then(r => { setSummary(r.data.summary); setTakers(r.data.takenBy || []) }).catch(e => setErr(e.message))
   }, [q, type, from, to, isStudent, classId, branchId])
   useEffect(() => { if (tab === 'summary') loadSummary() }, [tab, loadSummary])
   const downloadAttendancePdf = async () => {
@@ -162,7 +162,7 @@ export default function AttendancePage({ type = 'STUDENT' }) {
   }
 
   const className = c => { const y = years.find(x => x._id === c.academicYearId); return `${classLabel(c)}${y ? ` · ${y.name}` : ''}` }
-  if (tenant?.permissions && !tenant.permissions[module]?.includes('view')) return <><PageHeader title={`${label} attendance`} description="" /><NoAccess what={`${label.toLowerCase()} attendance`} /></>
+  if (tenant && !tenant.permissions?.[module]?.includes('view')) return <><PageHeader title={`${label} attendance`} description="" /><NoAccess what={`${label.toLowerCase()} attendance`} /></>
   const pill = (txt, c, bg) => <span style={{ background: bg, color: c, padding: '5px 10px', borderRadius: 999, fontWeight: 700 }}>{txt}</span>
   return <>
     <PageHeader title={`${label} attendance`} description={`Mark ${isStudent ? 'each student' : 'each staff member'} Present or Absent, then choose Forenoon / Afternoon if the day was split. Saving again for the same day updates it.`}
@@ -199,7 +199,7 @@ export default function AttendancePage({ type = 'STUDENT' }) {
           : <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 12 }}>You can view attendance but you do not have permission to mark it.</p>)}
       </>}
 
-      {tab === 'summary' && <>{isStudent && <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}><button className="secondary-button" disabled={exporting || !classId || !from || !to} onClick={downloadAttendancePdf}><Download size={15} />{exporting ? 'Preparing PDF…' : 'Download class PDF'}</button></div>}
+      {tab === 'summary' && <>{isStudent && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}><span className="muted-line">{takers.length ? `Attendance taken by: ${takers.map(t => capWords(t.name)).join(', ')}` : 'No attendance sheets marked in this range.'}</span><div><button className="secondary-button" disabled={exporting || !classId || !from || !to} onClick={downloadAttendancePdf}><Download size={15} />{exporting ? 'Preparing PDF…' : 'Download class PDF'}</button></div></div>}
         {summary === null ? <div className="empty-state">Loading…</div> : !people.length ? <div className="empty-state">No people to show.</div> :
         <div className="table-scroll"><table className="data-table"><thead><tr><th>Name</th><th>Present days</th><th>Absent days</th><th>One session</th><th>Forenoon present</th><th>Afternoon present</th><th>Days marked</th><th>Attendance %</th></tr></thead>
           <tbody>{people.map(p => { const s = summary[p.personId] || {}; return <tr key={p.personId}><td><strong>{capWords(p.name)}</strong><span className="muted-line">{p.idNo}</span></td><td>{s.PRESENT || 0}</td><td>{s.ABSENT || 0}</td><td>{s.PARTIAL || 0}</td><td>{s.FORENOON_PRESENT || 0}</td><td>{s.AFTERNOON_PRESENT || 0}</td><td>{s.total || 0}</td>

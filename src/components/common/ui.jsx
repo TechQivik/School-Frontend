@@ -4,9 +4,16 @@ import { createPortal } from 'react-dom'
 import { api } from '../../api/client'
 
 export function Modal({ title, subtitle, onClose, children, wide }) {
+  const tenant = useTenant()
+  const branding = tenant?.branding || {}
+  const modalStyle = {
+    '--school-modal-background': branding.modalBackgroundColor || '#ffffff',
+    '--school-modal-text': branding.modalTextColor || '#0f1e3d',
+    '--school-modal-button': branding.modalButtonColor || branding.buttonColor || '#1d63ed',
+  }
   useEffect(() => { const h = e => e.key === 'Escape' && onClose(); window.addEventListener('keydown', h); return () => window.removeEventListener('keydown', h) }, [onClose])
-  return createPortal(<div className="modal-backdrop" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-    <div className="modal-card" style={wide ? { width: 'min(760px,100%)' } : undefined}>
+  return createPortal(<div className="modal-backdrop" style={modalStyle} onMouseDown={e => e.target === e.currentTarget && onClose()}>
+    <div className="modal-card" style={{ ...(wide ? { width: 'min(760px,100%)' } : {}), background: branding.modalBackgroundColor || '#fff', color: branding.modalTextColor || '#0f1e3d' }}>
       <div className="modal-heading"><div><h2>{title}</h2>{subtitle && <p>{subtitle}</p>}</div><button type="button" className="icon-button" onClick={onClose}><X size={19} /></button></div>
       {children}
     </div></div>, document.body)

@@ -114,15 +114,33 @@ export const SCHOOL_MODULES = [
   { key: 'daily-activities', module: 'DAILY_ACTIVITIES', title: 'Daily activities', path: 'daily-activities', cols: ['title', 'classId', 'date', 'notes'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['title', 'Title', 'text', null, '*'], ['date', 'Date', 'date'], ['notes', 'Notes', 'text']] },
   { key: 'leaves', branchFromStudent: true, createRoles: ['TEACHER', 'PARENT'], module: 'LEAVE', title: 'Leave', path: 'leaves', cols: ['applicantType', 'applicantId', 'leaveType', 'academicYearId', 'classId', 'fromDate', 'toDate', 'reason', 'status'],
     heads: { applicantType: 'Type', applicantId: 'Name', academicYearId: 'Academic year', classId: 'Class' },
-    lookups: ['academic-years', 'classes', 'teachers'],
+    lookups: ['academic-years', 'classes', 'teachers', 'students-all'],
     render: {
       applicantType: i => i.applicantType === 'STAFF' ? 'Staff' : 'Student',
-      applicantId: (i, lk) => capWords(i.applicantName || (lk.teachers || []).find(t => t._id === i.applicantId)?.name) || '—',
-      academicYearId: (i, lk) => (lk['academic-years'] || []).find(y => y._id === i.academicYearId)?.name || '—',
-      classId: (i, lk) => i.applicantType === 'STAFF' ? '—' : classLabel((lk.classes || []).find(c => c._id === i.classId)),
+      applicantId: (i, lk) => {
+        const applicant = i.applicantId && typeof i.applicantId === 'object' ? i.applicantId : null
+        const applicantId = applicant?._id || i.applicantId
+        const records = i.applicantType === 'STAFF' ? lk.teachers || [] : lk['students-all'] || []
+        return capWords(i.applicantName || applicant?.name || records.find(person => String(person._id) === String(applicantId))?.name) || '—'
+      },
+      academicYearId: (i, lk) => {
+        const year = i.academicYearId && typeof i.academicYearId === 'object' ? i.academicYearId : null
+        const years = lk['academic-years'] || []
+        const linkedYear = years.find(item => String(item._id) === String(year?._id || i.academicYearId))
+        const leaveDate = String(i.fromDate || '').slice(0, 10)
+        const datedYear = years.find(item => item.startDate && item.endDate
+          && leaveDate >= String(item.startDate).slice(0, 10)
+          && leaveDate <= String(item.endDate).slice(0, 10))
+        return year?.name || linkedYear?.name || datedYear?.name || '—'
+      },
+      classId: (i, lk) => {
+        if (i.applicantType === 'STAFF') return '—'
+        const classId = i.classId && typeof i.classId === 'object' ? i.classId._id : i.classId
+        return classLabel((lk.classes || []).find(item => String(item._id) === String(classId)) || (typeof i.classId === 'object' ? i.classId : null))
+      },
+      leaveType: i => ({ LEAVE: 'Leave', OD: 'On duty (OD)', PERMISSION: 'Permission' }[i.leaveType] || 'Leave'),
     },
     validate: v => v.fromDate && v.toDate && v.toDate < v.fromDate ? 'The "To" date cannot be before the "From" date.' : '',
-    render: { leaveType: i => ({ LEAVE: 'Leave', OD: 'On duty (OD)', PERMISSION: 'Permission' }[i.leaveType] || 'Leave') },
     defaults: { leaveType: 'LEAVE' },
     fields: [['applicantType', 'Leave for', 'hidden'], ['academicYearId', 'Academic year', 'hidden'], ['classId', 'Class', 'hidden'], ['applicantId', 'Student / Staff', 'custom', LeaveApplicantPicker, '*'],
       ['leaveType', 'Request type', 'select', [['LEAVE', 'Leave'], ['OD', 'On duty (OD)'], ['PERMISSION', 'Permission']], '*', v => v.applicantType === 'STAFF'],

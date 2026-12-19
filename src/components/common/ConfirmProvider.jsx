@@ -1,9 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { AlertTriangle, X } from 'lucide-react'
+import { useTenant } from './ui'
 
 const ConfirmContext = createContext(null)
 
 export function ConfirmProvider({ children }) {
+  const tenant = useTenant()
+  const branding = tenant?.branding || {}
   const [dialog, setDialog] = useState(null)
   const resolveRef = useRef(null)
 
@@ -29,8 +32,8 @@ export function ConfirmProvider({ children }) {
 
   return <ConfirmContext.Provider value={confirm}>
     {children}
-    {dialog && <div className="confirm-backdrop" onMouseDown={event => event.target === event.currentTarget && finish(false)}>
-      <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    {dialog && <div className="confirm-backdrop" style={{ '--school-modal-background': branding.modalBackgroundColor || '#fff', '--school-modal-text': branding.modalTextColor || '#0f1e3d', '--school-modal-button': branding.modalButtonColor || branding.buttonColor || '#1d63ed' }} onMouseDown={event => event.target === event.currentTarget && finish(false)}>
+      <section className="confirm-dialog" style={{ background: branding.modalBackgroundColor || '#fff', color: branding.modalTextColor || '#0f1e3d' }} role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
         <button type="button" className="confirm-close" aria-label="Close confirmation" onClick={() => finish(false)}><X size={18} /></button>
         <span className={`confirm-icon ${dialog.destructive ? 'destructive' : ''}`}><AlertTriangle size={22} /></span>
         <h2 id="confirm-title">{dialog.title}</h2>

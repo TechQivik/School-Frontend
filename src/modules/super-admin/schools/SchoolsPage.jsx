@@ -83,7 +83,7 @@ export default function SchoolsPage() {
           {Object.entries({ buttonColor: 'Button colour', textColor: 'Text colour', backgroundColor: 'Workspace background', modalBackgroundColor: 'Popup background', modalTextColor: 'Popup text colour', modalButtonColor: 'Popup button colour' }).map(([key, label]) => <label className="field-label" key={key}>{label}<input className="plain-input" aria-label={label} type="color" value={f.branding?.[key] || BRAND_PRESETS[f.theme || 'BLUE'][key]} onChange={e => setBranding(key, e.target.value)} /></label>)}
           <label className="field-label" style={{ gridColumn: '1/-1' }}>School logo
             <input className="plain-input" type="file" accept="image/png,image/jpeg,image/webp" onChange={pickLogo} />
-            {f.logoUrl && <div className="school-logo-preview"><img src={f.logoUrl} alt="School logo preview" /><button type="button" className="secondary-button" onClick={() => setF(current => ({ ...current, logoUrl: '' }))}>Remove logo</button></div>}
+            {f.logoUrl && <div className="school-logo-preview"><img src={f.logoUrl} alt="School logo preview" style={{ borderRadius: '50%' }} /><button type="button" className="secondary-button" onClick={() => setF(current => ({ ...current, logoUrl: '' }))}>Remove logo</button></div>}
           </label>
           <div className="school-branding-preview" style={{ backgroundColor: f.branding.backgroundColor, color: f.branding.textColor }}>
             <span style={{ backgroundColor: f.branding.buttonColor }} /><p><strong>School theme preview</strong><br />Workspace colours and buttons</p>

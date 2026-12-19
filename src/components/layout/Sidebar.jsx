@@ -269,39 +269,26 @@ export default function Sidebar({ portal }) {
             return false
           }
 
-          // School Admin: only modules enabled by Super Admin
-          if (module && isAdmin) {
-            const permissions = tenant?.permissions?.[module]
-
-            if (permissions && !permissions.includes('view')) {
-              return false
-            }
+          // Hide modules without View permission. Never show locked placeholders.
+          if (module && !tenant?.permissions?.[module]?.includes('view')) {
+            return false
           }
 
           return true
         })
       })).filter(group => group.items.length)
 
-  // Teachers can see plan modules, but modules without View permission
-  // will be displayed as locked.
-  const locked = (to, moduleOverride) => {
-    if (portal !== 'school' || isAdmin) {
-      return false
-    }
-
-    const slug = to.split('/').pop()
-    const module = moduleOverride || MODULE_OF[slug]
-    const permissions = module && tenant?.permissions?.[module]
-
-    return !!permissions && !permissions.includes('view')
-  }
 
   return (
     <aside className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''}`}>
 
       <div className="brand-row">
         <div className="brand-mark logo">
-          <img src={tenant?.logoUrl || '/logo.png'} alt={tenant?.schoolName || 'School'} />
+          <img
+            src={tenant?.logoUrl || '/logo.png'}
+            alt={tenant?.schoolName || 'School'}
+            style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'contain', background: '#fff', padding: 3 }}
+          />
         </div>
 
         {!collapsed && (
@@ -331,23 +318,7 @@ export default function Sidebar({ portal }) {
               const slug = to.split('/').pop()
               const module = moduleOverride || MODULE_OF[slug]
               const displayLabel = label
-              return locked(to, moduleOverride) ? (
-                <div
-                  key={to}
-                  className="nav-link nav-locked"
-                  title={`${displayLabel}: no access. Ask your School Admin to give you access.`}
-                  aria-disabled="true"
-                >
-                  <Icon size={18} />
-
-                  {!collapsed && (
-                    <>
-                      <span>{displayLabel}</span>
-                      <Lock size={13} style={{ marginLeft: 'auto' }} />
-                    </>
-                  )}
-                </div>
-              ) : (
+              return (
                 <NavLink
                   key={to}
                   to={to}

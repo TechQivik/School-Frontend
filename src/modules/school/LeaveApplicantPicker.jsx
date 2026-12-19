@@ -40,6 +40,12 @@ export default function LeaveApplicantPicker({ values, setValues, lookups }) {
   }, [locked, user.role, type, yearId, years])  // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    if (locked || type !== 'STAFF' || yearId || !years?.length) return
+    const currentYear = years.find(year => year.isCurrent)
+    if (currentYear) set({ academicYearId: currentYear._id })
+  }, [locked, type, yearId, years]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
     if (locked || type !== 'STUDENT' || !classId) { setStudents(null); return }
     let live = true; setStudents(null)
     api(`/school/students?classId=${classId}&status=ACTIVE&limit=100`).then(r => live && setStudents(r.data.items)).catch(() => live && setStudents([]))
