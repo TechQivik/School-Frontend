@@ -37,7 +37,10 @@ function RolesBoard({ base }) {
   })
   const setFullAccess = () => editable && setDraft(Object.fromEntries(visible.map(m => [m, ACTIONS.filter(a => can(m, a))])))
   const run = async (fn, msg) => { setBusy(true); setErr(''); setOk(''); try { await fn(); setOk(msg); await load() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
-  const save = () => run(() => api(`${base}/roles/${role}/permissions${q}`, { method: 'PUT', body: { permissions: draft } }), isSuper ? 'Saved. The school admin\'s menu is updated (they see it after the next refresh / login).' : `Saved. ${cur.label} logins will see these menus after their next login.`)
+  const save = () => {
+    const permissions = Object.fromEntries(visible.map(module => [module, draft[module] || []]))
+    return run(() => api(`${base}/roles/${role}/permissions${q}`, { method: 'PUT', body: { permissions } }), isSuper ? 'Saved. The school admin\'s menu is updated (they see it after the next refresh / login).' : `Saved. ${cur.label} logins will see these menus after their next login.`)
+  }
   const reset = async () => { if (await confirm(isSuper ? 'Give this school admin full access to every module in the plan again?' : `Reset ${cur.label} menus to the defaults?`, { title: 'Reset menu permissions', confirmLabel: 'Reset permissions' })) await run(() => api(`${base}/roles/${role}/reset${q}`, { method: 'POST' }), 'Reset to defaults.') }
   const visible = data ? data.modules.filter(m => !ceiling || (ceiling[m] || []).length) : []   // parents: only modules they could ever use
   const shown = visible.filter(m => (draft[m] || []).includes('view')).length

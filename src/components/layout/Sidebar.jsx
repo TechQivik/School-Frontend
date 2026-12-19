@@ -45,6 +45,7 @@ const schoolItems = [
     label: 'People',
     items: [
       ['Students', '/school/students', GraduationCap],
+      ['Promote students', '/school/promotions', GraduationCap],
       ['Staff', '/school/teachers', Users],
       ['Parents', '/school/parents', Users],
       ['Admissions', '/school/admissions', School],
@@ -119,6 +120,7 @@ const MODULE_OF = {
   attendance: 'STUDENT_ATTENDANCE',
   'staff-attendance': 'STAFF_ATTENDANCE',
   students: 'STUDENTS',
+  promotions: 'STUDENTS',
   teachers: 'TEACHERS',
   parents: 'PARENTS',
   admissions: 'ADMISSIONS',
@@ -157,6 +159,11 @@ const MODULE_OF = {
   'report-card-design': 'EXAMS',
 
 }
+const MENU_REQUIRES_VIEW = {
+  attendance: ['STUDENTS'],
+}
+const canViewMenu = (tenant, module, slug) => tenant?.permissions?.[module]?.includes('view')
+  && (MENU_REQUIRES_VIEW[slug] || []).every(required => tenant?.modules?.includes(required) && tenant?.permissions?.[required]?.includes('view'))
 
 const normalizeMenuLabel = value => {
   const normalized = String(value || '').trim().toLocaleLowerCase().replace(/[^a-z0-9]/g, '')
@@ -188,10 +195,11 @@ export function getQuickSearchItems(portal, role, tenant) {
   const baseItems = schoolItems.flatMap(group => group.items.flatMap(([label, path]) => {
     const slug = path.split('/').pop()
     const module = MODULE_OF[slug]
-    if (!isAdmin && ['branches', 'accounts', 'roles', 'reports', 'report-card-design'].includes(slug)) return []
+    if (!isAdmin && ['branches', 'accounts', 'roles', 'reports', 'report-card-design', 'promotions'].includes(slug)) return []
+    if (slug === 'promotions' && !tenant?.permissions?.[module]?.includes('edit')) return []
     if (role === 'STUDENT' && slug === 'leaves') return []
     if (module && !modules.has(module)) return []
-    if (module && !tenant?.permissions?.[module]?.includes('view')) return []
+    if (module && !canViewMenu(tenant, module, slug)) return []
     return [{ label, path, group: group.label, searchText: tenant?.moduleLabels?.[module] || '' }]
   }))
   const screenItems = [...modules].flatMap(moduleKey => getUniqueModuleScreens(moduleKey, tenant?.moduleScreens?.[moduleKey])
@@ -223,7 +231,8 @@ export default function Sidebar({ portal }) {
     'accounts',
     'roles',
     'reports',
-    'report-card-design'
+    'report-card-design',
+    'promotions'
   ]
 
   const knownModuleKeys = new Set(Object.values(MODULE_OF))
@@ -260,6 +269,9 @@ export default function Sidebar({ portal }) {
           if (!isAdmin && ADMIN_ONLY.includes(slug)) {
             return false
           }
+          if (slug === 'promotions' && !tenant?.permissions?.[module]?.includes('edit')) {
+            return false
+          }
           if (user?.role === 'STUDENT' && slug === 'leaves') {
             return false
           }
@@ -270,7 +282,7 @@ export default function Sidebar({ portal }) {
           }
 
           // Hide modules without View permission. Never show locked placeholders.
-          if (module && !tenant?.permissions?.[module]?.includes('view')) {
+          if (module && !canViewMenu(tenant, module, slug)) {
             return false
           }
 

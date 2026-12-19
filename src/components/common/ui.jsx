@@ -36,16 +36,54 @@ export const RowButtons = ({ onEdit, onDelete, extra }) => <div style={{ display
 
 // Cached "what can my role do" for the school portal.
 let tenantCache = null, tenantPromise = null
+let tenantVersion = 0
+const fetchTenant = () => {
+  if (!tenantPromise) {
+    const version = tenantVersion
+    tenantPromise = api('/school/tenant')
+      .then(r => {
+        if (version !== tenantVersion) return null
+        tenantCache = r.data
+        return r.data
+      })
+      .finally(() => {
+        if (version === tenantVersion) tenantPromise = null
+      })
+  }
+  return tenantPromise
+}
 export function useTenant() {
   const [t, setT] = useState(tenantCache)
   useEffect(() => {
-    if (tenantCache) return
-    tenantPromise ||= api('/school/tenant').then(r => (tenantCache = r.data)).catch(() => (tenantCache = { modules: [], permissions: {} }))
-    tenantPromise.then(setT)
+    let active = true
+    const load = () => fetchTenant()
+      .then(data => {
+        if (!data) return
+        if (active) setT(data)
+        window.dispatchEvent(new CustomEvent('school-tenant-updated', { detail: data }))
+      })
+      .catch(error => {
+        if (!tenantCache) tenantCache = { modules: [], permissions: {} }
+        if (active) setT(tenantCache)
+        console.error('Could not refresh school module access.', error)
+      })
+    const update = event => { if (active) setT(event.detail) }
+    const refreshWhenVisible = () => { if (!document.hidden) load() }
+    if (tenantCache) setT(tenantCache)
+    else load()
+    window.addEventListener('focus', refreshWhenVisible)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    window.addEventListener('school-tenant-updated', update)
+    return () => {
+      active = false
+      window.removeEventListener('focus', refreshWhenVisible)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+      window.removeEventListener('school-tenant-updated', update)
+    }
   }, [])
   return t
 }
-export const resetTenantCache = () => { tenantCache = null; tenantPromise = null }
+export const resetTenantCache = () => { tenantVersion += 1; tenantCache = null; tenantPromise = null }
 const ACRONYMS = /\b(ai|tc|ncc|nss|sms|otp|upi|id|pdf|ptm)\b/g
 export const humanize = k => {
   const words = /^[A-Z0-9_]+$/.test(k) ? k.toLowerCase().replace(/_/g, ' ') : k.replace(/([A-Z])/g, ' $1').replace(/[-_]/g, ' ')   // ACADEMIC_YEAR -> academic year, adminNo -> admin No

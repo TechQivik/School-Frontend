@@ -28,6 +28,7 @@ import AttendancePage from './modules/school/pages/AttendancePage'
 import DynamicModulePage from './modules/school/DynamicModulePage'
 import TimetablePage from './modules/school/TimetablePage'
 import ChatPage from './modules/school/pages/ChatPage'
+import StudentPromotionPage from './modules/school/pages/StudentPromotionPage'
 import { ConfirmProvider } from './components/common/ConfirmProvider'
 
 export default function App() {
@@ -54,6 +55,7 @@ export default function App() {
       <Route path="/school/timetable" element={<TimetablePage />} />
       <Route path="/school/chat" element={<ChatPage />} />
       <Route path="/school/attendance" element={<AttendancePage key="student" type="STUDENT" />} />
+      <Route path="/school/promotions" element={<StudentPromotionPage />} />
       <Route path="/school/staff-attendance" element={<AttendancePage key="staff" type="STAFF" />} />
       <Route path="/school/marks" element={<MarksEntryPage />} />
       <Route path="/school/results" element={<ResultsPage />} />
