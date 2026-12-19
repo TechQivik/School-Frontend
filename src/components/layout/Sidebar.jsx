@@ -301,7 +301,7 @@ export default function Sidebar({ portal }) {
 
       <div className="brand-row">
         <div className="brand-mark logo">
-          <img src="/logo.png" alt="TQ" />
+          <img src={tenant?.logoUrl || '/logo.png'} alt={tenant?.schoolName || 'School'} />
         </div>
 
         {!collapsed && (

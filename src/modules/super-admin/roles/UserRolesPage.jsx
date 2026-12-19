@@ -35,6 +35,7 @@ function RolesBoard({ base }) {
     if (a !== 'view' && s.size) s.add('view'); if (a === 'view' && !s.has('view')) s.clear()
     return { ...d, [m]: [...s] }
   })
+  const setFullAccess = () => editable && setDraft(Object.fromEntries(visible.map(m => [m, ACTIONS.filter(a => can(m, a))])))
   const run = async (fn, msg) => { setBusy(true); setErr(''); setOk(''); try { await fn(); setOk(msg); await load() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
   const save = () => run(() => api(`${base}/roles/${role}/permissions${q}`, { method: 'PUT', body: { permissions: draft } }), isSuper ? 'Saved. The school admin\'s menu is updated (they see it after the next refresh / login).' : `Saved. ${cur.label} logins will see these menus after their next login.`)
   const reset = async () => { if (await confirm(isSuper ? 'Give this school admin full access to every module in the plan again?' : `Reset ${cur.label} menus to the defaults?`, { title: 'Reset menu permissions', confirmLabel: 'Reset permissions' })) await run(() => api(`${base}/roles/${role}/reset${q}`, { method: 'POST' }), 'Reset to defaults.') }
@@ -57,7 +58,7 @@ function RolesBoard({ base }) {
       {role === 'STUDENT' ? <div className="empty-state">Student access is fixed by the system: a student only ever sees their own records (mobile app).</div> :
         <section className="panel listing-panel"><div className="panel-heading"><div><h3>{cur.label} menus{editable ? '' : ' (view only)'}</h3>
           <p>{editable ? `Tick View for every module that should appear in the menu. ${shown} module(s) will be shown.` : `${shown} module(s) are shown to ${cur.label} logins. Only ${WHO[cur.managedBy] || 'the system'} can change this.`}{role === 'PARENT' ? ' Parents use the mobile app and only ever see their own child.' : ''}</p></div>
-          {editable && <div style={{ display: 'flex', gap: 8 }}><button className="secondary-button" disabled={busy} onClick={reset}>Reset to default</button><button className="primary-button" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save menus'}</button></div>}</div>
+          {editable && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>{role === 'TEACHER' && <button className="secondary-button" disabled={busy} onClick={setFullAccess}>Full access</button>}<button className="secondary-button" disabled={busy} onClick={reset}>Reset to default</button><button className="primary-button" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save menus'}</button></div>}</div>
           {!visible.length ? <div className="empty-state">No modules available.{!isSuper ? ' Your plan or the Super Admin has not enabled any.' : ''}</div> :
             <div className="table-scroll"><table className="data-table"><thead><tr><th>Module (menu)</th>{ACTIONS.map(a => <th key={a} style={{ textAlign: 'center' }}>{a}</th>)}</tr></thead>
               <tbody>{visible.map(m => <tr key={m}><td><strong>{data.moduleLabels?.[m] || humanize(m)}</strong>

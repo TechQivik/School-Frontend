@@ -19,6 +19,9 @@ export default function MainLayout({ portal }) {
     ...(branding.buttonColor ? { '--school-button': branding.buttonColor } : {}),
     ...(branding.textColor ? { '--school-text': branding.textColor, '--ink': branding.textColor } : {}),
     ...(branding.backgroundColor ? { '--school-background': branding.backgroundColor, '--bg': branding.backgroundColor } : {}),
+    ...(branding.modalBackgroundColor ? { '--school-modal-background': branding.modalBackgroundColor } : {}),
+    ...(branding.modalTextColor ? { '--school-modal-text': branding.modalTextColor } : {}),
+    ...(branding.modalButtonColor ? { '--school-modal-button': branding.modalButtonColor } : {}),
   }
   return <div className="app-shell" data-school-theme={theme} data-school-branding={hasBranding ? 'true' : undefined} style={brandingStyle}>
     <Sidebar portal={portal} />
