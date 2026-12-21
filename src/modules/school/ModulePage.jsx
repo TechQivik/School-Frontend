@@ -9,6 +9,7 @@ import { fmtTime, normText } from '../../utils/format'
 import { api } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import BulkImportPanel from './BulkImportPanel'
+import LeaveDuplicateSettings from './LeaveDuplicateSettings'
 
 const allFields = fs => fs.flatMap(f => f[2] === 'lines' ? [f, ...f[3]] : [f])
 const btn = { height: 32, padding: '0 12px', fontSize: 12 }
@@ -56,8 +57,9 @@ export default function ModulePage({ cfg }) {
   useEffect(() => { if (user.role === 'SCHOOL_ADMIN') api('/branches').then(r => setBranches(r.data.items)).catch(() => {}) }, [user.role])
 
   const filterQuery = Object.entries(filters).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('')
-  const load = useCallback(() => api(`/school/${cfg.path}?limit=15&page=${page}${q ? `&q=${encodeURIComponent(q)}` : ''}${filterQuery}`)
-    .then(r => { setItems(r.data.items); setPagination(r.data.pagination); setErr('') }).catch(e => { setItems([]); setPagination(null); setErr(e.message) }), [cfg.path, page, q, filterQuery])
+  const listQuery = cfg.listQueryForUser?.(user) || ''
+  const load = useCallback(() => api(`/school/${cfg.path}?limit=15&page=${page}${q ? `&q=${encodeURIComponent(q)}` : ''}${filterQuery}${listQuery ? `&${listQuery}` : ''}`)
+    .then(r => { setItems(r.data.items); setPagination(r.data.pagination); setErr('') }).catch(e => { setItems([]); setPagination(null); setErr(e.message) }), [cfg.path, page, q, filterQuery, listQuery])
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
 
   const fieldOf = key => allFields(cfg.fields).find(x => x[0] === key)
@@ -104,6 +106,11 @@ export default function ModulePage({ cfg }) {
   const visibleFields = dlg?.mode === 'edit' && cfg.optionalOnEdit?.length
     ? fields.map(field => cfg.optionalOnEdit.includes(field[0]) ? [...field.slice(0, 4), null, ...field.slice(5)] : field)
     : fields
+  const permissionHours = cfg.key === 'leaves' && form.leaveType === 'PERMISSION' && form.fromTime && form.toTime
+    ? (value => value > 0 ? `${(value / 60).toFixed(2)} hour(s)` : 'End time must be after start time.')(
+      (Number(form.toTime.slice(0, 2)) * 60 + Number(form.toTime.slice(3, 5)))
+        - (Number(form.fromTime.slice(0, 2)) * 60 + Number(form.fromTime.slice(3, 5))))
+    : ''
   const submit = async e => {
     e.preventDefault(); setFormErr('')
     if (dlg.mode === 'view') return setDlg(null)
@@ -111,6 +118,7 @@ export default function ModulePage({ cfg }) {
     const missing = shown.find(([k, , t, , req]) => req === '*' && !(dlg.mode === 'edit' && cfg.optionalOnEdit?.includes(k)) && t !== 'lines' && (form[k] === undefined || form[k] === '' || (['multiRef', 'multiSelect'].includes(t) && !form[k]?.length)))
     if (missing) return setFormErr(`${missing[1].replace(/ \(.*\)$/, '')} is required.`)
     let body = clean(shown, form)
+    if (cfg.key === 'leaves' && body.leaveType === 'PERMISSION') body.toDate = body.fromDate
     const invalid = dlg.mode === 'edit' || dlg.mode === 'create' ? cfg.validate?.(body) : ''
     if (invalid) return setFormErr(invalid)
     if (cfg.toBody && (dlg.mode === 'edit' || dlg.mode === 'create')) body = cfg.toBody(body)
@@ -139,19 +147,22 @@ export default function ModulePage({ cfg }) {
   const remove = async it => { if (!(await confirm(`Delete ${cfg.title.toLowerCase()} record permanently?`, { title: 'Delete record', confirmLabel: 'Delete', destructive: true }))) return; try { await api(`/school/${cfg.path}/${it._id}`, { method: 'DELETE' }); setOk('Deleted.'); load() } catch (e) { setErr(e.message) } }
   const actionAllowed = a => can(a.perm || 'edit') && (!a.roles || a.roles.includes(user.role))   // row buttons that change data need Edit; Download needs only View
   const visibleActions = it => (cfg.actions || []).filter(a => (!a.show || a.show(it)) && actionAllowed(a))
-  const hasActions = (can('edit') && cfg.fields.length > 0) || can('delete') || (cfg.actions || []).some(actionAllowed)
   const canCreate = can('create') && !cfg.noCreate && (!cfg.createRoles || cfg.createRoles.includes(user.role))
   const canBulkImport = can('create') && BULK_IMPORT_KEYS.has(cfg.key) && (!cfg.createRoles || cfg.createRoles.includes(user.role))
+  const canEditRows = can('edit') && (!cfg.editRoles || cfg.editRoles.includes(user.role))
+  const canDeleteRows = can('delete') && (!cfg.deleteRoles || cfg.deleteRoles.includes(user.role))
+  const hasActions = (canEditRows && cfg.fields.length > 0) || canDeleteRows || (cfg.actions || []).some(actionAllowed)
   const bulkFields = cfg.bulkFields || cfg.fields.filter(field => field[2] !== 'hidden' && (field[2] !== 'custom' || field[0] === 'studentIds' || field[0] === 'previousInstitutionCertificates'))
 
   const headerButtons = (cfg.headerActions || []).filter(h => can(h.perm || 'create') && (!h.roles || h.roles.includes(user.role)))
-  if (tenant && !can('view')) return <><PageHeader title={cfg.title} description="" /><NoAccess what={`the ${cfg.title} module`} /></>
+  if ((cfg.allowedRoles && !cfg.allowedRoles.includes(user.role)) || (tenant && !can('view'))) return <><PageHeader title={cfg.title} description="" /><NoAccess what={`the ${cfg.title} module`} /></>
   return <>
     <PageHeader title={cfg.title} description={`View${canCreate ? ', add' : ''}${can('edit') ? ', edit' : ''}${can('delete') ? ' and delete' : ''} ${cfg.title.toLowerCase()}.`}
       action={<>{headerButtons.map(h => <button key={h.label} className="secondary-button" onClick={() => openHeader(h)}>{h.label}</button>)}
         {canBulkImport && bulkFields.length > 0 && <button className="secondary-button" onClick={() => setBulkOpen(open => !open)}><Upload size={16} /> Bulk upload</button>}
         {canCreate && <button className="primary-button" onClick={openCreate}><Plus size={17} /> Add</button>}</>} />
     <OkBox msg={ok} /><ErrorBox msg={err} />
+    {cfg.key === 'leaves' && user.role === 'SCHOOL_ADMIN' && can('edit') && <LeaveDuplicateSettings />}
     {bulkOpen && <BulkImportPanel cfg={cfg} fields={bulkFields} lookups={lookups} branches={branches} onComplete={() => { setOk('CSV records imported.'); load() }} onClose={() => setBulkOpen(false)} />}
     <section className="panel listing-panel">
       <div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search..." value={q} onChange={e => { setQ(e.target.value); setPage(1) }} /></div>
@@ -161,7 +172,7 @@ export default function ModulePage({ cfg }) {
         <tbody>{items.map(it => <tr key={it._id}>{cfg.cols.map(c => <td key={c}>{cell(c, it[c], it)}</td>)}
           {hasActions && <td><RowButtons
             extra={visibleActions(it).map(a => { const Icon = a.icon; return <button key={a.label} type="button" className="secondary-button" style={Icon ? { ...btn, width: 36, padding: 0 } : btn} title={a.label} aria-label={a.label} onClick={() => startAction(it, a)}>{Icon ? <Icon size={16} /> : a.label}</button> })}
-            onEdit={can('edit') && cfg.fields.length && (!cfg.editRoles || cfg.editRoles.includes(user.role)) ? () => openEdit(it) : null} onDelete={can('delete') ? () => remove(it) : null} /></td>}</tr>)}</tbody></table>
+          onEdit={canEditRows && cfg.fields.length ? () => openEdit(it) : null} onDelete={canDeleteRows ? () => remove(it) : null} /></td>}</tr>)}</tbody></table>
         {!items.length && !err && <div className="empty-state">No records yet.</div>}</div>
       <Pager pagination={pagination} onPage={setPage} />
     </section>
@@ -169,6 +180,7 @@ export default function ModulePage({ cfg }) {
       <form onSubmit={submit}>
         {dlg.mode === 'create' && branches.length > 1 && !cfg.branchFromStudent && !cfg.branchFromSelection && <label className="field-label">Branch<select className="plain-input" value={form.branchId || branches[0]._id} onChange={e => setForm({ ...form, branchId: e.target.value })}>{branches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}</select></label>}
         <FormFields fields={visibleFields} values={form} setValues={setForm} lookups={lookups} />
+        {permissionHours && <p className="muted-line" style={{ margin: '8px 0' }}>Calculated permission duration: <strong>{permissionHours}</strong></p>}
         <ErrorBox msg={formErr} />
         <div className="modal-actions">{dlg.mode !== 'view' && <button type="button" className="secondary-button" onClick={() => setDlg(null)}>Cancel</button>}<button className={dlg.mode === 'view' ? 'secondary-button' : 'primary-button'} disabled={busy}>{dlg.mode === 'view' ? 'Close' : busy ? 'Saving…' : dlg.mode === 'edit' ? 'Update' : dlg.mode === 'create' ? 'Save' : 'Confirm'}</button></div>
       </form></Modal>}

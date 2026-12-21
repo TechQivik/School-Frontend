@@ -63,6 +63,7 @@ const schoolItems = [
       ['Student attendance', '/school/attendance', CalendarCheck],
       ['Daily activities', '/school/daily-activities', BookOpen],
       ['Leave', '/school/leaves', CalendarCheck],
+      ['Student leave requests', '/school/student-leave-requests', CalendarCheck],
       ['Examinations', '/school/exams', BookOpen],
       ['Marks entry', '/school/marks', PenLine],
       ['Results & report cards', '/school/results', Award],
@@ -130,6 +131,7 @@ const MODULE_OF = {
   homework: 'HOMEWORK',
   'daily-activities': 'DAILY_ACTIVITIES',
   leaves: 'LEAVE',
+  'student-leave-requests': 'LEAVE',
   exams: 'EXAMS',
   timetable: 'TIMETABLE',
   'fee-structures': 'FEES',
@@ -161,6 +163,7 @@ const MODULE_OF = {
 }
 const MENU_REQUIRES_VIEW = {
   attendance: ['STUDENTS'],
+  promotions: ['EXAMS'],
 }
 const canViewMenu = (tenant, module, slug) => tenant?.permissions?.[module]?.includes('view')
   && (MENU_REQUIRES_VIEW[slug] || []).every(required => tenant?.modules?.includes(required) && tenant?.permissions?.[required]?.includes('view'))
@@ -196,6 +199,7 @@ export function getQuickSearchItems(portal, role, tenant) {
     const slug = path.split('/').pop()
     const module = MODULE_OF[slug]
     if (!isAdmin && ['branches', 'accounts', 'roles', 'reports', 'report-card-design', 'promotions'].includes(slug)) return []
+    if (slug === 'student-leave-requests' && role !== 'TEACHER') return []
     if (slug === 'promotions' && !tenant?.permissions?.[module]?.includes('edit')) return []
     if (role === 'STUDENT' && slug === 'leaves') return []
     if (module && !modules.has(module)) return []
@@ -267,6 +271,9 @@ export default function Sidebar({ portal }) {
 
           // Hide admin-only modules from teachers
           if (!isAdmin && ADMIN_ONLY.includes(slug)) {
+            return false
+          }
+          if (slug === 'student-leave-requests' && user?.role !== 'TEACHER') {
             return false
           }
           if (slug === 'promotions' && !tenant?.permissions?.[module]?.includes('edit')) {

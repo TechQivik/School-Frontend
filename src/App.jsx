@@ -9,7 +9,7 @@ import PlansPage from './modules/super-admin/subscription-plans/PlansPage'
 import ModuleManagementPage from './modules/super-admin/module-management/ModuleManagementPage'
 import PlaceholderPage from './components/common/PlaceholderPage'
 import ModulePage from './modules/school/ModulePage'
-import { SCHOOL_MODULES } from './modules/school/moduleConfig'
+import { SCHOOL_MODULES, STUDENT_LEAVE_REQUESTS } from './modules/school/moduleConfig'
 import AdminUsersPage from './modules/super-admin/admins/AdminUsersPage'
 import UserRolesPage from './modules/super-admin/roles/UserRolesPage'
 import ReportsPage from './modules/super-admin/reports/ReportsPage'
@@ -52,6 +52,7 @@ export default function App() {
     <Route element={<ProtectedRoute allowedRole={['SCHOOL_ADMIN', 'TEACHER']}><MainLayout portal="school" /></ProtectedRoute>}>
       <Route path="/school/dashboard" element={<SchoolDashboardPage />} />
       {SCHOOL_MODULES.filter(m => m.module !== 'TIMETABLE').map(m => <Route key={m.key} path={`/school/${m.key}`} element={<ModulePage cfg={m} />} />)}
+      <Route path="/school/student-leave-requests" element={<ModulePage cfg={STUDENT_LEAVE_REQUESTS} />} />
       <Route path="/school/timetable" element={<TimetablePage />} />
       <Route path="/school/chat" element={<ChatPage />} />
       <Route path="/school/attendance" element={<AttendancePage key="student" type="STUDENT" />} />
