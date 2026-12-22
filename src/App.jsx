@@ -29,6 +29,7 @@ import DynamicModulePage from './modules/school/DynamicModulePage'
 import TimetablePage from './modules/school/TimetablePage'
 import ChatPage from './modules/school/pages/ChatPage'
 import StudentPromotionPage from './modules/school/pages/StudentPromotionPage'
+import FinancePage from './modules/super-admin/finance/FinancePage'
 import { ConfirmProvider } from './components/common/ConfirmProvider'
 
 export default function App() {
@@ -46,6 +47,7 @@ export default function App() {
       <Route path="/super-admin/admins" element={<AdminUsersPage />} />
       <Route path="/super-admin/roles" element={<UserRolesPage base="/admin" />} />
       <Route path="/super-admin/reports" element={<ReportsPage />} />
+      <Route path="/super-admin/finance" element={<FinancePage />} />
       <Route path="/super-admin/settings" element={<SettingsPage />} />
       <Route path="/super-admin/*" element={<Navigate to="/super-admin/dashboard" replace />} />
     </Route>

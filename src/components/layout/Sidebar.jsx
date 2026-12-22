@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { humanize, useTenant } from '../common/ui'
 import {
-  LayoutDashboard, School, CreditCard, Layers, Settings, Users,
+  LayoutDashboard, School, CreditCard, Layers, Settings, Users, CircleDollarSign,
   GraduationCap, CalendarCheck, BookOpen, Bus, Wallet, Package, Clock3, ClipboardCheck, LogIn, Wrench,
   MessageCircle, Bell, FileBarChart, ChevronDown, ChevronLeft,
   ShieldCheck, Lock, PenLine, Award, Sparkles, Palette
@@ -29,7 +29,8 @@ const superItems = [
     items: [
       ['Admin users', '/super-admin/admins', Users],
       ['User roles', '/super-admin/roles', ShieldCheck],
-      ['Reports & analytics', '/super-admin/reports', FileBarChart]
+      ['Reports & analytics', '/super-admin/reports', FileBarChart],
+      ['Income & expenses', '/super-admin/finance', CircleDollarSign]
     ]
   }
 ]
