@@ -143,7 +143,7 @@ export default function FinancePage() {
         </div>
       </section>
     </> : tab === 'history' ? <section className="panel" style={{ marginBottom: 18 }}>
-      <div className="panel-heading"><div><h3>Audit trail</h3><p>Each addition, edit, and deletion is retained with the actor account, timestamp, IP, and location when provided by Cloudflare. IP and location capture applies to changes made after this update; previous history is not backfilled.</p></div></div>
+      <div className="panel-heading"><div><h3>Audit trail</h3><p>Each addition, edit, and deletion is retained with the actor account, timestamp, IP, and location (when the server can tell where a change came from). IP and location capture applies to changes made after this update; previous history is not backfilled.</p></div></div>
     </section> : null}
 
     {['ledger', 'history'].includes(tab) ? <section className="panel listing-panel">
