@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { humanize, useTenant } from '../common/ui'
+import { isSchoolAdminRole } from '../../utils/roles'
 import {
   LayoutDashboard, School, CreditCard, Layers, Settings, Users, CircleDollarSign,
   GraduationCap, CalendarCheck, BookOpen, Bus, Wallet, Package, Clock3, ClipboardCheck, LogIn, Wrench,
@@ -190,7 +191,7 @@ const getUniqueModuleScreens = (moduleKey, screens = []) => {
 }
 
 export function getQuickSearchItems(portal, role, tenant) {
-  const isAdmin = role === 'SCHOOL_ADMIN'
+  const isAdmin = isSchoolAdminRole(role)
   if (portal === 'super-admin') {
     return superItems.flatMap(group => group.items.map(([label, path]) => ({ label, path, group: group.label })))
   }
@@ -228,7 +229,7 @@ export default function Sidebar({ portal }) {
   const mods = portal === 'school' ? tenant?.modules : null
 
   const { user } = useAuth()
-  const isAdmin = user?.role === 'SCHOOL_ADMIN'
+  const isAdmin = isSchoolAdminRole(user)
 
   // These modules are visible only to School Admin
   const ADMIN_ONLY = [

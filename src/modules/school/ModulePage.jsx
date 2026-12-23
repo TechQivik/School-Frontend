@@ -8,6 +8,7 @@ import { REF_SOURCES } from './moduleConfig'
 import { fmtTime, normText } from '../../utils/format'
 import { api } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
+import { isSchoolAdminRole } from '../../utils/roles'
 import BulkImportPanel from './BulkImportPanel'
 import LeaveDuplicateSettings from './LeaveDuplicateSettings'
 
@@ -18,6 +19,7 @@ const BULK_IMPORT_KEYS = new Set(['students', 'teachers', 'parents', 'classes', 
 export default function ModulePage({ cfg }) {
   const confirm = useConfirm()
   const { user } = useAuth()
+  const isAdmin = isSchoolAdminRole(user)
   const tenant = useTenant()
   const perms = tenant?.permissions?.[cfg.module] || []
   const can = a => perms.includes(a)   // the same rule for every role: only what was ticked under User roles
@@ -54,7 +56,7 @@ export default function ModulePage({ cfg }) {
     refSources.forEach(loadLookup)
     return () => { live = false }
   }, [refSources])
-  useEffect(() => { if (user.role === 'SCHOOL_ADMIN') api('/branches').then(r => setBranches(r.data.items)).catch(() => {}) }, [user.role])
+  useEffect(() => { if (isAdmin) api('/branches').then(r => setBranches(r.data.items)).catch(() => {}) }, [isAdmin])
 
   const filterQuery = Object.entries(filters).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('')
   const listQuery = cfg.listQueryForUser?.(user) || ''
@@ -135,10 +137,10 @@ export default function ModulePage({ cfg }) {
       if (dlg.mode === 'header') headerResult = await dlg.header.submit(body)
       else if (dlg.mode === 'create') {
         if (cfg.createRequest) {
-          if (user.role === 'SCHOOL_ADMIN' && !cfg.branchFromSelection) body.branchId = form.branchId || branches[0]?._id
+          if (isAdmin && !cfg.branchFromSelection) body.branchId = form.branchId || branches[0]?._id
           headerResult = await cfg.createRequest(body)
         }
-        else { if (user.role === 'SCHOOL_ADMIN' && !cfg.branchFromSelection) body.branchId = form.branchId || branches[0]?._id; await api(`/school/${cfg.path}`, { method: 'POST', body }) }
+        else { if (isAdmin && !cfg.branchFromSelection) body.branchId = form.branchId || branches[0]?._id; await api(`/school/${cfg.path}`, { method: 'POST', body }) }
       }
       else await api(`/school/${cfg.path}/${dlg.item._id}`, { method: 'PATCH', body })
       setOk(dlg.mode === 'header' ? (typeof dlg.header.done === 'function' ? dlg.header.done(headerResult) : dlg.header.done) : dlg.mode === 'create' && cfg.createRequest ? headerResult?.message || 'Saved.' : dlg.mode === 'create' ? 'Saved.' : 'Updated.'); setDlg(null); load()
@@ -162,7 +164,7 @@ export default function ModulePage({ cfg }) {
         {canBulkImport && bulkFields.length > 0 && <button className="secondary-button" onClick={() => setBulkOpen(open => !open)}><Upload size={16} /> Bulk upload</button>}
         {canCreate && <button className="primary-button" onClick={openCreate}><Plus size={17} /> Add</button>}</>} />
     <OkBox msg={ok} /><ErrorBox msg={err} />
-    {cfg.key === 'leaves' && user.role === 'SCHOOL_ADMIN' && can('edit') && <LeaveDuplicateSettings />}
+    {cfg.key === 'leaves' && isAdmin && can('edit') && <LeaveDuplicateSettings />}
     {bulkOpen && <BulkImportPanel cfg={cfg} fields={bulkFields} lookups={lookups} branches={branches} onComplete={() => { setOk('CSV records imported.'); load() }} onClose={() => setBulkOpen(false)} />}
     <section className="panel listing-panel">
       <div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search..." value={q} onChange={e => { setQ(e.target.value); setPage(1) }} /></div>

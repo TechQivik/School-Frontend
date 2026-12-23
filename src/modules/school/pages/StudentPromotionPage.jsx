@@ -5,6 +5,7 @@ import { useConfirm } from '../../../components/common/ConfirmProvider'
 import { useAuth } from '../../../context/AuthContext'
 import { api } from '../../../api/client'
 import { classLabel } from '../../../utils/format'
+import { isSchoolAdminRole } from '../../../utils/roles'
 
 async function fetchAll(path) {
   const first = await api(path)
@@ -21,6 +22,7 @@ const studentLabel = student => `${student.name || 'Student'}${student.admission
 export default function StudentPromotionPage() {
   const confirm = useConfirm()
   const { user } = useAuth()
+  const isAdmin = isSchoolAdminRole(user)
   const tenant = useTenant()
   const [years, setYears] = useState([])
   const [classes, setClasses] = useState([])
@@ -42,7 +44,7 @@ export default function StudentPromotionPage() {
   const [ok, setOk] = useState('')
 
   useEffect(() => {
-    if (user?.role !== 'SCHOOL_ADMIN') return
+    if (!isAdmin) return
     let active = true
     Promise.all([
       fetchAll('/school/academic-years?limit=100'),
@@ -58,7 +60,7 @@ export default function StudentPromotionPage() {
       setSourceYearId(currentYear?._id || '')
     }).catch(error => active && setErr(error.message))
     return () => { active = false }
-  }, [user?.role])
+  }, [isAdmin])
 
   const sourceYear = years.find(year => String(year._id) === String(sourceYearId))
   const laterYears = useMemo(() => sourceYear
@@ -185,7 +187,7 @@ export default function StudentPromotionPage() {
     }
   }
 
-  if (user?.role !== 'SCHOOL_ADMIN') return <><PageHeader title="Student promotion" description="" /><NoAccess what="student promotion" /></>
+  if (!isAdmin) return <><PageHeader title="Student promotion" description="" /><NoAccess what="student promotion" /></>
   if (tenant && (!tenant.permissions?.STUDENTS?.includes('edit') || !tenant.permissions?.EXAMS?.includes('view'))) {
     return <><PageHeader title="Student promotion" description="" /><NoAccess what="student promotion and exam results" /></>
   }

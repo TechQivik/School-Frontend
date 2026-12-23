@@ -34,10 +34,12 @@ import { ConfirmProvider } from './components/common/ConfirmProvider'
 
 export default function App() {
   return <ConfirmProvider><Routes>
-    <Route path="/" element={<Navigate to="/super-admin/login" replace />} />
+    <Route path="/" element={<Navigate to="/school/login" replace />} />
     <Route path="/super-admin/login" element={<Login portal="super-admin" />} />
     <Route path="/school/login" element={<Login portal="school" />} />
     <Route path="/teacher/login" element={<Login portal="teacher" />} />
+    <Route path="/principal/login" element={<Login portal="principal" />} />
+    <Route path="/correspondent/login" element={<Login portal="correspondent" />} />
     <Route element={<ProtectedRoute allowedRole="SUPER_ADMIN"><MainLayout portal="super-admin" /></ProtectedRoute>}>
       <Route path="/super-admin/dashboard" element={<SuperAdminDashboard />} />
       <Route path="/super-admin/schools" element={<SchoolsPage />} />
@@ -51,7 +53,7 @@ export default function App() {
       <Route path="/super-admin/settings" element={<SettingsPage />} />
       <Route path="/super-admin/*" element={<Navigate to="/super-admin/dashboard" replace />} />
     </Route>
-    <Route element={<ProtectedRoute allowedRole={['SCHOOL_ADMIN', 'TEACHER']}><MainLayout portal="school" /></ProtectedRoute>}>
+    <Route element={<ProtectedRoute allowedRole={['SCHOOL_ADMIN', 'PRINCIPAL', 'CORRESPONDENT', 'TEACHER']}><MainLayout portal="school" /></ProtectedRoute>}>
       <Route path="/school/dashboard" element={<SchoolDashboardPage />} />
       {SCHOOL_MODULES.filter(m => m.module !== 'TIMETABLE').map(m => <Route key={m.key} path={`/school/${m.key}`} element={<ModulePage cfg={m} />} />)}
       <Route path="/school/student-leave-requests" element={<ModulePage cfg={STUDENT_LEAVE_REQUESTS} />} />
@@ -74,6 +76,6 @@ export default function App() {
       <Route path="/school/modules/:moduleKey" element={<DynamicModulePage />} />
       <Route path="/school/*" element={<PlaceholderPage title="School workspace" />} />
     </Route>
-    <Route path="*" element={<Navigate to="/super-admin/login" replace />} />
+    <Route path="*" element={<Navigate to="/school/login" replace />} />
   </Routes></ConfirmProvider>
 }

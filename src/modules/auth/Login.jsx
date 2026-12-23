@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { GraduationCap, Eye, EyeOff, ShieldCheck, ArrowRight, Building2, Users } from 'lucide-react'
+import { Eye, EyeOff, ShieldCheck, ArrowRight, Building2, Users } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 
 export default function Login({ portal }) {
   const isSuper = portal === 'super-admin', isTeacher = portal === 'teacher', isParent = portal === 'parent'
+  const isPrincipal = portal === 'principal', isCorrespondent = portal === 'correspondent'
   const [email,setEmail] = useState('')
   const [password,setPassword] = useState('')
   const [schoolName,setSchoolName] = useState('Green Valley Public School')
@@ -33,9 +34,9 @@ export default function Login({ portal }) {
     </div>
     <div className="login-right"><div className="login-card">
       <div className="login-card-icon">{isSuper?<ShieldCheck size={22}/>:isTeacher||isParent?<Users size={22}/>:<Building2 size={22}/>}</div>
-      <div className="eyebrow">{isSuper?'PLATFORM CONTROL':isTeacher?'STAFF LOGIN':isParent?'PARENT LOGIN':'SCHOOL WORKSPACE'}</div>
-      <h2>{isSuper?'Welcome back':isTeacher?'Welcome to the staff portal':isParent?'Welcome, parent':'Welcome to your school'}</h2>
-      <p className="login-subtitle">{isSuper?'Sign in to manage schools, plans and subscriptions.':isTeacher?'Sign in with the email and password your school gave you.':isParent?'Sign in with the parent account linked to your child.':'Sign in to manage your school operations.'}</p>
+      <div className="eyebrow">{isSuper?'PLATFORM CONTROL':isTeacher?'STAFF LOGIN':isParent?'PARENT LOGIN':isPrincipal?'PRINCIPAL LOGIN':isCorrespondent?'CORRESPONDENT LOGIN':'SCHOOL WORKSPACE'}</div>
+      <h2>{isSuper?'Welcome back':isTeacher?'Welcome to the staff portal':isParent?'Welcome, parent':isPrincipal?'Welcome, Principal':isCorrespondent?'Welcome, Correspondent':'Welcome to your school'}</h2>
+      <p className="login-subtitle">{isSuper?'Sign in to manage schools, plans and subscriptions.':isTeacher?'Sign in with the email and password your school gave you.':isParent?'Sign in with the parent account linked to your child.':isPrincipal||isCorrespondent?'Sign in with the account created for you by your school.':'Sign in to manage your school operations.'}</p>
       <form onSubmit={submit}>
         <label className="field-label">Email address<div className="field-wrap"><span className="field-at">@</span><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com" /></div></label>
         <label className="field-label">Password<div className="field-wrap"><span className="field-lock">••</span><input type={show?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/><button type="button" className="reveal-btn" onClick={()=>setShow(!show)}>{show?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
@@ -43,7 +44,13 @@ export default function Login({ portal }) {
         <div className="form-meta"><label className="remember"><input type="checkbox" defaultChecked/> Remember me</label><a href="#forgot" onClick={e=>e.preventDefault()}>Forgot password?</a></div>
         <button className="primary-button login-submit" type="submit">Sign in <ArrowRight size={17}/></button>
       </form>
-      <div className="login-switch">Other logins: {({ 'super-admin': [['School login','/school/login'],['Staff login','/teacher/login']], school: [['Super Admin login','/super-admin/login'],['Staff login','/teacher/login']], teacher: [['School login','/school/login'],['Super Admin login','/super-admin/login']] })[portal].map(([t,h],i)=><span key={h}>{i?' · ':''}<a href={h}>{t}</a></span>)}</div>
+      <div className="login-switch">Other logins: {({
+        'super-admin': [['School login', '/school/login'], ['Staff login', '/teacher/login'], ['Principal login', '/principal/login'], ['Correspondent login', '/correspondent/login']],
+        school: [['Staff login', '/teacher/login'], ['Principal login', '/principal/login'], ['Correspondent login', '/correspondent/login']],
+        teacher: [['School login', '/school/login'], ['Principal login', '/principal/login'], ['Correspondent login', '/correspondent/login']],
+        principal: [['School login', '/school/login'], ['Staff login', '/teacher/login'], ['Correspondent login', '/correspondent/login']],
+        correspondent: [['School login', '/school/login'], ['Staff login', '/teacher/login'], ['Principal login', '/principal/login']],
+      })[portal].map(([t,h],i)=><span key={h}>{i?' · ':''}<a href={h}>{t}</a></span>)}</div>
     </div><div className="login-security"><ShieldCheck size={15}/> Your school management is protected with role-based access</div></div>
   </div>
 }

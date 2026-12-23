@@ -4,11 +4,12 @@ import AccountSettings from '../../../components/common/AccountSettings'
 import { ErrorBox, OkBox } from '../../../components/common/ui'
 import { api } from '../../../api/client'
 import { useAuth } from '../../../context/AuthContext'
+import { isSchoolAdminRole } from '../../../utils/roles'
 
 export default function SchoolSettingsPage() {
   const { user } = useAuth()
   const [s, setS] = useState(null), [ok, setOk] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
-  const isAdmin = user.role === 'SCHOOL_ADMIN'
+  const isAdmin = isSchoolAdminRole(user)
   useEffect(() => { if (isAdmin) api('/school/profile').then(r => setS(r.data.school)).catch(e => setErr(e.message)) }, [isAdmin])
   const save = async e => { e.preventDefault(); setBusy(true); setErr(''); setOk('')
     try { const r = await api('/school/profile', { method: 'PATCH', body: s }); setS(r.data.school); setOk('School details saved.') } catch (x) { setErr(x.message) } finally { setBusy(false) } }

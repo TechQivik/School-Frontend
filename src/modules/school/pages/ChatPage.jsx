@@ -2,15 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Bell, BellOff, Check, Clock3, MessageCircle, RefreshCw, Search, Send, Settings2, ShieldCheck, UserRound } from 'lucide-react'
 import { api } from '../../../api/client'
 import { useAuth } from '../../../context/AuthContext'
+import { isSchoolAdminRole } from '../../../utils/roles'
 import './ChatPage.css'
 
-const roleLabel = role => ({ PARENT: 'Parent', TEACHER: 'Teaching Staff', SCHOOL_ADMIN: 'School Administration' }[role] || 'School')
+const roleLabel = role => ({ PARENT: 'Parent', TEACHER: 'Teaching Staff', SCHOOL_ADMIN: 'School Administration', PRINCIPAL: 'Principal', CORRESPONDENT: 'Correspondent' }[role] || 'School')
 const sameId = (a, b) => String(a?._id || a || '') === String(b?._id || b || '')
 
 export default function ChatPage() {
   const { user } = useAuth()
   const role = user?.role
-  const isAdmin = role === 'SCHOOL_ADMIN'
+  const isAdmin = isSchoolAdminRole(user)
   const isParent = role === 'PARENT'
   const [settings, setSettings] = useState(null)
   const [settingsError, setSettingsError] = useState('')
@@ -257,7 +258,7 @@ export default function ChatPage() {
         <aside className="chat-sidebar">
           <div className="chat-side-heading"><div><strong>{isAdmin ? 'Inbox' : 'Conversations'}</strong><small>{isAdmin ? 'School communication' : 'Your school contacts'}</small></div><span className="chat-thread-count">{threads.length}</span></div>
           <label className="chat-search"><Search size={15} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search conversations" /></label>
-          {role !== 'SCHOOL_ADMIN' && <div className="chat-contact-list">
+          {!isAdmin && <div className="chat-contact-list">
             <div className="chat-list-label">{isParent ? 'Teachers for your children' : 'Parents in your classes'}</div>
             {visibleContacts.length ? visibleContacts.map((contact, index) => <button className="chat-contact" key={`${contact.studentId}-${contact.teacherUserId || contact.parentUserId}-${index}`} onClick={() => openContact(contact)}>
               <span className={`chat-avatar ${contact.office ? 'office' : ''}`}>{contact.office ? <ShieldCheck size={18} /> : <UserRound size={18} />}</span>

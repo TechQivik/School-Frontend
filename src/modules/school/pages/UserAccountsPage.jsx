@@ -5,6 +5,7 @@ import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, Modal, OkBox, Pager, RowButtons, label } from '../../../components/common/ui'
 import { api } from '../../../api/client'
 import { useConfirm } from '../../../components/common/ConfirmProvider'
+import { isSchoolAdminRole } from '../../../utils/roles'
 
 const ROLES = ['TEACHER', 'PARENT', 'STUDENT']
 const roleLabel = role => role === 'TEACHER' ? 'Teaching Staff' : label(role)
@@ -47,7 +48,7 @@ export default function UserAccountsPage() {
       <div className="table-scroll"><table className="data-table"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Classes / linked children</th><th>Status</th><th className="action-col">Action</th></tr></thead>
         <tbody>{rows.map(u => <tr key={u._id}><td><strong>{u.name}</strong></td><td>{u.email}</td><td><span className="plan-tag standard">{u.role === 'TEACHER' ? 'Teaching Staff' : label(u.role)}</span></td><td>{u.role === 'TEACHER' ? (u.classIds || []).map(c => `${c.name}${c.section ? ` - ${c.section}` : ''}`).join(', ') || 'None assigned' : (u.children || []).map(c => c.name).join(', ') || 'None linked'}</td>
           <td><span className={`status-pill ${u.isActive ? 'active' : 'suspended'}`}><i />{u.isActive ? 'ACTIVE' : 'INACTIVE'}</span></td>
-          <td><RowButtons extra={u.role !== 'SCHOOL_ADMIN' && <button className="secondary-button" style={{ height: 32, padding: '0 12px', fontSize: 12 }} onClick={() => toggle(u)}>{u.isActive ? 'Deactivate' : 'Activate'}</button>} onEdit={u.role === 'SCHOOL_ADMIN' ? null : () => open(u)} onDelete={u.role === 'SCHOOL_ADMIN' ? null : () => del(u)} /></td></tr>)}</tbody></table>
+          <td><RowButtons extra={!isSchoolAdminRole(u.role) && <button className="secondary-button" style={{ height: 32, padding: '0 12px', fontSize: 12 }} onClick={() => toggle(u)}>{u.isActive ? 'Deactivate' : 'Activate'}</button>} onEdit={isSchoolAdminRole(u.role) ? null : () => open(u)} onDelete={isSchoolAdminRole(u.role) ? null : () => del(u)} /></td></tr>)}</tbody></table>
         {!rows.length && <div className="empty-state">No logins yet.</div>}</div><Pager pagination={pagination} onPage={setPage} /></section>
     {dlg && <Modal title={dlg.edit ? 'Edit login' : 'Add login'} onClose={() => setDlg(null)}><form onSubmit={save}>
       {!dlg.edit && <label className="field-label">Role<select className="plain-input" value={f.role} onChange={e => setF({ ...f, role: e.target.value, studentIds: [], classIds: [], teacherId: '' })}>{ROLES.map(r => <option key={r} value={r}>{roleLabel(r)}</option>)}</select></label>}

@@ -271,12 +271,7 @@ export const SCHOOL_MODULES = [
     fields: [['allowances', 'Allowances (₹)', 'number'], ['deductions', 'Deductions (₹)', 'number'], ['lopDays', 'LOP days (loss of pay)', 'number'], ['status', 'Status', 'select', sel('DRAFT', 'PAID')]], noCreate: true,
     headerActions: [{ label: 'Run payroll', roles: ['SCHOOL_ADMIN'], fields: [['date', 'Date', 'date', null, '*']], submit: v => api('/school/payroll/run', { method: 'POST', body: { month: v.date.slice(0, 7) } }), done: r => r.message }] },
   { key: 'inventory', module: 'INVENTORY', title: 'Inventory', path: 'inventory', cols: ['name', 'category', 'quantity', 'minStock'], fields: [['name', 'Item', 'text', null, '*'], ['category', 'Category', 'text'], ['quantity', 'Quantity', 'number'], ['minStock', 'Min stock', 'number'], ['unit', 'Unit', 'text']] },
-  { key: 'events', module: 'EVENTS', title: 'Events & holidays', path: 'events', cols: ['name', 'type', 'date', 'endDate'], heads: { type: 'Type', date: 'From', endDate: 'To' },
-    filters: [['type', 'Events and holidays', 'select', [['EVENT', 'Events'], ['HOLIDAY', 'Holidays']]]],
-    render: { type: i => (i.type === 'HOLIDAY' || (!i.type && /holiday|vacation/i.test(i.name || ''))) ? 'Holiday' : 'Event' },
-    // Holidays show on the parents' calendar and attendance in the app (e.g. Term II holidays 24 Dec – 4 Jan).
-    fields: [['name', 'Event / holiday name', 'text', null, '*'], ['type', 'Type', 'select', [['EVENT', 'Event'], ['HOLIDAY', 'Holiday']], '*'], ['date', 'Date (from)', 'date', null, '*'], ['endDate', 'To date (for several days)', 'date'], ['description', 'Description', 'text']],
-    validate: v => v.endDate && v.date && v.endDate < v.date ? 'The end date cannot be before the start date.' : '' },
+  { key: 'events', module: 'EVENTS', title: 'Events & gallery', path: 'events', cols: ['name', 'date'], fields: [['name', 'Event', 'text', null, '*'], ['date', 'Date', 'date'], ['description', 'Description', 'text']] },
   { key: 'certificates', branchFromStudent: true, module: 'CERTIFICATES', title: 'Certificates', path: 'certificates', cols: ['serialNo', 'classId', 'studentId', 'type', 'issuedOn', 'remark'], heads: { classId: 'Class', studentId: 'Student', type: 'Certificate', remark: 'Purpose / remarks' },
     lookups: ['classes', 'academic-years', 'students-all'],
     filters: [['type', 'All types', 'select', CERT_TYPES]],

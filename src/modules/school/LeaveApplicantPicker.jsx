@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import { capWords, classLabel } from '../../utils/format'
 import { useAuth } from '../../context/AuthContext'
+import { isSchoolAdminRole } from '../../utils/roles'
 
 // Leave form: Student / Staff  ->  (staff list)  or  (academic year -> class -> student).
 // Writes applicantType, academicYearId, classId and applicantId into the form values.
 export default function LeaveApplicantPicker({ values, setValues, lookups }) {
   const { user } = useAuth()
+  const isAdmin = isSchoolAdminRole(user)
   const set = patch => setValues(s => ({ ...s, ...patch }))
   const years = lookups['academic-years'], classes = lookups.classes, teachers = lookups.teachers
   const type = values.applicantType, yearId = values.academicYearId, classId = values.classId
@@ -35,9 +37,9 @@ export default function LeaveApplicantPicker({ values, setValues, lookups }) {
   }, [locked, user.role])
 
   useEffect(() => {   // pre-select the current academic year
-    if (locked || user.role !== 'SCHOOL_ADMIN' || type !== 'STUDENT' || yearId || !years?.length) return
+    if (locked || !isAdmin || type !== 'STUDENT' || yearId || !years?.length) return
     const cur = years.find(y => y.isCurrent); if (cur) set({ academicYearId: cur._id })
-  }, [locked, user.role, type, yearId, years])  // eslint-disable-line react-hooks/exhaustive-deps
+  }, [locked, isAdmin, type, yearId, years])  // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (locked || type !== 'STAFF' || yearId || !years?.length) return

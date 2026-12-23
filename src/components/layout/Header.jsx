@@ -7,6 +7,7 @@ import { capWords } from '../../utils/format'
 import { useAuth } from '../../context/AuthContext'
 import { useConfirm } from '../common/ConfirmProvider'
 import { getQuickSearchItems } from './Sidebar'
+import { isSchoolAdminRole } from '../../utils/roles'
 import './Header.css'
 
 export default function Header({ portal }) {
@@ -33,7 +34,7 @@ export default function Header({ portal }) {
   const signOut = async () => {
     if (!(await confirm('Are you sure you want to sign out?', { title: 'Confirm logout', confirmLabel: 'Yes, Logout', destructive: true }))) return
     await logout()
-    navigate(portal === 'super-admin' ? '/super-admin/login' : portal === 'parent' ? '/parent/login' : user?.role === 'TEACHER' ? '/teacher/login' : '/school/login')
+    navigate(portal === 'super-admin' ? '/super-admin/login' : portal === 'parent' ? '/parent/login' : user?.role === 'TEACHER' ? '/teacher/login' : user?.role === 'PRINCIPAL' ? '/principal/login' : user?.role === 'CORRESPONDENT' ? '/correspondent/login' : '/school/login')
   }
   const searchItems = useMemo(() => getQuickSearchItems(portal, user?.role, tenant), [portal, user?.role, tenant])
   const results = useMemo(() => {
@@ -88,7 +89,7 @@ export default function Header({ portal }) {
     && tenant?.modules?.includes('NOTIFICATIONS')
     && tenant?.permissions?.NOTIFICATIONS?.includes('view')
   const canReadLowStock = portal === 'school'
-    && user?.role === 'SCHOOL_ADMIN'
+    && isSchoolAdminRole(user)
     && tenant?.modules?.includes('INVENTORY')
     && tenant?.permissions?.INVENTORY?.includes('view')
   const notificationId = user?._id || user?.id
@@ -175,7 +176,7 @@ export default function Header({ portal }) {
 
   return <header className="topbar">
     <div className="mobile-menu" aria-hidden="true"><Menu size={20} /></div>
-    <div className="breadcrumb">Workspace <span>/</span> <strong>{portal === 'super-admin' ? 'Super Admin' : portal === 'parent' ? 'Parent Portal' : user?.role === 'TEACHER' ? 'Staff' : 'School Admin'}</strong></div>
+    <div className="breadcrumb">Workspace <span>/</span> <strong>{portal === 'super-admin' ? 'Super Admin' : portal === 'parent' ? 'Parent Portal' : user?.role === 'TEACHER' ? 'Staff' : user?.role === 'PRINCIPAL' ? 'Principal' : user?.role === 'CORRESPONDENT' ? 'Correspondent' : 'School Admin'}</strong></div>
     <div className="topbar-actions">
       <div className="header-search-wrap" ref={searchWrapRef}>
         <div className="search-box" role="search">
@@ -233,7 +234,7 @@ export default function Header({ portal }) {
       <div className="top-divider" />
       <div className="profile" style={{ cursor: 'pointer' }} title={portal === 'parent' ? 'Parent chat' : 'Settings'} onClick={() => navigate(portal === 'parent' ? '/parent/chat' : `/${portal}/settings`)}>
         <div className="avatar">{(user?.email || 'SA').slice(0, 2).toUpperCase()}</div>
-        <div className="profile-copy"><strong>{portal === 'super-admin' ? 'Super Admin' : user?.role === 'PARENT' ? (user?.name || 'Parent') : user?.role === 'TEACHER' ? (user?.name || 'Teacher') : 'School Admin'}</strong><span>{user?.email || 'admin@schoolflow.app'}</span></div>
+        <div className="profile-copy"><strong>{portal === 'super-admin' ? 'Super Admin' : user?.role === 'PARENT' ? (user?.name || 'Parent') : user?.role === 'TEACHER' ? (user?.name || 'Teacher') : user?.name || 'School Admin'}</strong><span>{user?.email || 'admin@schoolflow.app'}</span></div>
         <button className="icon-button" onClick={event => { event.stopPropagation(); signOut() }} title="Sign out"><LogOut size={17} /></button>
       </div>
     </div>

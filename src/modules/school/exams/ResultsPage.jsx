@@ -6,6 +6,7 @@ import { ErrorBox, OkBox, downloadCsv } from '../../../components/common/ui'
 import { api, downloadFile } from '../../../api/client'
 import { useAuth } from '../../../context/AuthContext'
 import { useConfirm } from '../../../components/common/ConfirmProvider'
+import { isSchoolAdminRole } from '../../../utils/roles'
 import { ExamSelect, Tabs, useCan, useExams } from './common'
 
 /** Class results with rank, publish / unpublish, report cards (one or all) and teacher remarks with AI drafts. */
@@ -13,7 +14,7 @@ export default function ResultsPage() {
   const confirm = useConfirm()
   const [sp, setSp] = useSearchParams()
   const { exams, err: listErr } = useExams()
-  const { user } = useAuth(); const isAdmin = user?.role === 'SCHOOL_ADMIN', isParent = user?.role === 'PARENT'
+  const { user } = useAuth(); const isAdmin = isSchoolAdminRole(user), isParent = user?.role === 'PARENT'
   const can = useCan()
   const examId = sp.get('exam') || '', classId = sp.get('class') || ''
   const [tab, setTab] = useState('results'), [d, setD] = useState(null), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState('')

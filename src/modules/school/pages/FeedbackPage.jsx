@@ -5,6 +5,7 @@ import { ErrorBox, Modal, OkBox } from '../../../components/common/ui'
 import { api } from '../../../api/client'
 import { useAuth } from '../../../context/AuthContext'
 import { capWords } from '../../../utils/format'
+import { isSchoolAdminRole } from '../../../utils/roles'
 
 const CATEGORIES = [['ACADEMIC', 'Academic'], ['TEACHING', 'Teaching'], ['FACILITIES', 'Facilities'], ['TRANSPORT', 'Transport'], ['OTHER', 'Other']]
 const STATUS_LABELS = { OPEN: 'Open', REVIEWED: 'Reviewed', RESOLVED: 'Resolved' }
@@ -13,7 +14,7 @@ const classLabel = value => value ? `${value.name || ''}${value.section ? ` - ${
 
 export default function FeedbackPage() {
   const { user } = useAuth()
-  const isAdmin = user?.role === 'SCHOOL_ADMIN'
+  const isAdmin = isSchoolAdminRole(user)
   const needsStudent = user?.role === 'PARENT' || user?.role === 'STUDENT'
   const [items, setItems] = useState([])
   const [children, setChildren] = useState([])
