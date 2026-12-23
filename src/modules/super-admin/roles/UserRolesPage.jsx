@@ -8,7 +8,7 @@ import { useConfirm } from '../../../components/common/ConfirmProvider'
 const ACTIONS = ['view', 'create', 'edit', 'delete']
 const WHO = { SUPER_ADMIN: 'the Super Admin', SCHOOL_ADMIN: 'the School Admin' }
 
-// Super Admin  (base '/admin'):  choose a school -> decide which modules that school's SCHOOL ADMIN sees. Teacher / Parent are shown read-only.
+// Super Admin (base '/admin'): choose a school -> configure the School Admin, Principal, and Correspondent. Leadership access is capped by the School Admin's modules.
 // School Admin (base '/school'): decide which modules the school's TEACHER and PARENT logins see (only from what the School Admin has itself).
 function RolesBoard({ base }) {
   const confirm = useConfirm()
@@ -28,7 +28,7 @@ function RolesBoard({ base }) {
 
   const cur = data?.roles.find(r => r.key === role)
   const editable = !!cur?.editable
-  const ceiling = role === 'PARENT' ? data?.ceiling?.PARENT : null       // a parent can never get more than the system allows
+  const ceiling = data?.ceiling?.[role] || null
   const can = (m, a) => !ceiling || ceiling[m]?.includes(a)
   const toggle = (m, a) => editable && can(m, a) && setDraft(d => {
     const s = new Set(d[m] || []); s.has(a) ? s.delete(a) : s.add(a)
@@ -39,17 +39,26 @@ function RolesBoard({ base }) {
   const run = async (fn, msg) => { setBusy(true); setErr(''); setOk(''); try { await fn(); setOk(msg); await load() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
   const save = () => {
     const permissions = Object.fromEntries(visible.map(module => [module, draft[module] || []]))
-    return run(() => api(`${base}/roles/${role}/permissions${q}`, { method: 'PUT', body: { permissions } }), isSuper ? 'Saved. The school admin\'s menu is updated (they see it after the next refresh / login).' : `Saved. ${cur.label} logins will see these menus after their next login.`)
+    return run(() => api(`${base}/roles/${role}/permissions${q}`, { method: 'PUT', body: { permissions } }), isSuper ? `Saved. ${cur.label} logins will see these menus after their next login.` : `Saved. ${cur.label} logins will see these menus after their next login.`)
   }
-  const reset = async () => { if (await confirm(isSuper ? 'Give this school admin full access to every module in the plan again?' : `Reset ${cur.label} menus to the defaults?`, { title: 'Reset menu permissions', confirmLabel: 'Reset permissions' })) await run(() => api(`${base}/roles/${role}/reset${q}`, { method: 'POST' }), 'Reset to defaults.') }
-  const visible = data ? data.modules.filter(m => !ceiling || (ceiling[m] || []).length) : []   // parents: only modules they could ever use
+  const reset = async () => {
+    const message = isSuper && role === 'SCHOOL_ADMIN'
+      ? 'Give this school admin full access to every module in the plan again?'
+      : isSuper && ['PRINCIPAL', 'CORRESPONDENT'].includes(role)
+        ? `Reset ${cur.label} access to the School Admin's current module access?`
+        : `Reset ${cur.label} menus to the defaults?`
+    if (await confirm(message, { title: 'Reset menu permissions', confirmLabel: 'Reset permissions' })) {
+      await run(() => api(`${base}/roles/${role}/reset${q}`, { method: 'POST' }), 'Reset to defaults.')
+    }
+  }
+  const visible = data ? data.modules.filter(m => !ceiling || (['PRINCIPAL', 'CORRESPONDENT'].includes(role) ? ceiling[m]?.includes('view') : (ceiling[m] || []).length)) : []
   const shown = visible.filter(m => (draft[m] || []).includes('view')).length
 
   return <>
     <OkBox msg={ok} /><ErrorBox msg={err} />
     {isSuper && <section className="panel" style={{ marginBottom: 16 }}><label className="field-label" style={{ maxWidth: 420 }}><span>School</span>
       <select className="plain-input" value={schoolId} onChange={e => { setSchoolId(e.target.value); setRole('SCHOOL_ADMIN') }}><option value="">Select a school</option>{schools.map(s => <option key={s._id} value={s._id}>{s.name}</option>)}</select></label>
-      <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--muted)' }}>Tick what this school's admin can see. Only modules in the school's current plan are listed. The School Admin then decides what teachers and parents see.</p></section>}
+      <p style={{ margin: '8px 0 0', fontSize: 12, color: 'var(--muted)' }}>Set the School Admin, Principal, and Correspondent module access. Principal and Correspondent access cannot exceed the School Admin’s enabled modules. Only modules in the school’s plan are listed.</p></section>}
     {isSuper && !schoolId && <div className="empty-state">Choose a school to set its School Admin menus and to see what its teachers and parents have been given.</div>}
 
     {data && <>
@@ -77,7 +86,7 @@ export default function UserRolesPage({ base = '/admin' }) {
   const isSchool = base === '/school'
   const [tab, setTab] = useState('roles')
   return <>
-    <PageHeader title="User roles" description={isSchool ? 'Choose which menus your teachers and parents see. Parents use the mobile app.' : 'Choose a school, then decide which menus its School Admin sees. Teacher and parent menus are set by the School Admin — you can only view them.'} />
+    <PageHeader title="User roles" description={isSchool ? 'Choose which menus your teachers and parents see. Parents use the mobile app.' : 'Choose a school, then configure the School Admin, Principal, and Correspondent module access. Teacher and parent menus are set by the School Admin.'} />
     {isSchool && <div className="chip-row"><button className={tab === 'roles' ? 'on' : ''} onClick={() => setTab('roles')}>Teacher & Parent menus</button><button className={tab === 'teacher' ? 'on' : ''} onClick={() => setTab('teacher')}>Individual teacher</button></div>}
     {isSchool && tab === 'teacher' ? <TeacherAccessPanel base={base} /> : <RolesBoard base={base} />}
   </>

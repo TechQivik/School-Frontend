@@ -112,7 +112,7 @@ export const SCHOOL_MODULES = [
     } },
     fields: [['classId', 'Class', 'ref', 'classes', '*'], ['subjectId', 'Subject', 'ref', 'subjects'], ['assignedTeacherId', 'Assigned teacher', 'custom', HomeworkTeacherPicker, '*'], ['title', 'Title', 'text', null, '*'], ['description', 'Description', 'text'], ['dueDate', 'Due date', 'date']] },
   { key: 'daily-activities', module: 'DAILY_ACTIVITIES', title: 'Daily activities', path: 'daily-activities', cols: ['title', 'classId', 'date', 'notes'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['title', 'Title', 'text', null, '*'], ['date', 'Date', 'date'], ['notes', 'Notes', 'text']] },
-  { key: 'leaves', branchFromStudent: true, createRoles: ['TEACHER', 'PARENT'], editRoles: ['SCHOOL_ADMIN', 'TEACHER', 'PARENT'], deleteRoles: ['SCHOOL_ADMIN', 'TEACHER', 'PARENT'], listQueryForUser: user => user.role === 'TEACHER' ? 'applicantType=STAFF' : '', module: 'LEAVE', title: 'Leave', path: 'leaves', cols: ['applicantType', 'applicantId', 'leaveType', 'academicYearId', 'classId', 'fromDate', 'toDate', 'fromTime', 'toTime', 'durationHours', 'reason', 'status'],
+  { key: 'leaves', branchFromStudent: true, createRoles: ['TEACHER', 'PARENT', 'STUDENT'], editRoles: ['SCHOOL_ADMIN', 'TEACHER', 'PARENT', 'STUDENT'], deleteRoles: ['SCHOOL_ADMIN', 'TEACHER', 'PARENT', 'STUDENT'], listQueryForUser: user => user.role === 'TEACHER' ? 'applicantType=STAFF' : '', module: 'LEAVE', title: 'Leave', path: 'leaves', cols: ['applicantType', 'applicantId', 'leaveType', 'academicYearId', 'classId', 'fromDate', 'toDate', 'fromTime', 'toTime', 'durationHours', 'reason', 'status'],
     heads: { applicantType: 'Type', applicantId: 'Name', academicYearId: 'Academic year', classId: 'Class' },
     lookups: ['academic-years', 'classes', 'teachers', 'students-all'],
     render: {
@@ -146,7 +146,7 @@ export const SCHOOL_MODULES = [
     validate: v => v.fromDate && v.toDate && v.toDate < v.fromDate ? 'The "To" date cannot be before the "From" date.' : '',
     defaults: { leaveType: 'LEAVE' },
     fields: [['applicantType', 'Leave for', 'hidden'], ['academicYearId', 'Academic year', 'hidden'], ['classId', 'Class', 'hidden'], ['applicantId', 'Student / Staff', 'custom', LeaveApplicantPicker, '*'],
-      ['leaveType', 'Request type', 'select', [['LEAVE', 'Leave'], ['OD', 'On duty (OD)'], ['PERMISSION', 'Permission']], '*', v => v.applicantType === 'STAFF'],
+      ['leaveType', 'Request type', 'select', [['LEAVE', 'Leave'], ['OD', 'On duty (OD)'], ['PERMISSION', 'Permission']], '*', v => v.applicantType === 'STAFF' || v.applicantType === 'STUDENT'],
       ['fromDate', 'From / date', 'date', null, '*'], ['toDate', 'To', 'date', null, '*', v => v.leaveType !== 'PERMISSION'], ['fromTime', 'Start time', 'time', null, '*', v => v.leaveType === 'PERMISSION'], ['toTime', 'End time', 'time', null, '*', v => v.leaveType === 'PERMISSION'], ['reason', 'Reason', 'text']],
     actions: ['APPROVED', 'REJECTED'].map(s => ({ label: s === 'APPROVED' ? 'Approve' : 'Reject', show: i => i.status === 'PENDING', roles: ['SCHOOL_ADMIN'],
       confirm: s === 'APPROVED' ? 'Approve this leave request?' : 'Reject this leave request?',

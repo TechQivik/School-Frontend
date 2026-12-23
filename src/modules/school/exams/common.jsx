@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../../../api/client'
 import { useTenant } from '../../../components/common/ui'
 import { useAuth } from '../../../context/AuthContext'
-import { isSchoolAdminRole } from '../../../utils/roles'
+import { isSchoolAdminAccount } from '../../../utils/roles'
 
 /** Exams with class names, newest first. */
 export function useExams() {
@@ -21,7 +21,7 @@ export function useCan() {
   const t = useTenant(), { user } = useAuth()
   return (m, a) => {
     const p = t?.permissions?.[m]
-    if (isSchoolAdminRole(user)) return !p || p.includes(a)
+    if (isSchoolAdminAccount(user)) return !p || p.includes(a)
     return !!p && p.includes(a)
   }
 }

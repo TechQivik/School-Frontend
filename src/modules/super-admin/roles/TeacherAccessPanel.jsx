@@ -30,7 +30,7 @@ export default function TeacherAccessPanel({ base }) {
 
   const loadMatrix = useCallback(() => {
     if (!userId || !yearId) { setDraft(null); return }
-    api(`${root}/${userId}?academicYearId=${yearId}`).then(r => { setDraft(r.data.matrix); setCustom(r.data.custom) }).catch(e => setErr(e.message))
+    return api(`${root}/${userId}?academicYearId=${yearId}`).then(r => { setDraft(r.data.matrix); setCustom(r.data.custom) }).catch(e => setErr(e.message))
   }, [root, userId, yearId])
   useEffect(() => { setOk(''); loadMatrix() }, [loadMatrix])
 
@@ -42,8 +42,12 @@ export default function TeacherAccessPanel({ base }) {
     return { ...d, [m]: [...cur] }
   })
   const setAllView = on => setDraft(d => ({ ...d, ...Object.fromEntries(modules.map(m => [m, on ? [...new Set([...(d[m] || []), 'view'])] : []])) }))
-  const run = async (fn, msg) => { setBusy(true); setErr(''); setOk(''); try { const r = await fn(); setOk(typeof msg === 'function' ? msg(r) : msg); await loadCtx(); loadMatrix() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
-  const save = () => run(() => api(`${root}/${userId}`, { method: 'PUT', body: { academicYearId: yearId, permissions: draft } }), r => r.message)
+  const run = async (fn, msg) => { setBusy(true); setErr(''); setOk(''); try { const r = await fn(); setOk(typeof msg === 'function' ? msg(r) : msg); await loadCtx(); await loadMatrix() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
+  const save = () => run(async () => {
+    const response = await api(`${root}/${userId}`, { method: 'PUT', body: { academicYearId: yearId, permissions: draft } })
+    if (response.data?.matrix) setDraft(response.data.matrix)
+    return response
+  }, r => r.message)
   const reset = async () => { if (await confirm('Remove this teacher\'s personal access for the selected year? They will follow the Teacher role setting again.', { title: 'Reset teacher access', confirmLabel: 'Reset access' })) await run(() => api(`${root}/${userId}/reset?academicYearId=${yearId}`, { method: 'POST' }), r => r.message) }
   const hasCustom = tid => ctx?.custom.some(c => String(c.userId) === String(tid) && String(c.academicYearId) === String(yearId))
   const allowedCount = useMemo(() => modules.filter(m => (draft?.[m] || []).includes('view')).length, [draft, modules])

@@ -20,6 +20,7 @@ export default function ModulePage({ cfg }) {
   const confirm = useConfirm()
   const { user } = useAuth()
   const isAdmin = isSchoolAdminRole(user)
+  const accessRole = user?.permissionRole || user?.role
   const tenant = useTenant()
   const perms = tenant?.permissions?.[cfg.module] || []
   const can = a => perms.includes(a)   // the same rule for every role: only what was ticked under User roles
@@ -147,17 +148,17 @@ export default function ModulePage({ cfg }) {
     } catch (e2) { setFormErr(e2.message) } finally { setBusy(false) }
   }
   const remove = async it => { if (!(await confirm(`Delete ${cfg.title.toLowerCase()} record permanently?`, { title: 'Delete record', confirmLabel: 'Delete', destructive: true }))) return; try { await api(`/school/${cfg.path}/${it._id}`, { method: 'DELETE' }); setOk('Deleted.'); load() } catch (e) { setErr(e.message) } }
-  const actionAllowed = a => can(a.perm || 'edit') && (!a.roles || a.roles.includes(user.role))   // row buttons that change data need Edit; Download needs only View
+  const actionAllowed = a => can(a.perm || 'edit') && (!a.roles || a.roles.includes(accessRole))   // row buttons that change data need Edit; Download needs only View
   const visibleActions = it => (cfg.actions || []).filter(a => (!a.show || a.show(it)) && actionAllowed(a))
-  const canCreate = can('create') && !cfg.noCreate && (!cfg.createRoles || cfg.createRoles.includes(user.role))
-  const canBulkImport = can('create') && BULK_IMPORT_KEYS.has(cfg.key) && (!cfg.createRoles || cfg.createRoles.includes(user.role))
-  const canEditRows = can('edit') && (!cfg.editRoles || cfg.editRoles.includes(user.role))
-  const canDeleteRows = can('delete') && (!cfg.deleteRoles || cfg.deleteRoles.includes(user.role))
+  const canCreate = can('create') && !cfg.noCreate && (!cfg.createRoles || cfg.createRoles.includes(accessRole))
+  const canBulkImport = can('create') && BULK_IMPORT_KEYS.has(cfg.key) && (!cfg.createRoles || cfg.createRoles.includes(accessRole))
+  const canEditRows = can('edit') && (!cfg.editRoles || cfg.editRoles.includes(accessRole))
+  const canDeleteRows = can('delete') && (!cfg.deleteRoles || cfg.deleteRoles.includes(accessRole))
   const hasActions = (canEditRows && cfg.fields.length > 0) || canDeleteRows || (cfg.actions || []).some(actionAllowed)
   const bulkFields = cfg.bulkFields || cfg.fields.filter(field => field[2] !== 'hidden' && (field[2] !== 'custom' || field[0] === 'studentIds' || field[0] === 'previousInstitutionCertificates'))
 
-  const headerButtons = (cfg.headerActions || []).filter(h => can(h.perm || 'create') && (!h.roles || h.roles.includes(user.role)))
-  if ((cfg.allowedRoles && !cfg.allowedRoles.includes(user.role)) || (tenant && !can('view'))) return <><PageHeader title={cfg.title} description="" /><NoAccess what={`the ${cfg.title} module`} /></>
+  const headerButtons = (cfg.headerActions || []).filter(h => can(h.perm || 'create') && (!h.roles || h.roles.includes(accessRole)))
+  if ((cfg.allowedRoles && !cfg.allowedRoles.includes(accessRole)) || (tenant && !can('view'))) return <><PageHeader title={cfg.title} description="" /><NoAccess what={`the ${cfg.title} module`} /></>
   return <>
     <PageHeader title={cfg.title} description={`View${canCreate ? ', add' : ''}${can('edit') ? ', edit' : ''}${can('delete') ? ' and delete' : ''} ${cfg.title.toLowerCase()}.`}
       action={<>{headerButtons.map(h => <button key={h.label} className="secondary-button" onClick={() => openHeader(h)}>{h.label}</button>)}
