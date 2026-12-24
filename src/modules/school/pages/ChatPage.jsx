@@ -1,9 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, BellOff, Check, Clock3, MessageCircle, RefreshCw, Search, Send, Settings2, ShieldCheck, UserRound } from 'lucide-react'
-import { api } from '../../../api/client'
+import { Bell, BellOff, Check, Clock3, Download, FileText, MessageCircle, RefreshCw, Search, Send, Settings2, ShieldCheck, UserRound } from 'lucide-react'
+import { api, downloadFile, viewFile } from '../../../api/client'
 import { useAuth } from '../../../context/AuthContext'
 import { isSchoolAdminRole } from '../../../utils/roles'
 import './ChatPage.css'
+
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1'
+const kb = n => n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((n || 0) / 1024))} KB`
+/** Photos / files sent from the mobile app (sheet 24 Dec #61): photo shown in the bubble (small preview first, then the full photo); other files can be opened or downloaded. */
+function ChatAttachment({ threadId, attachment }) {
+  const path = `/school/chat/threads/${threadId}/files/${attachment.fileId}`
+  const isImage = /^image\//.test(attachment.mimeType || '')
+  const [src, setSrc] = useState(attachment.thumb || '')
+  useEffect(() => {
+    if (!isImage) return undefined
+    let url = '', live = true
+    fetch(API_BASE + path, { credentials: 'include' }).then(r => r.ok ? r.blob() : null).then(b => { if (b && live) { url = URL.createObjectURL(b); setSrc(url) } }).catch(() => {})
+    return () => { live = false; if (url) URL.revokeObjectURL(url) }
+  }, [path, isImage])
+  if (isImage) return <button type="button" className="chat-photo" title="Open photo" onClick={() => viewFile(path).catch(() => {})}>{src ? <img src={src} alt={attachment.name || 'Photo'} /> : <span>Loading photo…</span>}</button>
+  return <div className="chat-file"><FileText size={18} /><span><strong>{attachment.name || 'File'}</strong><small>{kb(attachment.size)}</small></span>
+    <button type="button" className="text-link" onClick={() => viewFile(path).catch(() => {})}>Open</button><button type="button" className="text-link" onClick={() => downloadFile(path, attachment.name || 'file').catch(() => {})}><Download size={14} /></button></div>
+}
 
 const roleLabel = role => ({ PARENT: 'Parent', TEACHER: 'Teaching Staff', SCHOOL_ADMIN: 'School Administration', PRINCIPAL: 'Principal', CORRESPONDENT: 'Correspondent' }[role] || 'School')
 const sameId = (a, b) => String(a?._id || a || '') === String(b?._id || b || '')
@@ -286,7 +304,11 @@ export default function ChatPage() {
               {!loadingMessages && !messages.length && <div className="chat-empty"><span><MessageCircle size={24} /></span><strong>Start the conversation</strong><small>Messages are shared across the mobile app and web.</small></div>}
               {messages.map(message => <article key={message._id} className={`chat-message ${message.mine ? 'mine' : ''}`}>
                 {!message.mine && <small className="chat-message-sender">{roleLabel(message.senderRole)}</small>}
-                <div className="chat-message-bubble">{message.text}</div>
+                <div className="chat-message-bubble">
+                  {message.replyTo && <div className="chat-reply-quote">{message.replyTo.text || 'Attachment'}</div>}
+                  {message.attachment?.fileId && <ChatAttachment threadId={selectedId} attachment={message.attachment} />}
+                  {message.text}
+                </div>
                 <small className="chat-message-time"><Clock3 size={11} />{new Date(message.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{message.mine && <Check size={12} />}</small>
               </article>)}
               <div ref={bottomRef} />

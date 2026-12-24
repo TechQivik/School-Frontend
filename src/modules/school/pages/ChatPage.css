@@ -83,3 +83,11 @@
 @media(max-width:1100px){.chat-settings-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.chat-settings-title{grid-column:1/-1}}
 @media(max-width:760px){.chat-page-heading{align-items:flex-start;flex-direction:column}.chat-settings-panel{grid-template-columns:1fr}.chat-settings-title{grid-column:auto}.chat-settings-actions{grid-column:auto;align-items:flex-start;flex-direction:column}.chat-workspace{height:calc(100vh - 250px);min-height:430px;grid-template-columns:minmax(180px,40%) minmax(0,1fr)}.chat-sidebar{min-width:0}.chat-side-heading{padding:12px 10px}.chat-contact,.chat-thread{gap:7px;padding:9px 8px}.chat-thread.selected{padding-left:5px}.chat-avatar{width:30px;height:30px}.chat-message{max-width:90%}.chat-messages{padding:14px 10px}.chat-live-status{font-size:0}.chat-live-status i{font-size:initial}}
 @media(max-width:520px){.chat-workspace{height:calc(100vh - 285px);min-height:400px;grid-template-columns:1fr}.chat-sidebar{display:none}.chat-conversation-header{padding:10px}.chat-compose{padding:8px}.chat-compose-footer>span{max-width:65%;line-height:1.4}}
+
+/* Photos and files sent from the mobile app */
+.chat-photo{display:block;border:0;padding:0;margin:0 0 6px;background:none;cursor:zoom-in;max-width:260px}
+.chat-photo img{display:block;max-width:260px;max-height:260px;border-radius:10px;object-fit:cover}
+.chat-photo span{display:block;padding:30px 20px;font-size:12px;color:#64748b;background:#f1f5f9;border-radius:10px}
+.chat-file{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:6px;background:rgba(255,255,255,.7);border:1px solid #dbe4f2;border-radius:10px;color:#0f172a}
+.chat-file span{display:grid;flex:1;min-width:0}.chat-file strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chat-file small{font-size:11px;color:#64748b}
+.chat-reply-quote{border-left:3px solid #93c5fd;padding:2px 8px;margin-bottom:6px;font-size:12px;opacity:.8}
