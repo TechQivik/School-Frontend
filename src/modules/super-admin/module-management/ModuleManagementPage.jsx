@@ -11,7 +11,7 @@ export default function ModuleManagementPage() {
     try {
       const [subscriptionResponse, moduleResponse] = await Promise.all([api('/subscriptions'), api('/modules')])
       setSubs(subscriptionResponse.data.items.filter(s => s.status === 'ACTIVE'))
-      setModules(moduleResponse.data.items)
+      setModules(moduleResponse.data.items.filter(m => m.key !== 'MULTI_BRANCH'))   // Branches module is hidden for now (sheet 24 Dec #49)
     } catch (e) { setErr(e.message) }
   }
   useEffect(() => { load() }, [])

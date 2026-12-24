@@ -24,12 +24,10 @@ export default function ResultsPage() {
   useEffect(() => { if (tab === 'remarks' && examId && !remarks) api(`/school/exams/${examId}/remarks${classId ? `?classId=${classId}` : ''}`).then(r => setRemarks(r.data.students.map(s => ({ ...s, dirty: false })))).catch(e => setErr(e.message)) }, [tab, examId, classId, remarks])
 
   const run = async (key, fn) => { setBusy(key); setErr(''); setOk(''); try { await fn() } catch (e) { setErr(e.message) } finally { setBusy('') } }
-  const publish = async (force = false) => {
-    if (!force && !(await confirm('Publish these results to parents now?', { title: 'Publish results', confirmLabel: 'Publish results' }))) return
-    return run('pub', async () => {
-    try { const r = await api(`/school/exams/${examId}/publish`, { method: 'POST', body: { force } }); setOk(r.message); load() }
-    catch (e) { if (e.status === 409 && !force && await confirm(`${e.message}\n\nPublish anyway?`, { title: 'Publish results with warnings', confirmLabel: 'Publish anyway' })) { const r = await api(`/school/exams/${examId}/publish`, { method: 'POST', body: { force: true } }); setOk(r.message); load() } else throw e }
-    })
+  // Publish is allowed only when every student's marks are entered for every subject (the server checks all classes of the exam).
+  const publish = async () => {
+    if (!(await confirm('Publish these results to parents now?', { title: 'Publish results', confirmLabel: 'Publish results' }))) return
+    return run('pub', async () => { const r = await api(`/school/exams/${examId}/publish`, { method: 'POST', body: {} }); setOk(r.message); load() })
   }
   const unpublish = async () => { if (await confirm('Unpublish results? Parents will stop seeing them until you publish again.', { title: 'Unpublish results', confirmLabel: 'Unpublish results', destructive: true })) await run('pub', async () => { const r = await api(`/school/exams/${examId}/unpublish`, { method: 'POST' }); setOk(r.message); load() }) }
   const card = (sid, name) => run('rc' + (sid || 'all'), () => downloadFile(`${sid ? `/school/exams/${examId}/report-card/${sid}` : `/school/exams/${examId}/report-cards`}?classId=${d.exam.classId}`, `report-card-${name}.pdf`))
@@ -51,6 +49,7 @@ export default function ResultsPage() {
     const r = await api(`/school/exams/${examId}/remarks`, { method: 'PUT', body: { classId: d.exam.classId, remarks: list } }); setOk(r.message); setRemarks(rs => rs.map(x => ({ ...x, dirty: false })))
   })
   const s = d?.stats
+  const marksMissing = (s?.subjects || []).reduce((n, x) => n + Math.max(0, (s.students || 0) - (x.entered || 0)), 0)
   const exportCsv = () => downloadCsv(`results-${d.exam.name}.csv`, d.results.map(r => ({ Roll: r.rollNo, Name: r.name, ...Object.fromEntries(r.subjects.map(x => [x.subject, x.absent ? 'AB' : x.marks ?? ''])), Total: r.total, Max: r.max, Percentage: r.percentage, Grade: r.grade, Result: r.result, Rank: r.rank || '' })))
 
   return <>
@@ -72,7 +71,8 @@ export default function ResultsPage() {
           <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <span className={`status-pill ${d.exam.published ? 'active' : 'pending'}`}>{d.exam.published ? 'Published' : 'Not published'}</span>
             {isAdmin && d.exam.published && <button className="secondary-button" disabled={!!busy} onClick={unpublish}><Undo2 size={16} /> Unpublish</button>}
-            {!d.exam.published && can('MARKS', 'edit') && <button className="primary-button" disabled={!!busy} onClick={() => publish()}><Send size={16} /> Publish to parents</button>}
+            {!d.exam.published && can('MARKS', 'edit') && <button className="primary-button" disabled={!!busy || marksMissing > 0} title={marksMissing ? `Enter all marks first (${marksMissing} missing in this class)` : ''} onClick={() => publish()}><Send size={16} /> Publish to parents</button>}
+            {!d.exam.published && can('MARKS', 'edit') && marksMissing > 0 && <span className="muted-line" style={{ alignSelf: 'center' }}>Enter all marks to publish ({marksMissing} missing in this class)</span>}
             {!isParent && can('MARKS', 'view') && <Link className="secondary-button" to={`/school/marks?exam=${examId}&class=${d.exam.classId}`}>Enter marks</Link>}
             {!isParent && <button className="secondary-button" onClick={exportCsv}><Download size={16} /> Excel (CSV)</button>}
             {!isParent && <button className="secondary-button" disabled={!!busy} onClick={() => card(null, 'class')}><Download size={16} /> {busy === 'rcall' ? 'Preparing…' : 'All report cards'}</button>}

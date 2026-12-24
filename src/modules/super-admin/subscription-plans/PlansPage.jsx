@@ -22,7 +22,7 @@ export default function PlansPage() {
     try {
       const [planResponse, moduleResponse] = await Promise.all([api('/plans'), api('/modules')])
       setPlans(planResponse.data.items)
-      setModules(moduleResponse.data.items)
+      setModules(moduleResponse.data.items.filter(m => m.key !== 'MULTI_BRANCH'))   // Branches module is hidden for now (sheet 24 Dec #49)
     } catch (e) { setErr(e.message) }
   }
   useEffect(() => { load() }, [])

@@ -66,6 +66,7 @@ const schoolItems = [
       ['Daily activities', '/school/daily-activities', BookOpen],
       ['Leave', '/school/leaves', CalendarCheck],
       ['Student leave requests', '/school/student-leave-requests', CalendarCheck],
+      ['Staff leave requests', '/school/staff-leave-requests', CalendarCheck],
       ['Examinations', '/school/exams', BookOpen],
       ['Marks entry', '/school/marks', PenLine],
       ['Results & report cards', '/school/results', Award],
@@ -128,12 +129,13 @@ const MODULE_OF = {
   parents: 'PARENTS',
   admissions: 'ADMISSIONS',
   'academic-years': 'ACADEMIC_YEAR',
-  classes: 'STUDENTS',
+  classes: 'CLASSES',
   groups: 'STUDENTS',
   homework: 'HOMEWORK',
   'daily-activities': 'DAILY_ACTIVITIES',
   leaves: 'LEAVE',
   'student-leave-requests': 'LEAVE',
+  'staff-leave-requests': 'LEAVE',
   exams: 'EXAMS',
   timetable: 'TIMETABLE',
   'fee-structures': 'FEES',
@@ -202,6 +204,7 @@ export function getQuickSearchItems(portal, role, tenant) {
     const module = MODULE_OF[slug]
     if (!isAdmin && ['branches', 'accounts', 'roles', 'reports', 'report-card-design', 'promotions'].includes(slug)) return []
     if (slug === 'student-leave-requests' && role !== 'TEACHER') return []
+    if (slug === 'staff-leave-requests' && !isAdmin) return []
     if (slug === 'promotions' && !tenant?.permissions?.[module]?.includes('edit')) return []
     if (role === 'STUDENT' && slug === 'leaves') return []
     if (module && !modules.has(module)) return []
@@ -276,6 +279,9 @@ export default function Sidebar({ portal }) {
             return false
           }
           if (slug === 'student-leave-requests' && user?.role !== 'TEACHER') {
+            return false
+          }
+          if (slug === 'staff-leave-requests' && !isAdmin) {
             return false
           }
           if (slug === 'promotions' && !tenant?.permissions?.[module]?.includes('edit')) {

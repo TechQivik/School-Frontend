@@ -7,7 +7,8 @@ export default function SessionStudentMapping({ values, setValues, lookups }) {
   const students = lookups['students-all'] || []
   const classIds = (values.classIds || []).map(String)
   const selectedIds = (values.studentIds || []).map(String)
-  const availableStudents = useMemo(() => students.filter(student => classIds.includes(String(student.classId))), [students, classIds.join('|')])
+  // only active students (TC issued / alumni cannot join a session)
+  const availableStudents = useMemo(() => students.filter(student => classIds.includes(String(student.classId)) && (student.status || 'ACTIVE') === 'ACTIVE'), [students, classIds.join('|')])
   const search = query.trim().toLowerCase()
 
   const toggleClass = id => {

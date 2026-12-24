@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { ErrorBox, Modal, OkBox, humanize } from '../../../components/common/ui'
 import { capWords } from '../../../utils/format'
-import LoginLink from '../../../components/common/LoginLink'
 import { api } from '../../../api/client'
 import { useConfirm } from '../../../components/common/ConfirmProvider'
 
@@ -41,7 +40,13 @@ export default function TeacherAccessPanel({ base }) {
     if (a !== 'view' && cur.size) cur.add('view'); if (a === 'view' && !cur.has('view')) cur.clear()
     return { ...d, [m]: [...cur] }
   })
-  const setAllView = on => setDraft(d => ({ ...d, ...Object.fromEntries(modules.map(m => [m, on ? [...new Set([...(d[m] || []), 'view'])] : []])) }))
+  // Select all = every menu with View, Create, Edit and Delete; a column heading ticks / unticks that action for every menu
+  const setAllView = on => setDraft(d => ({ ...d, ...Object.fromEntries(modules.map(m => [m, on ? [...ACTIONS] : []])) }))
+  const columnOn = a => modules.length > 0 && modules.every(m => (draft?.[m] || []).includes(a))
+  const toggleColumn = a => setDraft(d => {
+    const on = !columnOn(a)
+    return { ...d, ...Object.fromEntries(modules.map(m => { const cur = new Set(d[m] || []); if (on) { cur.add(a); cur.add('view') } else if (a === 'view') cur.clear(); else cur.delete(a); return [m, ACTIONS.filter(x => cur.has(x))] })) }
+  })
   const run = async (fn, msg) => { setBusy(true); setErr(''); setOk(''); try { const r = await fn(); setOk(typeof msg === 'function' ? msg(r) : msg); await loadCtx(); await loadMatrix() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
   const save = () => run(async () => {
     const permissions = Object.fromEntries(modules.map(moduleKey => [moduleKey, draft[moduleKey] || []]))
@@ -61,7 +66,6 @@ export default function TeacherAccessPanel({ base }) {
 
   return <section className="panel listing-panel">
     <div className="panel-heading"><div><h3>Teacher access</h3><p>Pick the school, the academic year and the teacher. Tick the modules this teacher may use — only those appear in the menu when they log in.</p></div></div>
-    <LoginLink />
     <OkBox msg={ok} /><ErrorBox msg={err} />
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 14, margin: '6px 0 16px' }}>
       {isSuper && <label className="field-label"><span>School</span><select className="plain-input" value={schoolId} onChange={e => setSchoolId(e.target.value)}><option value="">Select school</option>{schools.map(s => <option key={s._id} value={s._id}>{s.name}</option>)}</select></label>}
@@ -76,10 +80,10 @@ export default function TeacherAccessPanel({ base }) {
     {draft && year && <>
       {!year.isCurrent && <div className="module-note" style={{ marginBottom: 12 }}><strong>{year.name} is not the current academic year</strong><span>You can prepare access now; it starts working when this year becomes current.</span></div>}
       <div className="module-note" style={{ marginBottom: 12 }}><strong>{custom ? 'Personal access is set for this teacher' : 'Showing the Teacher role setting'}</strong><span>{allowedCount} module(s) will appear in the menu. Saving creates a personal setting for this teacher in {year.name}.</span></div>
-      <div className="table-scroll"><table className="data-table"><thead><tr><th>Module (menu)</th>{ACTIONS.map(a => <th key={a} style={{ textAlign: 'center' }}>{a}</th>)}</tr></thead>
+      <div className="table-scroll"><table className="data-table"><thead><tr><th>Module (menu)</th>{ACTIONS.map(a => <th key={a} style={{ textAlign: 'center' }}><label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer', textTransform: 'capitalize' }}><input type="checkbox" checked={columnOn(a)} onChange={() => toggleColumn(a)} title={`Tick ${a} for every menu`} />{a}</label></th>)}</tr></thead>
         <tbody>{modules.map(m => <tr key={m}><td><strong>{humanize(m)}</strong></td>{ACTIONS.map(a => <td key={a} style={{ textAlign: 'center' }}><input type="checkbox" style={{ width: 18, height: 18 }} checked={(draft[m] || []).includes(a)} onChange={() => toggle(m, a)} /></td>)}</tr>)}</tbody></table></div>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', flexWrap: 'wrap', marginTop: 16 }}>
-        <div style={{ display: 'flex', gap: 8 }}><button className="secondary-button" onClick={() => setAllView(true)}>Select all menus</button><button className="secondary-button" onClick={() => setAllView(false)}>Clear all</button></div>
+        <div style={{ display: 'flex', gap: 8 }}><button className="secondary-button" onClick={() => setAllView(true)}>Select all (all rights)</button><button className="secondary-button" onClick={() => setAllView(false)}>Clear all</button></div>
         <div style={{ display: 'flex', gap: 8 }}>{custom && <button className="secondary-button" disabled={busy} onClick={reset}>Use role default</button>}<button className="primary-button" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save access'}</button></div></div>
     </>}
     {add && <Modal title="Add teacher login" subtitle="The teacher signs in at the school login page with this email and password." onClose={() => setAdd(null)}>

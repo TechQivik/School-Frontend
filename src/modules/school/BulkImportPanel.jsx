@@ -57,7 +57,13 @@ function matchLookup(raw, key, lookups) {
   const getValue = source.value || (item => item._id)
   const exactId = items.find(item => String(getValue(item)) === raw)
   if (exactId) return String(getValue(exactId))
-  const matches = items.filter(item => String(source.label(item)).trim().toLowerCase() === raw.toLowerCase())
+  let matches = items.filter(item => String(source.label(item)).trim().toLowerCase() === raw.toLowerCase())
+  // students can also be given by admission number or by plain name
+  if (!matches.length && key.startsWith('students')) {
+    const v = raw.trim().toLowerCase()
+    matches = items.filter(item => String(item.admissionNo || '').trim().toLowerCase() === v)
+    if (!matches.length) matches = items.filter(item => String(item.name || '').trim().toLowerCase() === v)
+  }
   if (matches.length === 1) return String(getValue(matches[0]))
   if (matches.length > 1) throw new Error(`"${raw}" matches multiple ${key}; use its ID instead.`)
   throw new Error(`"${raw}" was not found in ${key}. Use an exact name or ID.`)

@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Login from './modules/auth/Login'
+import ResetPassword from './modules/auth/ResetPassword'
 import ProtectedRoute from './components/guards/ProtectedRoute'
 import MainLayout from './components/layout/MainLayout'
 import SuperAdminDashboard from './modules/super-admin/dashboard/SuperAdminDashboard'
@@ -9,7 +10,7 @@ import PlansPage from './modules/super-admin/subscription-plans/PlansPage'
 import ModuleManagementPage from './modules/super-admin/module-management/ModuleManagementPage'
 import PlaceholderPage from './components/common/PlaceholderPage'
 import ModulePage from './modules/school/ModulePage'
-import { SCHOOL_MODULES, STUDENT_LEAVE_REQUESTS } from './modules/school/moduleConfig'
+import { SCHOOL_MODULES, STAFF_LEAVE_REQUESTS, STUDENT_LEAVE_REQUESTS } from './modules/school/moduleConfig'
 import AdminUsersPage from './modules/super-admin/admins/AdminUsersPage'
 import UserRolesPage from './modules/super-admin/roles/UserRolesPage'
 import ReportsPage from './modules/super-admin/reports/ReportsPage'
@@ -38,6 +39,7 @@ export default function App() {
     <Route path="/super-admin/login" element={<Login portal="super-admin" />} />
     <Route path="/school/login" element={<Login portal="school" />} />
     <Route path="/teacher/login" element={<Login portal="teacher" />} />
+    <Route path="/reset-password" element={<ResetPassword />} />
     <Route path="/principal/login" element={<Login portal="principal" />} />
     <Route path="/correspondent/login" element={<Login portal="correspondent" />} />
     <Route element={<ProtectedRoute allowedRole="SUPER_ADMIN"><MainLayout portal="super-admin" /></ProtectedRoute>}>
@@ -57,6 +59,7 @@ export default function App() {
       <Route path="/school/dashboard" element={<SchoolDashboardPage />} />
       {SCHOOL_MODULES.filter(m => m.module !== 'TIMETABLE').map(m => <Route key={m.key} path={`/school/${m.key}`} element={<ModulePage cfg={m} />} />)}
       <Route path="/school/student-leave-requests" element={<ModulePage cfg={STUDENT_LEAVE_REQUESTS} />} />
+      <Route path="/school/staff-leave-requests" element={<ModulePage cfg={STAFF_LEAVE_REQUESTS} />} />
       <Route path="/school/timetable" element={<TimetablePage />} />
       <Route path="/school/chat" element={<ChatPage />} />
       <Route path="/school/attendance" element={<AttendancePage key="student" type="STUDENT" />} />

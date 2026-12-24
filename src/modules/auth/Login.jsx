@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, ShieldCheck, ArrowRight, Building2, Users } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
+import { api } from '../../api/client'
 
 export default function Login({ portal }) {
   const isSuper = portal === 'super-admin', isTeacher = portal === 'teacher', isParent = portal === 'parent'
@@ -12,6 +13,14 @@ export default function Login({ portal }) {
   const [show,setShow] = useState(false)
   const [error,setError] = useState('')
   const { login } = useAuth()
+  // Forgot password: e-mails a reset link (when the server has an e-mail service) and tells the school office
+  const [forgot, setForgot] = useState(null)
+  const sendReset = async e => {
+    e.preventDefault()
+    setForgot(f => ({ ...f, busy: true, err: '' }))
+    try { const r = await api('/auth/forgot-password', { method: 'POST', body: { email: forgot.email } }); setForgot(f => ({ ...f, busy: false, done: r.message })) }
+    catch (x) { setForgot(f => ({ ...f, busy: false, err: x.message })) }
+  }
   const navigate = useNavigate()
   const submit = async e => {
     e.preventDefault()
@@ -41,9 +50,19 @@ export default function Login({ portal }) {
         <label className="field-label">Email address<div className="field-wrap"><span className="field-at">@</span><input type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@company.com" /></div></label>
         <label className="field-label">Password<div className="field-wrap"><span className="field-lock">••</span><input type={show?'text':'password'} value={password} onChange={e=>setPassword(e.target.value)} placeholder="Enter your password"/><button type="button" className="reveal-btn" onClick={()=>setShow(!show)}>{show?<EyeOff size={17}/>:<Eye size={17}/>}</button></div></label>
         {error&&<div className="form-error">{error}</div>}
-        <div className="form-meta"><label className="remember"><input type="checkbox" defaultChecked/> Remember me</label><a href="#forgot" onClick={e=>e.preventDefault()}>Forgot password?</a></div>
+        <div className="form-meta"><label className="remember"><input type="checkbox" defaultChecked/> Remember me</label><a href="#forgot" onClick={e=>{ e.preventDefault(); setForgot({ email, busy: false, err: '', done: '' }) }}>Forgot password?</a></div>
         <button className="primary-button login-submit" type="submit">Sign in <ArrowRight size={17}/></button>
       </form>
+      {forgot && <div className="forgot-box" role="dialog" aria-label="Forgot password">
+        <strong>Reset your password</strong>
+        {forgot.done ? <><p>{forgot.done}</p><button type="button" className="secondary-button" onClick={() => setForgot(null)}>Back to sign in</button></>
+          : <form onSubmit={sendReset}>
+            <p>Enter the e-mail you sign in with.</p>
+            <div className="field-wrap"><span className="field-at">@</span><input type="email" required autoFocus value={forgot.email} onChange={e => setForgot(f => ({ ...f, email: e.target.value }))} placeholder="you@company.com" /></div>
+            {forgot.err && <div className="form-error">{forgot.err}</div>}
+            <div className="forgot-actions"><button type="button" className="secondary-button" onClick={() => setForgot(null)}>Cancel</button><button className="primary-button" disabled={forgot.busy}>{forgot.busy ? 'Sending…' : 'Send reset link'}</button></div>
+          </form>}
+      </div>}
       <div className="login-switch">Other logins: {({
         'super-admin': [['School login', '/school/login'], ['Staff login', '/teacher/login'], ['Principal login', '/principal/login'], ['Correspondent login', '/correspondent/login']],
         school: [['Staff login', '/teacher/login'], ['Principal login', '/principal/login'], ['Correspondent login', '/correspondent/login']],

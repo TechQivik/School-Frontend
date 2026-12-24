@@ -71,7 +71,7 @@ function MultiRefPicker({ source, sourceKey, items, value, onChange }) {
   </div>
 }
 
-function Input({ f, value, onChange, lookups, excludedValues = [], classId }) {
+function Input({ f, value, onChange, lookups, excludedValues = [], classId, minDate, maxDate }) {
   const [key, , type, opts] = f
   if (type === 'ref' || type === 'uniqueRef') {
     const src = REF_SOURCES[opts], items = lookups[opts]
@@ -81,6 +81,16 @@ function Input({ f, value, onChange, lookups, excludedValues = [], classId }) {
     return <select className="plain-input" value={value ?? ''} onChange={e => onChange(e.target.value)}><option value="">Select</option>
       {value && !items.some(o => val(o) === value) && <option value={value}>{value}</option>}
       {items.filter(o => (!src.filter || src.filter(o)) && (type !== 'uniqueRef' || !excludedValues.includes(val(o)) || val(o) === value)).map(o => <option key={val(o)} value={val(o)}>{src.label(o)}</option>)}</select>
+  }
+  if (type === 'classStudent') {   // students of the class chosen in the form's classId field (active students only)
+    const src = REF_SOURCES[opts], items = lookups[opts]
+    if (!classId) return <select className="plain-input" disabled><option>Choose a class first</option></select>
+    if (items === undefined) return <select className="plain-input" disabled><option>Loading…</option></select>
+    const available = items.filter(item => String(item.classId?._id || item.classId || '') === String(classId) && (item.status || 'ACTIVE') === 'ACTIVE')
+    if (!available.length && !value) return <span style={{ fontSize: 11, color: '#c65353', fontWeight: 500 }}>No active students in this class.</span>
+    return <select className="plain-input" value={value ?? ''} onChange={event => onChange(event.target.value)}><option value="">Select student</option>
+      {value && !available.some(item => item._id === value) && <option value={value}>{src.label(items.find(item => item._id === value) || { name: value })}</option>}
+      {available.map(item => <option key={item._id} value={item._id}>{src.label(item)}</option>)}</select>
   }
   if (type === 'classSubject') {
     const src = REF_SOURCES[opts], items = lookups[opts]
@@ -119,10 +129,11 @@ function Input({ f, value, onChange, lookups, excludedValues = [], classId }) {
   if (type === 'checkbox') return <input type="checkbox" style={{ width: 20, height: 20 }} checked={!!value} onChange={e => onChange(e.target.checked)} />
   if (type === 'number') return <input className="plain-input" type="number" min="0" value={value ?? ''} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
   if (type === 'password') return <input className="plain-input" type="password" autoComplete="new-password" value={value ?? ''} onChange={e => onChange(e.target.value)} />
+  if (type === 'textarea') return <textarea className="plain-input" rows={3} value={value ?? ''} onChange={e => onChange(e.target.value)} style={{ resize: 'vertical', minHeight: 72 }} />
   if (type === 'time') return <input className="plain-input" type="time" value={toTimeInput(value)} onChange={e => onChange(e.target.value)} />
   if (type === 'datetime') return <input className="plain-input" type="datetime-local" value={toInput(value, type)} onChange={e => onChange(e.target.value)} />
   if (type === 'month') return <input className="plain-input" type="month" value={value ?? ''} onChange={e => onChange(e.target.value)} />   // calendar month picker -> "2026-12"
-  if (type === 'date') return <DatePicker value={toInput(value, type)} onChange={onChange} />
+  if (type === 'date') return <DatePicker value={toInput(value, type)} onChange={onChange} min={minDate} max={maxDate} />
   return <input className="plain-input" type="text" value={toInput(value, type)} onChange={e => onChange(normText(key, e.target.value))} />
 }
 
@@ -151,12 +162,12 @@ export default function FormFields({ fields, values, setValues, lookups }) {
       return <div className="field-label" key={key}><span>{text}</span>
         {rows.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 6 }}>{opts.map(sf => <span key={sf[0]} style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>{sf[1]}</span>)}<span /></div>}
         {rows.map((r, i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: cols, gap: 6, alignItems: 'center' }}>
-          {opts.map(sf => <Input key={sf[0]} f={sf} value={r[sf[0]]} onChange={v => setRow(i, sf[0], v)} lookups={lookups} classId={values.classId}
+          {opts.map(sf => <Input key={sf[0]} f={sf} value={r[sf[0]]} onChange={v => setRow(i, sf[0], v)} lookups={lookups} classId={values.classId} minDate={sf[2] === 'date' && values.startDate ? values.startDate : undefined} maxDate={sf[2] === 'date' && values.endDate ? values.endDate : undefined}
             excludedValues={['uniqueRef', 'classSubject'].includes(sf[2]) ? rows.filter((_, j) => j !== i).map(row => row[sf[0]]) : []} />)}
           <button type="button" className="icon-button" title="Remove row" onClick={() => set(key, rows.filter((_, j) => j !== i))}>✕</button></div>)}
         <button type="button" className="secondary-button" style={{ height: 34 }} onClick={() => set(key, [...rows, {}])}>+ Add row</button>
       </div>
     }
-    return <label className="field-label" key={key}><span>{text}<Req r={req} /></span><Input f={f} value={values[key]} onChange={v => set(key, v)} lookups={lookups} /></label>
+    return <label className="field-label" key={key}><span>{text}<Req r={req} /></span><Input f={f} value={values[key]} onChange={v => set(key, v)} lookups={lookups} classId={values.classId} /></label>
   })
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Bell, LogOut, Menu, Search, X } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Bell, LogOut, Menu, MessageCircle, Search, X } from 'lucide-react'
 import { api } from '../../api/client'
 import { timeAgo, useTenant } from '../common/ui'
 import { capWords } from '../../utils/format'
@@ -15,6 +15,7 @@ export default function Header({ portal }) {
   const confirm = useConfirm()
   const tenant = useTenant()
   const navigate = useNavigate()
+  const location = useLocation()
   const searchRef = useRef(null)
   const searchWrapRef = useRef(null)
   const notificationWrapRef = useRef(null)
@@ -93,6 +94,36 @@ export default function Header({ portal }) {
     && tenant?.modules?.includes('INVENTORY')
     && tenant?.permissions?.INVENTORY?.includes('view')
   const notificationId = user?._id || user?.id
+  // Sheet 24 Dec #48: School admin – chat icon beside the bell; a pop-up in the middle of the screen (with a sound) when a parent sends a new message
+  const canChat = portal === 'school' && isSchoolAdminRole(user) && tenant?.modules?.includes('CHAT') && tenant?.permissions?.CHAT?.includes('view')
+  const [chatUnread, setChatUnread] = useState(0), [chatPopup, setChatPopup] = useState(null)
+  const lastChatCount = useRef(null)
+  const beep = () => { try {
+    const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return
+    const ctx = new Ctx(), t = ctx.currentTime
+    ;[[880, 0], [1320, 0.18]].forEach(([f, d]) => { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f; o.type = 'sine'; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.25, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.25); o.connect(g).connect(ctx.destination); o.start(t + d); o.stop(t + d + 0.3) })
+    setTimeout(() => ctx.close?.(), 800)
+  } catch { /* sound is optional */ } }
+  const checkChat = useCallback(async () => {
+    try {
+      const count = (await api('/school/chat/unread')).data.count || 0
+      const before = lastChatCount.current
+      lastChatCount.current = count; setChatUnread(count)
+      if (before !== null && count > before && !location.pathname.startsWith('/school/chat')) {
+        const items = (await api('/school/chat/threads')).data.items || []
+        const t = items.filter(x => x.unread > 0 && !x.lastMine).sort((a, b) => String(b.lastAt).localeCompare(String(a.lastAt)))[0]
+        setChatPopup({ from: t ? (t.parentName || t.title) : 'A parent', student: t?.studentName || '', text: t?.lastText || 'You have a new message.', count })
+        beep()
+      }
+    } catch { /* chat is optional */ }
+  }, [location.pathname])
+  useEffect(() => {
+    if (!canChat) { setChatUnread(0); lastChatCount.current = null; return undefined }
+    checkChat()
+    const timer = setInterval(checkChat, 20_000)
+    return () => clearInterval(timer)
+  }, [canChat, checkChat])
+  useEffect(() => { if (location.pathname.startsWith('/school/chat')) setChatPopup(null) }, [location.pathname])
   const lowStockCount = lowStock?.count || 0
   const alertCount = unreadCount + lowStockCount
   const canReadAlerts = canReadNotifications || canReadLowStock
@@ -195,6 +226,18 @@ export default function Header({ portal }) {
         </div>}
       </div>
 
+      {canChat && <button type="button" className="icon-button notification-button" aria-label={chatUnread ? `Chat, ${chatUnread} unread` : 'Chat'} title="Messages from parents" onClick={() => navigate('/school/chat')}>
+        <MessageCircle size={19} />{chatUnread > 0 && <span className="notification-count chat-count">{chatUnread > 9 ? '9+' : chatUnread}</span>}
+      </button>}
+      {chatPopup && <div className="chat-popup-backdrop" role="alertdialog" aria-label="New chat message">
+        <div className="chat-popup">
+          <div className="chat-popup-icon"><MessageCircle size={22} /></div>
+          <strong>New message{chatPopup.count > 1 ? `s (${chatPopup.count} unread)` : ''}</strong>
+          <span className="chat-popup-from">{chatPopup.from}{chatPopup.student ? ` · ${chatPopup.student}` : ''}</span>
+          <p>{chatPopup.text.length > 160 ? chatPopup.text.slice(0, 160) + '…' : chatPopup.text}</p>
+          <div className="chat-popup-actions"><button type="button" className="secondary-button" onClick={() => setChatPopup(null)}>Later</button><button type="button" className="primary-button" onClick={() => { setChatPopup(null); navigate('/school/chat') }}>Open chat</button></div>
+        </div>
+      </div>}
       <div className="notification-wrap" ref={notificationWrapRef}>
         <button type="button" className="icon-button notification-button" aria-label={alertCount ? `Notifications, ${alertCount} alerts` : 'Notifications'} aria-expanded={notificationsOpen} onClick={toggleNotifications}>
           <Bell size={19} />

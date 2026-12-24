@@ -10,13 +10,15 @@ const parseDateValue = value => {
   return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null
 }
 
-export default function DatePicker({ value = '', onChange, placeholder = 'Choose a date' }) {
+export default function DatePicker({ value = '', onChange, placeholder = 'Choose a date', min = '', max = '' }) {
+  const minV = min ? String(min).slice(0, 10) : '', maxV = max ? String(max).slice(0, 10) : ''
+  const outside = d => { const v = toDateValue(d); return (minV && v < minV) || (maxV && v > maxV) }
   const wrapper = useRef(null)
   const selected = parseDateValue(value)
   const [open, setOpen] = useState(false)
   const [pickerView, setPickerView] = useState('days')
   const [month, setMonth] = useState(() => {
-    const date = selected || new Date()
+    const date = selected || parseDateValue(minV) || new Date()
     return new Date(date.getFullYear(), date.getMonth(), 1)
   })
 
@@ -83,7 +85,7 @@ export default function DatePicker({ value = '', onChange, placeholder = 'Choose
         <div className="date-picker-grid date-picker-weekdays">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => <span key={`${day}-${index}`}>{day}</span>)}</div>
         <div className="date-picker-grid">
           {dayCells.map((day, index) => day
-            ? <button type="button" key={day} className={`date-picker-day ${selected && selected.getFullYear() === month.getFullYear() && selected.getMonth() === month.getMonth() && selected.getDate() === day ? 'selected' : ''} ${toDateValue(new Date()) === toDateValue(new Date(month.getFullYear(), month.getMonth(), day)) ? 'today' : ''}`} onClick={() => chooseDay(day)}>{day}</button>
+            ? <button type="button" key={day} className={`date-picker-day ${selected && selected.getFullYear() === month.getFullYear() && selected.getMonth() === month.getMonth() && selected.getDate() === day ? 'selected' : ''} ${toDateValue(new Date()) === toDateValue(new Date(month.getFullYear(), month.getMonth(), day)) ? 'today' : ''}`} disabled={!!outside(new Date(month.getFullYear(), month.getMonth(), day))} onClick={() => chooseDay(day)}>{day}</button>
             : <span className="date-picker-empty" key={`empty-${index}`} />)}
         </div>
       </>}
@@ -95,7 +97,7 @@ export default function DatePicker({ value = '', onChange, placeholder = 'Choose
       </div>}
       <div className="date-picker-footer">
         {pickerView !== 'days' && <button type="button" onClick={() => setPickerView(pickerView === 'years' ? 'months' : 'days')}>Back to {pickerView === 'years' ? 'months' : 'calendar'}</button>}
-        {pickerView === 'days' && <button type="button" onClick={() => { setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1)); chooseDay(new Date().getDate()) }} disabled={month.getMonth() !== new Date().getMonth() || month.getFullYear() !== new Date().getFullYear()}>Today</button>}
+        {pickerView === 'days' && <button type="button" onClick={() => { setMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1)); chooseDay(new Date().getDate()) }} disabled={month.getMonth() !== new Date().getMonth() || month.getFullYear() !== new Date().getFullYear() || !!outside(new Date())}>Today</button>}
         {pickerView === 'days' && selected && <button type="button" onClick={() => { onChange(''); setOpen(false) }}>Clear</button>}
       </div>
     </div>}

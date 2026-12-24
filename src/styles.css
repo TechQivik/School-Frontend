@@ -33,3 +33,65 @@
 .brand-mark.logo img{border-radius:50%;object-fit:cover}
 .sidebar .brand-mark.logo{width:62px!important;min-width:62px;height:62px!important;border-radius:50%!important}
 .sidebar-collapsed .brand-mark.logo{width:44px!important;min-width:44px;height:44px!important;padding:3px}
+
+/* WEB #13: the form header stays on top while the form scrolls (it was pinned 23px above the scroll edge, so fields slid over it) */
+.modal-backdrop .modal-card{padding-top:0}
+.modal-backdrop .modal-heading{position:sticky;top:0;z-index:30;padding-top:24px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #eef0f5;box-shadow:0 8px 12px -12px rgba(15,30,61,.25)}
+/* WEB #29: serial number column */
+.data-table th.sno-col,.data-table td.sno-col{width:48px;text-align:center;color:#8a90a2}
+.row-note{display:inline-block;margin-left:6px;font-size:10px;font-weight:700;color:#15803d;background:#e9f8f0;border-radius:6px;padding:4px 8px}
+
+/* Notifications page: low stock alert */
+.low-stock-page-panel{border:1px solid #f5c2c2;background:#fffafa;margin-bottom:16px}
+.low-stock-page-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;color:#b42318}
+.low-stock-page-heading span{color:#64748b;font-size:13px;flex:1}
+
+/* Settings: school logo */
+.school-logo-setting{display:flex;gap:16px;align-items:center;margin-top:16px;padding:14px;border:1px solid #e3e9f3;border-radius:12px;background:#f8fafd}
+.school-logo-setting img{width:72px;height:72px;border-radius:50%;object-fit:contain;background:#fff;border:1px solid #e3e9f3}
+.school-logo-setting strong{display:block}.school-logo-setting span{display:block;color:#64748b;font-size:13px;margin:2px 0 10px}
+.school-logo-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Attendance: 30-day lock + history */
+.att-lock-note{display:flex;align-items:center;gap:8px;padding:10px 12px;margin-bottom:12px;border-radius:10px;background:#fff7e6;color:#9a5b00;font-size:13px;font-weight:600}
+.att-history{margin-top:16px;border-top:1px solid #e3e9f3;padding-top:12px;font-size:13px}
+.att-history-toggle{display:flex;align-items:center;gap:8px;background:none;border:0;color:#334155;font-weight:600;cursor:pointer;padding:0}
+.att-history-toggle span{color:#1d63ed;margin-left:6px}
+.att-history ul{margin:10px 0 0;padding-left:18px;display:grid;gap:8px}
+.att-history-changes{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.att-history-changes span{background:#eef2f9;border-radius:6px;padding:2px 8px;font-size:12px}
+
+/* Date picker: days outside the allowed range */
+.date-picker-day:disabled{color:#cbd5e1;cursor:not-allowed;background:transparent;text-decoration:line-through}
+
+/* Exam view */
+.exam-view-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+.exam-view-head span{display:block;font-size:12px;color:#64748b}.exam-view-head strong{font-size:14px}
+
+/* Feedback: star ratings per category */
+.fb-stars{display:inline-flex;gap:1px;vertical-align:middle}.fb-stars button,.fb-stars span{background:none;border:0;padding:0 1px;line-height:1;color:#cbd5e1;cursor:default}
+.fb-stars button{cursor:pointer}.fb-stars .on{color:#f59e0b}
+.fb-rate{display:grid;gap:10px}.fb-rate-title{font-size:13px;font-weight:600;color:#334155}.fb-rate-title small{font-weight:400;color:#64748b}
+.fb-rate-box{border:1px solid #e3e9f3;border-radius:12px;padding:12px;display:grid;gap:10px;background:#fbfcfe}
+.fb-rate-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.fb-rate-row small{color:#64748b}
+.fb-cell{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:12px;white-space:nowrap}
+.fb-ratings td{vertical-align:top}
+
+/* Forgot / reset password */
+.forgot-box{margin-top:16px;padding:16px;border:1px solid #dbe4f2;border-radius:12px;background:#f8fafd;display:grid;gap:8px}
+.forgot-box p{margin:0;font-size:13px;color:#475569}.forgot-box form{display:grid;gap:10px}
+.forgot-actions{display:flex;gap:8px;justify-content:flex-end}
+.reset-page{justify-content:center}.reset-page .login-right{flex:1;max-width:520px;margin:0 auto}
+
+/* Dashboard: today's attendance tabs */
+.att-today{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.att-today div{background:#f5f8fd;border-radius:10px;padding:8px;text-align:center}.att-today strong{display:block;font-size:18px}.att-today span{font-size:11px;color:#64748b}
+
+/* Header chat icon + new message pop-up */
+.chat-count{background:#16a34a}
+.chat-popup-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.35);display:grid;place-items:center;z-index:1000;animation:chatFade .15s ease}
+.chat-popup{background:#fff;border-radius:16px;padding:22px;width:min(380px,92vw);box-shadow:0 24px 60px rgba(15,23,42,.25);display:grid;gap:6px;text-align:center}
+.chat-popup-icon{width:48px;height:48px;border-radius:14px;background:#e8f8ee;color:#16a34a;display:grid;place-items:center;margin:0 auto 4px}
+.chat-popup strong{font-size:17px}.chat-popup-from{color:#475569;font-size:13px;font-weight:600}.chat-popup p{margin:6px 0 10px;color:#334155;font-size:14px;white-space:pre-wrap}
+.chat-popup-actions{display:flex;gap:8px;justify-content:center}
+@keyframes chatFade{from{opacity:0}to{opacity:1}}

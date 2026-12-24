@@ -37,7 +37,7 @@ export const RowButtons = ({ onEdit, onDelete, extra }) => <div style={{ display
 // Cached "what can my role do" for the school portal.
 let tenantCache = null, tenantPromise = null
 let tenantVersion = 0
-const fetchTenant = () => {
+export const fetchTenant = () => {
   if (!tenantPromise) {
     const version = tenantVersion
     tenantPromise = api('/school/tenant')

@@ -1,10 +1,16 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { api } from '../../api/client'
 
 const CATEGORIES = [['OFFICE_STAFF', 'Office Staff'], ['TEACHER', 'Teaching Staff']]
 
 export default function MaintenanceAssigneePicker({ values, setValues, lookups }) {
-  const staff = lookups['all-staff'] || []
-  const current = staff.find(item => String(item._id) === String(values.assignedStaffId))
+  // Only staff who can take a job today: not Relieved and not absent in today's staff attendance (the server checks again).
+  const [available, setAvailable] = useState(null)
+  useEffect(() => { api('/school/maintenance/available-staff').then(r => setAvailable(r.data.items || [])).catch(() => setAvailable(null)) }, [])
+  const everyone = lookups['all-staff'] || []
+  const current = everyone.find(item => String(item._id) === String(values.assignedStaffId))
+  const staff = available === null ? everyone.filter(item => item.employmentStatus !== 'RELIEVED')
+    : [...available, ...(current && !available.some(item => String(item._id) === String(current._id)) ? [current] : [])]
   const category = values.assigneeCategory || (current?.staffCategory === 'OFFICE_STAFF' ? 'OFFICE_STAFF' : current ? 'TEACHER' : '')
 
   useEffect(() => {

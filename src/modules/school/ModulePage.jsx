@@ -9,12 +9,13 @@ import { fmtTime, normText } from '../../utils/format'
 import { api } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import { isSchoolAdminRole } from '../../utils/roles'
+import LowStockPanel from './LowStockPanel'
 import BulkImportPanel from './BulkImportPanel'
 import LeaveDuplicateSettings from './LeaveDuplicateSettings'
 
 const allFields = fs => fs.flatMap(f => f[2] === 'lines' ? [f, ...f[3]] : [f])
 const btn = { height: 32, padding: '0 12px', fontSize: 12 }
-const BULK_IMPORT_KEYS = new Set(['students', 'teachers', 'parents', 'classes', 'subjects', 'admissions', 'exams', 'fee-structures', 'fee-invoices', 'transport', 'inventory'])
+const BULK_IMPORT_KEYS = new Set(['students', 'teachers', 'parents', 'classes', 'subjects', 'admissions', 'exams', 'fee-structures', 'fee-invoices', 'transport', 'inventory', 'extra-curricular', 'events'])
 
 export default function ModulePage({ cfg }) {
   const confirm = useConfirm()
@@ -86,7 +87,7 @@ export default function ModulePage({ cfg }) {
 
   const open = (mode, extra = {}) => { setFormErr(''); setErr(''); setOk(''); setDlg({ mode, ...extra }) }
   const openCreate = () => { setForm(cfg.defaults || {}); open('create', { title: `Add ${cfg.title.toLowerCase()}` }) }
-  const openEdit = item => { const copy = JSON.parse(JSON.stringify(item)); setForm(cfg.toForm ? cfg.toForm(copy) : copy); open('edit', { item, title: `Edit ${cfg.title.toLowerCase()}` }) }
+  const openEdit = item => { const copy = JSON.parse(JSON.stringify(item)); setForm(cfg.toForm ? cfg.toForm(copy, lookups) : copy); open('edit', { item, title: `Edit ${cfg.title.toLowerCase()}` }) }
   const openHeader = h => { setForm({}); open('header', { header: h, title: h.label }) }
   const startAction = async (item, a) => {
     if (a.fields) {
@@ -149,7 +150,7 @@ export default function ModulePage({ cfg }) {
   }
   const remove = async it => { if (!(await confirm(`Delete ${cfg.title.toLowerCase()} record permanently?`, { title: 'Delete record', confirmLabel: 'Delete', destructive: true }))) return; try { await api(`/school/${cfg.path}/${it._id}`, { method: 'DELETE' }); setOk('Deleted.'); load() } catch (e) { setErr(e.message) } }
   const actionAllowed = a => can(a.perm || 'edit') && (!a.roles || a.roles.includes(accessRole))   // row buttons that change data need Edit; Download needs only View
-  const visibleActions = it => (cfg.actions || []).filter(a => (!a.show || a.show(it)) && actionAllowed(a))
+  const visibleActions = it => (cfg.actions || []).filter(a => (!a.show || a.show(it, user)) && actionAllowed(a))
   const canCreate = can('create') && !cfg.noCreate && (!cfg.createRoles || cfg.createRoles.includes(accessRole))
   const canBulkImport = can('create') && BULK_IMPORT_KEYS.has(cfg.key) && (!cfg.createRoles || cfg.createRoles.includes(accessRole))
   const canEditRows = can('edit') && (!cfg.editRoles || cfg.editRoles.includes(accessRole))
@@ -166,16 +167,17 @@ export default function ModulePage({ cfg }) {
         {canCreate && <button className="primary-button" onClick={openCreate}><Plus size={17} /> Add</button>}</>} />
     <OkBox msg={ok} /><ErrorBox msg={err} />
     {cfg.key === 'leaves' && isAdmin && can('edit') && <LeaveDuplicateSettings />}
+    {cfg.key === 'notifications' && isAdmin && tenant?.modules?.includes('INVENTORY') && tenant?.permissions?.INVENTORY?.includes('view') && <LowStockPanel />}
     {bulkOpen && <BulkImportPanel cfg={cfg} fields={bulkFields} lookups={lookups} branches={branches} onComplete={() => { setOk('CSV records imported.'); load() }} onClose={() => setBulkOpen(false)} />}
     <section className="panel listing-panel">
       <div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search..." value={q} onChange={e => { setQ(e.target.value); setPage(1) }} /></div>
         {(cfg.filters || []).map(([k, text, type, src]) => <select key={k} className="plain-input" style={{ width: 200 }} value={filters[k] || ''} onChange={e => { setFilters(f => ({ ...f, [k]: e.target.value })); setPage(1) }}><option value="">{text}</option>
           {type === 'ref' ? (lookups[src] || []).map(o => <option key={o._id} value={o._id}>{REF_SOURCES[src].label(o)}</option>) : src.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>)}</div>
-      <div className="table-scroll"><table className="data-table"><thead><tr>{cfg.cols.map(c => <th key={c}>{head(c)}</th>)}{hasActions && <th className="action-col">Action</th>}</tr></thead>
-        <tbody>{items.map(it => <tr key={it._id}>{cfg.cols.map(c => <td key={c}>{cell(c, it[c], it)}</td>)}
+      <div className="table-scroll"><table className="data-table"><thead><tr><th className="sno-col">S.No</th>{cfg.cols.map(c => <th key={c}>{head(c)}</th>)}{hasActions && <th className="action-col">Action</th>}</tr></thead>
+        <tbody>{items.map((it, index) => <tr key={it._id}><td className="sno-col">{((pagination?.page || page) - 1) * (pagination?.limit || 15) + index + 1}</td>{cfg.cols.map(c => <td key={c}>{cell(c, it[c], it)}</td>)}
           {hasActions && <td><RowButtons
             extra={visibleActions(it).map(a => { const Icon = a.icon; return <button key={a.label} type="button" className="secondary-button" style={Icon ? { ...btn, width: 36, padding: 0 } : btn} title={a.label} aria-label={a.label} onClick={() => startAction(it, a)}>{Icon ? <Icon size={16} /> : a.label}</button> })}
-          onEdit={canEditRows && cfg.fields.length ? () => openEdit(it) : null} onDelete={canDeleteRows ? () => remove(it) : null} /></td>}</tr>)}</tbody></table>
+          onEdit={canEditRows && cfg.fields.length && (!cfg.canEditRow || cfg.canEditRow(it)) ? () => openEdit(it) : null} onDelete={canDeleteRows && (!cfg.canDeleteRow || cfg.canDeleteRow(it)) ? () => remove(it) : null} />{cfg.rowNote?.(it) && <span className="row-note">{cfg.rowNote(it)}</span>}</td>}</tr>)}</tbody></table>
         {!items.length && !err && <div className="empty-state">No records yet.</div>}</div>
       <Pager pagination={pagination} onPage={setPage} />
     </section>

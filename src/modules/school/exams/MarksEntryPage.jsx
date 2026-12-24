@@ -58,7 +58,7 @@ export default function MarksEntryPage() {
   const canEdit = can('MARKS', 'edit') && !locked
   const set = (i, patch) => setRows(rs => rs.map((r, j) => j === i ? { ...r, ...patch, dirty: true } : r))
   const downloadTemplate = () => downloadCsv(`marks-${sheet?.exam?.name || 'exam'}-${sheet?.subject?.subject || 'subject'}.csv`, rows.map(r => ({
-    studentId: r.studentId, rollNo: r.rollNo || '', student: r.name, marks: r.value, absent: r.absent ? 'yes' : '',
+    admissionNo: r.admissionNo || '', rollNo: r.rollNo || '', student: r.name, marks: r.value, absent: r.absent ? 'yes' : '',
   })))
   const importCsv = async event => {
     const file = event.target.files?.[0]
@@ -70,15 +70,17 @@ export default function MarksEntryPage() {
       if (parsed.length < 2) throw new Error('Add at least one student row to the CSV.')
       const headers = parsed[0].map((h, i) => h.replace(/^\uFEFF/, '').trim().toLowerCase().replace(/\s+/g, ''))
       const col = key => headers.indexOf(key)
-      const idCol = col('studentid'), rollCol = col('rollno'), marksCol = col('marks'), absentCol = col('absent')
-      if ((idCol < 0 && rollCol < 0) || marksCol < 0) throw new Error('CSV needs studentId or rollNo and marks columns. Download the template for the correct format.')
+      // Rows are matched by admission number (template), roll number, or the old studentId column (older templates)
+      const idCol = col('studentid'), admCol = col('admissionno'), rollCol = col('rollno'), marksCol = col('marks'), absentCol = col('absent')
+      if ((idCol < 0 && admCol < 0 && rollCol < 0) || marksCol < 0) throw new Error('CSV needs admissionNo or rollNo and marks columns. Download the template for the correct format.')
       const mapped = new Map(), seen = new Set()
       for (const cells of parsed.slice(1)) {
         const id = idCol >= 0 ? cells[idCol]?.trim() : ''
+        const adm = admCol >= 0 ? cells[admCol]?.trim() : ''
         const roll = rollCol >= 0 ? cells[rollCol]?.trim() : ''
-        if (!id && !roll) continue
-        const matches = rows.filter(r => id ? String(r.studentId) === id : String(r.rollNo || '') === roll)
-        if (matches.length !== 1) throw new Error(`Could not uniquely match student ${id || `roll ${roll}`} in this class.`)
+        if (!id && !adm && !roll) continue
+        const matches = rows.filter(r => adm ? String(r.admissionNo || '').toLowerCase() === adm.toLowerCase() : id ? String(r.studentId) === id : String(r.rollNo || '') === roll)
+        if (matches.length !== 1) throw new Error(`Could not uniquely match student ${adm ? `admission no ${adm}` : id || `roll ${roll}`} in this class.`)
         const student = matches[0]
         if (seen.has(student.studentId)) throw new Error(`Student ${student.name} appears more than once in the CSV.`)
         const absent = ['yes', 'true', '1', 'x', 'ab', 'absent'].includes(String(cells[absentCol] || '').trim().toLowerCase())

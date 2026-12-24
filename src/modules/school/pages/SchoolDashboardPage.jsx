@@ -15,6 +15,7 @@ const QUICK = [['STUDENTS', 'Add student', '/school/students'], ['FEES', 'Fee in
 
 export default function SchoolDashboardPage() {
   const [d, setD] = useState(null), [err, setErr] = useState(''), [branches, setBranches] = useState([]), [branchId, setBranchId] = useState('')
+  const [attTab, setAttTab] = useState('STUDENT')   // Today's attendance: Students / Staff tabs
   useEffect(() => { api('/branches').then(r => setBranches(r.data.items)).catch(() => {}) }, [])
   const load = useCallback((quiet = false) => { if (!quiet) setD(null); return api(`/school/dashboard${branchId ? `?branchId=${branchId}` : ''}`).then(r => { setD(r.data); setErr('') }).catch(e => setErr(e.message)) }, [branchId])
   useEffect(() => { load(); const t = setInterval(() => load(true), 60000); return () => clearInterval(t) }, [load])
@@ -55,9 +56,22 @@ export default function SchoolDashboardPage() {
     </div>
 
     <div className="dashboard-grid lower-grid">
-      {d.attendance && <Panel title="Attendance — last 7 days" sub="% of forenoon + afternoon sessions attended">
-        <div className="chart-wrap" style={{ height: 210 }}><ResponsiveContainer><LineChart data={d.attendance.last7Days.map(x => ({ ...x, label: x.date.slice(5) }))}><CartesianGrid stroke="#e3ebf7" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis domain={[0, 100]} width={34} tick={{ fontSize: 11 }} /><Tooltip formatter={v => [v == null ? 'No data' : `${v}%`, 'Present']} /><Line dataKey="percentage" stroke="#1d63ed" strokeWidth={3} dot={{ r: 3 }} connectNulls /></LineChart></ResponsiveContainer></div>
-      </Panel>}
+      {(d.attendance || d.staffAttendance) && (() => {
+        const tab = attTab === 'STAFF' && d.staffAttendance ? 'STAFF' : d.attendance ? 'STUDENT' : 'STAFF'
+        const src = tab === 'STAFF' ? d.staffAttendance : d.attendance, t = src.today
+        return <Panel title="Today's attendance" sub="% of forenoon + afternoon sessions attended">
+          {d.attendance && d.staffAttendance && <div className="chip-row" style={{ marginBottom: 10 }}><button className={tab === 'STUDENT' ? 'on' : ''} onClick={() => setAttTab('STUDENT')}>Students</button><button className={tab === 'STAFF' ? 'on' : ''} onClick={() => setAttTab('STAFF')}>Staff</button></div>}
+          <div className="att-today">
+            <div><strong>{t.percentage == null ? '—' : `${t.percentage}%`}</strong><span>today</span></div>
+            <div><strong>{t.present}</strong><span>present</span></div>
+            <div><strong>{t.absent}</strong><span>absent</span></div>
+            <div><strong>{t.partial}</strong><span>one session</span></div>
+            <div><strong>{tab === 'STAFF' ? `${t.marked}/${t.staff}` : `${t.classesMarked}/${t.classes}`}</strong><span>{tab === 'STAFF' ? 'staff marked' : 'classes marked'}</span></div>
+          </div>
+          <div className="chart-wrap" style={{ height: 190 }}><ResponsiveContainer><LineChart data={src.last7Days.map(x => ({ ...x, label: x.date.slice(5) }))}><CartesianGrid stroke="#e3ebf7" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis domain={[0, 100]} width={34} tick={{ fontSize: 11 }} /><Tooltip formatter={v => [v == null ? 'No data' : `${v}%`, 'Present']} /><Line dataKey="percentage" stroke={tab === 'STAFF' ? '#16825a' : '#1d63ed'} strokeWidth={3} dot={{ r: 3 }} connectNulls /></LineChart></ResponsiveContainer></div>
+          <div className="quick-links"><Link to={tab === 'STAFF' ? '/school/staff-attendance' : '/school/attendance'}>Open {tab === 'STAFF' ? 'staff' : 'student'} attendance</Link></div>
+        </Panel>
+      })()}
       {d.people && d.fees && <Panel title="Students by class" link={['/school/students', 'Students']}><div className="chart-wrap" style={{ height: 210 }}>{d.people.studentsByClass.length ? <ResponsiveContainer><BarChart data={d.people.studentsByClass}><CartesianGrid stroke="#e3ebf7" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} width={30} tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="students" fill="#22b8f0" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer> : <Empty>No students yet.</Empty>}</div></Panel>}
     </div>
 
