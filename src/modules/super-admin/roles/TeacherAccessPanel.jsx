@@ -44,7 +44,8 @@ export default function TeacherAccessPanel({ base }) {
   const setAllView = on => setDraft(d => ({ ...d, ...Object.fromEntries(modules.map(m => [m, on ? [...new Set([...(d[m] || []), 'view'])] : []])) }))
   const run = async (fn, msg) => { setBusy(true); setErr(''); setOk(''); try { const r = await fn(); setOk(typeof msg === 'function' ? msg(r) : msg); await loadCtx(); await loadMatrix() } catch (e) { setErr(e.message) } finally { setBusy(false) } }
   const save = () => run(async () => {
-    const response = await api(`${root}/${userId}`, { method: 'PUT', body: { academicYearId: yearId, permissions: draft } })
+    const permissions = Object.fromEntries(modules.map(moduleKey => [moduleKey, draft[moduleKey] || []]))
+    const response = await api(`${root}/${userId}`, { method: 'PUT', body: { academicYearId: yearId, permissions } })
     if (response.data?.matrix) setDraft(response.data.matrix)
     return response
   }, r => r.message)
