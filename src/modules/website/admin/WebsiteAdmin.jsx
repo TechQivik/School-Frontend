@@ -8,6 +8,7 @@ import { Modal } from '../../../components/common/ui'
 import { useConfirm } from '../../../components/common/ConfirmProvider'
 import SiteRenderer, { mediaSrc } from '../SiteRenderer'
 import { ImageField, StatusChip, publicUrl, uploadFiles, useWebsite } from './shared'
+import { AiTemplateSuggest } from './ai'
 
 const Loading = ({ err }) => err ? <div className="panel"><p className="form-error">{err}</p></div> : <p className="muted-line">Loading…</p>
 const fmt = d => d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—'
@@ -76,11 +77,17 @@ export function TemplatesPage() {
   if (!data) return <Loading err={err} />
   const apply = async (t, mode) => {
     if (mode === 'fresh' && !(await confirm(`Start fresh with ${t.name}? All your pages are replaced with the template's starter pages. Media files are kept.`, { title: 'Replace pages?', confirmLabel: 'Replace pages', destructive: true }))) return
-    setMsg(''); setE2(''); try { const r = await api('/school/website/template', { method: 'POST', body: { code: t.code, mode } }); setMsg(r.message); setView(null); reload() } catch (x) { setE2(x.message) }
+    setMsg(''); setE2('')
+    try {
+      const r = await api('/school/website/template', { method: 'POST', body: { code: t.code, mode } })
+      if (t.primary || t.accent) await api('/school/website/settings', { method: 'PUT', body: { theme: { ...(t.primary ? { primary: t.primary } : {}), ...(t.accent ? { accent: t.accent } : {}) } } })
+      setMsg(r.message + (t.primary || t.accent ? ' AI colours applied.' : '')); setView(null); reload()
+    } catch (x) { setE2(x.message) }
   }
   return <>
     <PageHeader title="Templates" description="Pick a professional design. Changing the look keeps your content; starting fresh replaces your pages." />
     {e2 && <div className="form-error" style={{ marginBottom: 12 }}>{e2}</div>}{msg && <div className="inline-success">{msg}</div>}
+    <AiTemplateSuggest about0={data.site.aiProfile?.about} Thumb={TemplateThumb} onPreview={t => setView({ ...data.catalog.templates.find(x => x.code === t.code), theme: t.theme, primary: t.primary, accent: t.accent })} onUse={t => apply(t, 'theme')} />
     <div className="wsa-tgrid" data-testid="ws-templates">{data.catalog.templates.map(t => <div key={t.code} className={`wsa-tcard ${data.site.templateCode === t.code ? 'current' : ''}`}>
       <button type="button" className="wsa-tprev" onClick={() => setView(t)}><TemplateThumb t={t} /></button>
       <div className="wsa-tinfo"><b>{t.name}</b>{t.tier === 'PREMIUM' && <span className="wsa-chip PREMIUM">Premium</span>}{data.site.templateCode === t.code && <span className="wsa-chip LIVE">In use</span>}<p>{t.about}</p>
@@ -143,6 +150,7 @@ export function DesignPage() {
           <div className="wsa-row2">{inp('social', 'x', 'X (Twitter) link', 'https://x.com/…')}{inp('social', 'whatsapp', 'WhatsApp number', '9876543210')}</div>
         </>}
         {tab === 'seo' && <>
+          <button type="button" className="wsa-ai-btn" onClick={async () => { const home = data.pages.find(p => p.isHome); if (!home) return; try { const r = await api('/school/website/ai/seo', { method: 'POST', body: { pageId: home._id } }); setV(o => ({ ...o, seo: { ...o.seo, title: r.data.title, description: r.data.description } })) } catch (x) { setE2(x.message) } }}>✨ Write Google title and description with AI</button>
           {inp('seo', 'title', 'Website title in Google (max 70)', data.schoolName)}
           <label className="wsa-field"><span className="wsa-flabel">Description in Google (max 170)</span><textarea className="plain-input" rows={3} maxLength={170} value={v.seo.description || ''} onChange={e => set('seo', 'description', e.target.value)} /></label>
           {inp('seo', 'keywords', 'Keywords', 'CBSE school Chennai, best school near me')}

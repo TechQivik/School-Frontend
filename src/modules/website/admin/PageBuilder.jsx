@@ -2,7 +2,8 @@
 // Changes autosave as a draft; "Publish" makes them live. Static websites can only change words and pictures.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, EyeOff, GripVertical, Laptop, Lock, Monitor, Plus, Redo2, Smartphone, Tablet, Trash2, Undo2 } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Copy, Eye, EyeOff, GripVertical, Lock, Monitor, Plus, Redo2, Smartphone, Sparkles, Tablet, Trash2, Undo2 } from 'lucide-react'
+import { AiPageDialog, AiSectionDialog } from './ai'
 import { api } from '../../../api/client'
 import { Modal } from '../../../components/common/ui'
 import SiteRenderer from '../SiteRenderer'
@@ -18,7 +19,7 @@ export default function PageBuilder() {
   const { data, err: loadErr } = useWebsite()
   const [page, setPage] = useState(null), [err, setErr] = useState(''), [msg, setMsg] = useState('')
   const [secs, setSecs] = useState([]), [side, setSide] = useState([]), [sel, setSel] = useState(null), [area, setArea] = useState('main')
-  const [device, setDevice] = useState('desktop'), [saving, setSaving] = useState(''), [adding, setAdding] = useState(null), [tab, setTab] = useState('content')
+  const [device, setDevice] = useState('desktop'), [saving, setSaving] = useState(''), [adding, setAdding] = useState(null), [tab, setTab] = useState('content'), [aiSec, setAiSec] = useState(false), [aiPage, setAiPage] = useState(false)
   const hist = useRef({ past: [], future: [] }), dirty = useRef(false), timer = useRef(null), drag = useRef(null)
   const isStatic = data?.access?.type === 'STATIC'
 
@@ -87,6 +88,7 @@ export default function PageBuilder() {
     <div className="wsa-work">
       <aside className="wsa-left">
         <div className="wsa-left-head"><b>Sections</b>{!isStatic && <button className="primary-button sm" data-testid="wb-add" onClick={() => setAdding({ area: 'main', at: secs.length })}><Plus size={14} /> Add</button>}</div>
+        {!isStatic && <button className="wsa-ai-btn" data-testid="wb-ai-page" onClick={() => setAiPage(true)}><Sparkles size={14} /> Build this page with AI</button>}
         <div className="wsa-outline" onDragOver={e => e.preventDefault()} onDrop={() => onDrop(secs, secs.length, false)}>{outline(secs, false)}</div>
         {page.layout !== 'FULL' && <><div className="wsa-left-head" style={{ marginTop: 14 }}><b>Sidebar</b>{!isStatic && <button className="secondary-button sm" onClick={() => setAdding({ area: 'side', at: side.length })}><Plus size={14} /> Add</button>}</div>
           <div className="wsa-outline">{outline(side, true)}</div></>}
@@ -101,7 +103,7 @@ export default function PageBuilder() {
         {!selected ? <div className="muted-line" style={{ padding: 16 }}>Click a section on the page or in the list to edit it.</div> : <>
           <div className="wsa-right-head"><b>{comp?.name}</b><button className="icon-button" title={selected.design?.hideMobile ? 'Show on phones' : 'Hide on phones'} disabled={isStatic} onClick={() => update({ design: { ...selected.design, hideMobile: !selected.design?.hideMobile } })}>{selected.design?.hideMobile ? <EyeOff size={15} /> : <Eye size={15} />}</button></div>
           <div className="fs-tabs wsa-tabs">{[['content', 'Content'], ['style', 'Layout'], ['design', 'Design']].map(([k, l]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div>
-          {tab === 'content' && <div className="wsa-fields">{(comp?.fields || []).map(f => <Field key={f[0]} f={f} value={selected.content?.[f[0]]} pages={data.pages} onChange={v => update({ content: { ...selected.content, [f[0]]: v } })} />)}</div>}
+          {tab === 'content' && <div className="wsa-fields"><button className="wsa-ai-btn" data-testid="wb-ai-section" onClick={() => setAiSec(true)}><Sparkles size={14} /> Write with AI</button>{(comp?.fields || []).map(f => <Field key={f[0]} f={f} value={selected.content?.[f[0]]} pages={data.pages} onChange={v => update({ content: { ...selected.content, [f[0]]: v } })} />)}</div>}
           {tab === 'style' && <div className="wsa-fields">
             <div className="wsa-flabel">Layout style</div>
             <div className="wsa-styles">{(comp?.styles || []).map(st => <button key={st.code} type="button" disabled={isStatic || st.locked} className={selected.style === st.code ? 'on' : ''} onClick={() => update({ style: st.code })}><StyleThumb c={selected.component} s={st.code} /><span>{st.name}</span>{st.locked && <small><Lock size={11} /> Premium</small>}</button>)}</div>
@@ -123,6 +125,11 @@ export default function PageBuilder() {
       </aside>
     </div>
     {adding && <AddSection catalog={data.catalog} sidebar={adding.area === 'side'} onAdd={add} onClose={() => setAdding(null)} />}
+    {aiSec && selected && <AiSectionDialog section={selected} compName={comp?.name} pageTitle={page.title} site={sitePreview} code={String(data.code).toLowerCase()} about0={data.site.aiProfile?.about} onClose={() => setAiSec(false)} onApply={content => { update({ content }); setAiSec(false); setMsg('AI text added. Check it, then publish.') }} />}
+    {aiPage && <AiPageDialog page={page} site={sitePreview} code={String(data.code).toLowerCase()} catalog={data.catalog} about0={data.site.aiProfile?.about} onClose={() => setAiPage(false)} onApply={(res, mode) => {
+      const next = mode === 'replace' ? res.sections : [...secs, ...res.sections]; commit(next, side); setSel(res.sections[0]?.id || null); setAiPage(false)
+      if (!page.seo?.title && res.seo?.title) save(next, side, { seo: { ...(page.seo || {}), ...res.seo } })
+      setMsg(mode === 'replace' ? 'AI page ready. Replace the sample photos, check the words, then publish. (Undo brings back your old page.)' : 'AI sections added at the end.') }} />}
   </div>
 }
 
@@ -139,6 +146,7 @@ function PageSettings({ page, data, isStatic, onSave }) {
       <label className="wsa-field"><span className="wsa-flabel">Page title</span><input className="plain-input" value={v.title} onChange={e => setV({ ...v, title: e.target.value })} /></label>
       <label className="wsa-field"><span className="wsa-flabel">Address</span><input className="plain-input" value={v.slug} disabled={isStatic || page.isHome} onChange={e => setV({ ...v, slug: e.target.value })} /></label>
       <label className="wsa-field"><span className="wsa-flabel">Layout</span><select className="plain-input" disabled={isStatic} value={v.layout} onChange={e => setV({ ...v, layout: e.target.value })}>{data.catalog.layouts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+      <button type="button" className="wsa-ai-btn" data-testid="wb-ai-seo" onClick={async () => { try { const r = await api('/school/website/ai/seo', { method: 'POST', body: { pageId: page._id } }); setV(o => ({ ...o, seo: { ...o.seo, title: r.data.title, description: r.data.description } })) } catch (e) { alert(e.message) } }}><Sparkles size={14} /> Write Google text with AI</button>
       <label className="wsa-field"><span className="wsa-flabel">Google title (max 70)</span><input className="plain-input" maxLength={70} value={v.seo.title || ''} onChange={e => setV({ ...v, seo: { ...v.seo, title: e.target.value } })} /></label>
       <label className="wsa-field"><span className="wsa-flabel">Google description (max 170)</span><textarea className="plain-input" rows={3} maxLength={170} value={v.seo.description || ''} onChange={e => setV({ ...v, seo: { ...v.seo, description: e.target.value } })} /></label>
       <label className="wsa-field"><span className="wsa-flabel">Share image</span><ImageField value={v.seo.image} onChange={x => setV({ ...v, seo: { ...v.seo, image: x } })} /></label>
