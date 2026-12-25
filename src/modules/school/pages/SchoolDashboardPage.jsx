@@ -5,6 +5,7 @@ import { GraduationCap, Users, BookOpen, CalendarCheck, Wallet, RefreshCw, Alert
 import PageHeader from '../../../components/common/PageHeader'
 import { Trend, compactMoney, fmtDate, fmtDateTime, humanize, money, monthLabel, timeAgo } from '../../../components/common/ui'
 import { api } from '../../../api/client'
+import AiInsightsPanel from './AiInsightsPanel'
 
 const Kpi = ({ label, value, icon: Icon, tone, caption }) => <div className="stat-card"><div className="stat-top"><span>{label}</span><div className={`stat-icon ${tone}`}><Icon size={19} /></div></div><div className="stat-value">{value}</div><div className="stat-bottom"><span>{caption}</span></div></div>
 const Panel = ({ title, sub, link, children }) => <section className="panel"><div className="panel-heading"><div><h3>{title}</h3>{sub && <p>{sub}</p>}</div>{link && <Link className="text-link" to={link[0]}>{link[1]}</Link>}</div>{children}</section>
@@ -53,6 +54,7 @@ export default function SchoolDashboardPage() {
     {err && <div className="form-error">{err}</div>}
     {sub.daysLeft <= 30 && <div className="welcome-strip" style={{ background: '#fff7ed', borderColor: '#fed7aa' }}><div className="welcome-icon" style={{ background: '#ffedd5', color: '#c2410c' }}><AlertTriangle size={20} /></div><div><strong>Your {sub.plan} plan ends in {sub.daysLeft} day(s)</strong><span>It expires on {fmtDate(sub.endDate)}. Contact the platform owner to renew so your school keeps access.</span></div></div>}
     {!!kpis.length && <div className="kpi-row">{kpis.map(([l, v, I, t, c]) => <Kpi key={l} label={l} value={v} icon={I} tone={t} caption={c} />)}</div>}
+    <AiInsightsPanel />
 
     <div className="dashboard-grid">
       {d.fees ? <Panel title="Fee collection" sub="Payments received in the last 6 months" link={['/school/fee-invoices', 'Open invoices']}>

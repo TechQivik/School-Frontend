@@ -102,6 +102,8 @@ const schoolItems = [
       ['User accounts', '/school/accounts', Users],
       ['User roles', '/school/roles', ShieldCheck],
       ['Report card design', '/school/report-card-design', Palette],
+      ['ID cards & hall tickets', '/school/id-cards', ClipboardCheck],
+      ['UDISE+, privacy & WhatsApp', '/school/features', ShieldCheck],
       ['Reports & analytics', '/school/reports', FileBarChart]
     ]
   },
@@ -205,7 +207,7 @@ export function getQuickSearchItems(portal, role, tenant) {
   const baseItems = schoolItems.flatMap(group => group.items.flatMap(([label, path]) => {
     const slug = path.split('/').pop()
     const module = MODULE_OF[slug]
-    if (!isAdmin && ['branches', 'accounts', 'roles', 'reports', 'report-card-design', 'promotions'].includes(slug)) return []
+    if (!isAdmin && ['branches', 'accounts', 'roles', 'reports', 'report-card-design', 'promotions', 'features', 'id-cards'].includes(slug)) return []
     if (slug === 'student-leave-requests' && role !== 'TEACHER') return []
     if (slug === 'staff-leave-requests' && !isAdmin) return []
     if (slug === 'promotions' && !tenant?.permissions?.[module]?.includes('edit')) return []
@@ -243,7 +245,9 @@ export default function Sidebar({ portal, collapsed, onToggle }) {
     'roles',
     'reports',
     'report-card-design',
-    'promotions'
+    'promotions',
+    'features',
+    'id-cards'
   ]
 
   const knownModuleKeys = new Set(Object.values(MODULE_OF))
