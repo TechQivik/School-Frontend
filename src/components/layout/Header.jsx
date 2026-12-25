@@ -160,7 +160,7 @@ export default function Header({ portal }) {
     setNotificationsError('')
     try {
       const [response, unreadResponse] = await Promise.all([
-        api('/school/notifications?limit=100'),
+        api('/school/notifications?limit=100&unread=true'),
         api('/school/notifications/unread-count'),
       ])
       setNotifications((response.data.items || []).filter(item => !dismissedNotificationIds.current.has(String(item._id))))

@@ -21,6 +21,8 @@ import MaintenanceHistoryPanel from './MaintenanceHistoryPanel'
 import StaffCertificatesPanel from './StaffCertificatesPanel'
 import StopPinsPanel from './StopPinsPanel'
 import TransportStopSelect from './TransportStopSelect'
+import MediaFilesField from './MediaFilesField'
+import CertificateDesignField from './CertificateDesignField'
 import { Eye, FileText, History } from 'lucide-react'
 
 // One config entry = one working screen (list + search + add + EDIT + DELETE) against /school/<path>.
@@ -56,7 +58,6 @@ const AUDIENCES = [['ALL', 'Everyone'], ['PARENTS', 'Parents'], ['TEACHERS', 'Te
 const MEET_AUDIENCES = [['ALL', 'All'], ['PARENTS', 'Parents'], ['TEACHERS', 'Teachers'], ['STUDENTS', 'Students']]
 const DAYS_OF_WEEK = [['MONDAY', 'Monday'], ['TUESDAY', 'Tuesday'], ['WEDNESDAY', 'Wednesday'], ['THURSDAY', 'Thursday'], ['FRIDAY', 'Friday'], ['SATURDAY', 'Saturday'], ['SUNDAY', 'Sunday']]
 const toIsoDateTime = value => value ? new Date(value).toISOString() : value
-const localDate = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` }
 
 export const SCHOOL_MODULES = [
   { key: 'students', module: 'STUDENTS', title: 'Students', path: 'students', cols: ['photoUrl', 'admissionNo', 'name', 'classId', 'parentName', 'parentPhone', 'gender', 'status'], heads: { parentName: 'Parent', parentPhone: 'Parent mobile', photoUrl: 'Photo' }, lookups: ['classes'],
@@ -163,8 +164,7 @@ export const SCHOOL_MODULES = [
       toTime: i => i.toTime || '—',
       durationHours: i => i.durationHours == null ? '—' : `${i.durationHours} hour(s)`,
     },
-    validate: v => v.fromDate && v.toDate && v.toDate < v.fromDate ? 'The "To" date cannot be before the "From" date.'
-      : ['OD', 'PERMISSION'].includes(v.leaveType) && v.fromDate && v.fromDate <= localDate() ? 'On-duty and permission requests must be submitted before the requested date.' : '',
+    validate: v => v.fromDate && v.toDate && v.toDate < v.fromDate ? 'The "To" date cannot be before the "From" date.' : '',
     defaults: { leaveType: 'LEAVE' },
     fields: [['applicantType', 'Leave for', 'hidden'], ['academicYearId', 'Academic year', 'hidden'], ['classId', 'Class', 'hidden'], ['applicantId', 'Student / Staff', 'custom', LeaveApplicantPicker, '*'],
       ['leaveType', 'Request type', 'select', [['LEAVE', 'Leave'], ['OD', 'On duty (OD)'], ['PERMISSION', 'Permission']], '*', v => v.applicantType === 'STAFF' || v.applicantType === 'STUDENT'],
@@ -306,11 +306,10 @@ export const SCHOOL_MODULES = [
     fields: [['allowances', 'Allowances (₹)', 'number'], ['deductions', 'Deductions (₹)', 'number'], ['lopDays', 'LOP days (loss of pay)', 'number'], ['status', 'Status', 'select', sel('DRAFT', 'PAID')]], noCreate: true,
     headerActions: [{ label: 'Run payroll', roles: ['SCHOOL_ADMIN'], fields: [['date', 'Date', 'date', null, '*']], submit: v => api('/school/payroll/run', { method: 'POST', body: { month: v.date.slice(0, 7) } }), done: r => r.message }] },
   { key: 'inventory', module: 'INVENTORY', title: 'Inventory', path: 'inventory', cols: ['name', 'category', 'quantity', 'minStock'], fields: [['name', 'Item', 'text', null, '*'], ['category', 'Category', 'text'], ['quantity', 'Quantity', 'number'], ['minStock', 'Min stock', 'number'], ['unit', 'Unit', 'text']] },
-  { key: 'events', module: 'EVENTS', title: 'Events & gallery', path: 'events', cols: ['name', 'type', 'date', 'endDate', 'description'], heads: { endDate: 'To date' },
-    render: { type: i => i.type === 'HOLIDAY' ? 'Holiday' : 'Event', description: i => i.description ? (i.description.length > 80 ? i.description.slice(0, 80) + '…' : i.description) : '—' },
-    defaults: { type: 'EVENT' },
+  { key: 'events', module: 'EVENTS', title: 'Events & gallery', path: 'events', cols: ['name', 'classIds', 'date', 'endDate', 'participatingSchool', 'gallery', 'description'], heads: { classIds: 'Classes / sections', endDate: 'To date', participatingSchool: 'Participating school', gallery: 'Photos' }, lookups: ['classes'],
+    render: { classIds: (i, lk) => (i.classIds || []).map(id => classLabel((lk.classes || []).find(cls => String(cls._id) === String(id)))).filter(Boolean).join(', ') || 'All classes', gallery: i => `${(i.gallery || []).length} photo(s)`, description: i => i.description ? (i.description.length > 80 ? i.description.slice(0, 80) + '…' : i.description) : '—' },
     validate: v => v.date && v.endDate && String(v.endDate).slice(0, 10) < String(v.date).slice(0, 10) ? 'The to date cannot be before the date.' : '',
-    fields: [['name', 'Event', 'text', null, '*'], ['type', 'Type', 'select', [['EVENT', 'Event'], ['HOLIDAY', 'Holiday']], '*'], ['date', 'Date', 'date', null, '*'], ['endDate', 'To date (for several days)', 'date'], ['description', 'Description', 'textarea']] },
+    fields: [['name', 'Event', 'text', null, '*'], ['classIds', 'Classes / sections (leave empty for all)', 'multiRef', 'classes'], ['date', 'Date', 'date', null, '*'], ['endDate', 'To date (for several days)', 'date'], ['participatingSchool', 'Other participating school', 'text'], ['gallery', 'Event photos', 'custom', props => createElement(MediaFilesField, { ...props, fieldKey: 'gallery', label: 'Photos' })], ['description', 'Description', 'textarea']] },
   { key: 'certificates', branchFromStudent: true, module: 'CERTIFICATES', title: 'Certificates', path: 'certificates', cols: ['serialNo', 'classId', 'studentId', 'type', 'issuedOn', 'remark'], heads: { classId: 'Class', studentId: 'Student', type: 'Certificate', remark: 'Purpose / remarks' },
     lookups: ['classes', 'academic-years', 'students-all'],
     filters: [['type', 'All types', 'select', CERT_TYPES]],
@@ -321,13 +320,14 @@ export const SCHOOL_MODULES = [
     },
     fields: [['classId', 'Class', 'hidden'], ['studentId', 'Student', 'custom', ClassStudentPicker, '*'], ['type', 'Certificate type', 'select', CERT_TYPES, '*'], ['remark', 'Purpose / remarks (printed on the certificate)', 'text'], ['issuedOn', 'Issue date', 'date'], ['serialNo', 'Serial no (leave blank to generate)', 'text']],
     actions: [
-      { label: 'View', perm: 'view', roles: ['SCHOOL_ADMIN', 'TEACHER'], submit: i => viewFile(`/school/certificates/${i._id}/pdf?inline=1`), done: 'Certificate opened in a new tab.' },
-      { label: 'Download', perm: 'view', roles: ['SCHOOL_ADMIN', 'TEACHER'], submit: i => downloadFile(`/school/certificates/${i._id}/pdf`, 'certificate.pdf'), done: 'Certificate downloaded.' }],
+      { label: 'View', perm: 'view', roles: ['SCHOOL_ADMIN', 'TEACHER', 'PARENT', 'STUDENT'], submit: i => viewFile(`/school/certificates/${i._id}/pdf?inline=1`), done: 'Certificate opened in a new tab.' },
+      { label: 'Download', perm: 'view', roles: ['SCHOOL_ADMIN', 'TEACHER', 'PARENT', 'STUDENT'], submit: i => downloadFile(`/school/certificates/${i._id}/pdf`, 'certificate.pdf'), done: 'Certificate downloaded.' }],
     headerActions: [
+      { label: 'Design certificates', perm: 'edit', roles: ['SCHOOL_ADMIN'], fields: [['design', 'Certificate design', 'custom', CertificateDesignField]], submit: values => api('/school/certificates/design', { method: 'PUT', body: { design: values.design } }), done: response => response.message },
       { label: 'Generate for several students', perm: 'create', roles: ['SCHOOL_ADMIN'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['studentIds', 'Students', 'custom', ClassStudentsMulti], ['type', 'Certificate type', 'select', CERT_TYPES, '*'], ['remark', 'Purpose / remarks', 'text'], ['issuedOn', 'Issue date', 'date']], submit: v => api('/school/certificates/bulk', { method: 'POST', body: v }), done: r => r.message },
       { label: 'Bulk view', perm: 'view', roles: ['SCHOOL_ADMIN', 'TEACHER'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['type', 'Certificate type', 'select', CERT_TYPES, '*']], submit: v => viewFile(`/school/certificates/bulk-pdf?classId=${v.classId}&type=${v.type}&inline=1`), done: 'Opened in a new tab.' },
       { label: 'Bulk download', perm: 'view', roles: ['SCHOOL_ADMIN', 'TEACHER'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['type', 'Certificate type', 'select', CERT_TYPES, '*']], submit: v => downloadFile(`/school/certificates/bulk-pdf?classId=${v.classId}&type=${v.type}`, 'certificates.pdf'), done: 'Certificates downloaded.' }] },
-  { key: 'extra-curricular', branchFromStudent: true, module: 'EXTRA_CURRICULAR', title: 'Extra curricular', path: 'extra-curricular', cols: ['classId', 'studentId', 'activity', 'category', 'level', 'position', 'date'], heads: { classId: 'Class', studentId: 'Student', position: 'Position / award' },
+  { key: 'extra-curricular', branchFromStudent: true, module: 'EXTRA_CURRICULAR', title: 'Extra curricular', path: 'extra-curricular', cols: ['classId', 'studentId', 'activity', 'category', 'level', 'position', 'date', 'participatingSchool'], heads: { classId: 'Class', studentId: 'Student', position: 'Position / award', participatingSchool: 'Participating school' },
     lookups: ['classes', 'academic-years', 'students-all'],
     filters: [['classId', 'All classes', 'ref', 'classes'], ['studentId', 'All students', 'ref', 'students-all'], ['category', 'All categories', 'select', EXTRA_CATEGORIES]],
     render: {
@@ -336,10 +336,10 @@ export const SCHOOL_MODULES = [
       category: i => (EXTRA_CATEGORIES.find(([v]) => v === i.category) || [, i.category])[1],
       level: i => (EXTRA_LEVELS.find(([v]) => v === i.level) || [, i.level])[1],
     },
-    fields: [['classId', 'Class', 'hidden'], ['studentId', 'Student', 'custom', ClassStudentPicker, '*'], ['activity', 'Activity / event', 'text', null, '*'], ['category', 'Category', 'select', EXTRA_CATEGORIES], ['level', 'Level', 'select', EXTRA_LEVELS], ['position', 'Position / award', 'text'], ['achievement', 'Achievement details', 'text'], ['date', 'Date', 'date'], ['remarks', 'Remarks', 'text']],
+    fields: [['classId', 'Class', 'hidden'], ['studentId', 'Student', 'custom', ClassStudentPicker, '*'], ['activity', 'Activity / event', 'text', null, '*'], ['category', 'Category', 'select', EXTRA_CATEGORIES], ['level', 'Level', 'select', EXTRA_LEVELS], ['position', 'Position / award', 'text'], ['achievement', 'Achievement details', 'text'], ['date', 'Date', 'date'], ['participatingSchool', 'Other participating school', 'text'], ['remarks', 'Remarks', 'text']],
     // Bulk upload (sheet 24 Dec #57): one row per student – give the admission number (or exact name)
-    bulkFields: [['studentId', 'Student (admission no or name)', 'ref', 'students-all', '*'], ['activity', 'Activity / event', 'text', null, '*'], ['category', 'Category', 'select', EXTRA_CATEGORIES], ['level', 'Level', 'select', EXTRA_LEVELS], ['position', 'Position / award', 'text'], ['achievement', 'Achievement details', 'text'], ['date', 'Date', 'date'], ['remarks', 'Remarks', 'text']] },
-  { key: 'portfolio', module: 'PORTFOLIO', title: 'Student portfolio', path: 'portfolio', cols: ['classId', 'studentId', 'category', 'title', 'date'], heads: { classId: 'Class' }, lookups: ['classes', 'students-all'], render: { classId: (i, lk) => classLabel((lk.classes || []).find(c => c._id === i.classId)), studentId: (i, lk) => { const student = (lk['students-all'] || []).find(s => s._id === i.studentId); return student ? `${capWords(student.name)} (${student.admissionNo})` : '…' } }, fields: [['classId', 'Class', 'hidden', null, '*'], ['studentId', 'Class and student', 'custom', PortfolioStudentPicker, '*'], ['category', 'Category', 'text'], ['title', 'Title', 'text', null, '*'], ['description', 'Description', 'text']] },
+    bulkFields: [['studentId', 'Student (admission no or name)', 'ref', 'students-all', '*'], ['activity', 'Activity / event', 'text', null, '*'], ['category', 'Category', 'select', EXTRA_CATEGORIES], ['level', 'Level', 'select', EXTRA_LEVELS], ['position', 'Position / award', 'text'], ['achievement', 'Achievement details', 'text'], ['date', 'Date', 'date'], ['participatingSchool', 'Other participating school', 'text'], ['remarks', 'Remarks', 'text']] },
+  { key: 'portfolio', module: 'PORTFOLIO', title: 'Student portfolio', path: 'portfolio', cols: ['classId', 'studentId', 'category', 'title', 'date', 'participatingSchool'], heads: { classId: 'Class / section', participatingSchool: 'Participating school' }, lookups: ['classes', 'students-all'], render: { classId: (i, lk) => classLabel((lk.classes || []).find(c => String(c._id) === String(i.classId))), studentId: (i, lk) => { const student = (lk['students-all'] || []).find(s => s._id === i.studentId); return student ? `${capWords(student.name)} (${student.admissionNo})` : '…' } }, fields: [['classId', 'Class', 'hidden', null, '*'], ['studentId', 'Class and student', 'custom', PortfolioStudentPicker, '*'], ['category', 'Achievement type', 'select', [['EXTRA_CURRICULAR', 'Extra-curricular'], ['CERTIFICATE', 'Certificate'], ['ACADEMIC', 'Academic'], ['AWARD', 'Award'], ['OTHER', 'Other']], '*'], ['title', 'Achievement title', 'text', null, '*'], ['description', 'Details', 'textarea'], ['date', 'Date', 'date'], ['participatingSchool', 'Other participating school', 'text'], ['mediaUrls', 'Certificates / photos', 'custom', props => createElement(MediaFilesField, { ...props, fieldKey: 'mediaUrls', label: 'Certificates / photos', allowPdf: true })]] },
   { key: 'notifications', module: 'NOTIFICATIONS', title: 'Notifications', path: 'notifications', cols: ['title', 'audience', 'fromDate', 'toDate', 'state'], heads: { audience: 'Send to', fromDate: 'From date', toDate: 'To date', state: 'Status' },
     render: {
       audience: i => (AUDIENCES.find(([v]) => v === i.audience) || [, i.audience])[1],

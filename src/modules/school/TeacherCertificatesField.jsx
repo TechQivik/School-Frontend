@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { ExternalLink, FileText, Trash2, Upload } from 'lucide-react'
-import { api, viewFile } from '../../api/client'
+import { Download, ExternalLink, FileText, Trash2, Upload } from 'lucide-react'
+import { api, downloadFile, viewFile } from '../../api/client'
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024
 const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png']
@@ -67,11 +67,26 @@ export default function TeacherCertificatesField({ values, setValues }) {
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
+  const documentPath = certificate => certificate.certificateId && values._id
+    ? `/school/teachers/${values._id}/certificates/${certificate.certificateId}/file`
+    : certificate.documentUrl || ''
   const openDocument = async certificate => {
     try {
-      if (certificate.documentUrl?.startsWith('/school/')) await viewFile(certificate.documentUrl)
-      else if (certificate.documentUrl) window.open(certificate.documentUrl, '_blank', 'noopener,noreferrer')
+      const path = documentPath(certificate)
+      if (path.startsWith('/school/')) await viewFile(path)
+      else if (path) window.open(path, '_blank', 'noopener,noreferrer')
       else throw new Error('This certificate does not have a document attached.')
+    } catch (e) { setError(e.message) }
+  }
+  const downloadDocument = async certificate => {
+    try {
+      const path = documentPath(certificate)
+      if (!path) throw new Error('This certificate does not have a document attached.')
+      if (!path.startsWith('/school/')) {
+        const link = document.createElement('a'); link.href = path; link.download = certificate.fileName || 'certificate'; link.click()
+        return
+      }
+      await downloadFile(path, certificate.fileName || 'certificate')
     } catch (e) { setError(e.message) }
   }
 
@@ -95,6 +110,7 @@ export default function TeacherCertificatesField({ values, setValues }) {
         <span className="teacher-certificate-icon"><FileText size={17} /></span>
         <span className="teacher-certificate-copy"><strong>{certificate.name || certificate.fileName || 'Certificate'}</strong><small>{[certificate.institution, certificate.year, certificate.fileName].filter(Boolean).join(' · ') || 'Uploaded certificate'}</small></span>
         <button type="button" className="secondary-button" onClick={() => openDocument(certificate)}><ExternalLink size={14} /> View</button>
+        <button type="button" className="secondary-button" onClick={() => downloadDocument(certificate)}><Download size={14} /> Download</button>
         {values._id && <button type="button" className="icon-button" disabled={busy} title="Remove certificate" onClick={() => remove(certificate, index, false)}><Trash2 size={15} /></button>}
       </div>)}
     </div>}

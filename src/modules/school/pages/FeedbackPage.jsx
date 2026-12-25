@@ -28,6 +28,7 @@ function RatingsTable({ item }) {
 export default function FeedbackPage() {
   const { user } = useAuth()
   const isAdmin = isSchoolAdminRole(user)
+  const isStaffInbox = isAdmin || user?.role === 'TEACHER'
   const needsStudent = user?.role === 'PARENT' || user?.role === 'STUDENT'
   const [items, setItems] = useState([])
   const [children, setChildren] = useState([])
@@ -90,7 +91,7 @@ export default function FeedbackPage() {
   }
 
   return <>
-    <PageHeader title="Feedback" description={isAdmin ? 'Review feedback from families, students, and teachers; reply and track resolution.' : 'Share feedback with your school and follow its status.'} />
+    <PageHeader title="Feedback" description={isAdmin ? 'Review feedback from families, students, and teachers; reply and track resolution.' : user?.role === 'TEACHER' ? 'Review parent feedback from your school branch and share feedback with the school.' : 'Share feedback with your school and follow its status.'} />
     <ErrorBox msg={err} /><OkBox msg={ok} />
     {!isAdmin && <section className="panel" style={{ padding: 20, marginBottom: 18 }}>
       <div className="panel-heading"><div><h3>Send feedback</h3><p>Your feedback is private to you and the School Admin.</p></div><MessageCircle size={20} /></div>
@@ -121,26 +122,26 @@ export default function FeedbackPage() {
       </form>
     </section>}
     <section className="panel listing-panel">
-      <div className="panel-heading"><div><h3>{isAdmin ? 'Feedback inbox' : 'Your feedback'}</h3><p>{items.length} {items.length === 1 ? 'record' : 'records'}</p></div></div>
+      <div className="panel-heading"><div><h3>{isStaffInbox ? 'Feedback inbox' : 'Your feedback'}</h3><p>{items.length} {items.length === 1 ? 'record' : 'records'}</p></div></div>
       <div className="table-scroll"><table className="data-table">
-        <thead><tr>{isAdmin && <th>From</th>}<th>Category ratings</th><th>Overall</th><th>Subject</th>{isAdmin && <><th>Student / class</th><th>Feedback</th></>}<th>Status</th><th>Last updated</th><th className="action-col">Action</th></tr></thead>
+        <thead><tr>{isStaffInbox && <th>From</th>}<th>Category ratings</th><th>Overall</th><th>Subject</th>{isStaffInbox && <><th>Student / class</th><th>Feedback</th></>}<th>Status</th><th>Last updated</th><th className="action-col">Action</th></tr></thead>
         <tbody>{items.map(item => <tr key={item._id}>
-          {isAdmin && <td>{item.reporterUserId?.name || 'Unknown'}<br /><small>{item.reporterRole}</small></td>}
+          {isStaffInbox && <td>{item.reporterUserId?.name || 'Unknown'}<br /><small>{item.reporterRole}</small></td>}
           <td>{partsOf(item).map(r => <div key={r.category} className="fb-cell"><span>{catLabel(r.category)}</span><Stars value={r.rating} size={13} /></div>)}</td>
           <td><strong>{item.rating} / 5</strong>{item.ratings?.length > 1 && <><br /><small>average</small></>}</td>
-          <td><strong>{item.subject}</strong>{!isAdmin && <><br /><small>{item.message}</small></>}</td>
-          {isAdmin && <><td>{item.studentId?.name ? <>{capWords(item.studentId.name)}<br /><small>{classLabel(item.classId)}</small></> : classLabel(item.classId)}</td><td style={{ minWidth: 250, whiteSpace: 'normal' }}>{item.message || partsOf(item).filter(r => r.remark).map(r => `${catLabel(r.category)}: ${r.remark}`).join(' · ') || '—'}</td></>}
+          <td><strong>{item.subject}</strong>{!isStaffInbox && <><br /><small>{item.message}</small></>}</td>
+          {isStaffInbox && <><td>{item.studentId?.name ? <>{capWords(item.studentId.name)}<br /><small>{classLabel(item.classId)}</small></> : classLabel(item.classId)}</td><td style={{ minWidth: 250, whiteSpace: 'normal' }}>{item.message || partsOf(item).filter(r => r.remark).map(r => `${catLabel(r.category)}: ${r.remark}`).join(' · ') || '—'}</td></>}
           <td><span className={`status-pill ${item.status === 'RESOLVED' ? 'active' : item.status === 'OPEN' ? 'pending' : 'standard'}`}>{STATUS_LABELS[item.status] || item.status}</span>{!isAdmin && item.adminReply && <><br /><small>Admin: {item.adminReply}</small></>}</td>
           <td>{dateLabel(item.reviewedAt || item.createdAt)}</td>
           {isAdmin && <td className="action-col"><button className="secondary-button" style={{ height: 32, fontSize: 12 }} onClick={() => openReview(item)}>{item.status === 'OPEN' ? 'Review' : item.status === 'RESOLVED' ? 'View' : 'Update'}</button></td>}
           {!isAdmin && <td className="action-col"><button className="secondary-button" style={{ height: 32, fontSize: 12 }} onClick={() => setReview(item)}>View</button></td>}
         </tr>)}</tbody>
-      </table>{!items.length && <div className="empty-state">{isAdmin ? 'No feedback has been submitted yet.' : 'You have not sent feedback yet.'}</div>}</div>
+      </table>{!items.length && <div className="empty-state">{isStaffInbox ? 'No parent feedback has been submitted yet.' : 'You have not sent feedback yet.'}</div>}</div>
     </section>
     {review && <Modal title={!isAdmin || review.status === 'RESOLVED' ? 'Feedback' : 'Review feedback'} onClose={() => setReview(null)}>
       <div className="panel" style={{ padding: 14, marginBottom: 14 }}>
         <strong>{review.subject}</strong>{review.message && <p style={{ whiteSpace: 'pre-wrap', marginBottom: 0 }}>{review.message}</p>}
-        <br /><small>{review.reporterUserId?.name || (isAdmin ? 'Unknown' : 'You')} · overall {review.rating}/5 · {dateLabel(review.createdAt)}</small>
+        <br /><small>{review.reporterUserId?.name || (isStaffInbox ? 'Unknown' : 'You')} · overall {review.rating}/5 · {dateLabel(review.createdAt)}</small>
       </div>
       <RatingsTable item={review} />
       {(!isAdmin || review.status === 'RESOLVED') ? <>

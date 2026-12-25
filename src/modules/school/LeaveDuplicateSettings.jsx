@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { ErrorBox, OkBox } from '../../components/common/ui'
 import { api } from '../../api/client'
 
-const TYPES = [['LEAVE', 'Leave'], ['OD', 'On duty (OD)']]
+const TYPES = [['LEAVE', 'Leave'], ['OD', 'On duty (OD)'], ['PERMISSION', 'Permission']]
 
 export default function LeaveDuplicateSettings() {
   const [blockedTypes, setBlockedTypes] = useState([])
@@ -40,7 +40,7 @@ export default function LeaveDuplicateSettings() {
 
   return <section className="panel" style={{ marginBottom: 16 }}>
     <div className="panel-heading">
-      <div><h3>Same-type duplicate requests</h3><p>Choose whether overlapping Leave and OD requests are blocked. Teachers and students may submit more than one same-day Permission request.</p></div>
+      <div><h3>Same-type duplicate requests</h3><p>Choose whether overlapping requests of each type are blocked. OD and Permission are also blocked when a Leave already covers that date.</p></div>
       <button type="button" className="secondary-button" disabled={loading || busy} onClick={save}>{busy ? 'Saving…' : 'Save rules'}</button>
     </div>
     <ErrorBox msg={error} /><OkBox msg={saved} />

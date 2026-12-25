@@ -213,6 +213,20 @@ h1,h2,h3,.brand-name,.stat-value,.page-heading h1{font-family:'Manrope','Plus Ja
 .data-table td.sno-col{color:inherit}
 @media(max-width:1150px){.sidebar.sidebar-collapsed{width:78px}.sidebar-is-collapsed .main-area{margin-left:78px}}
 @media(max-width:650px){.sidebar.sidebar-collapsed{width:68px}.sidebar-is-collapsed .main-area{margin-left:68px}}
+.modal-card{display:flex;flex-direction:column;overflow:hidden}
+.modal-heading{position:relative;top:auto;flex:0 0 auto}
+.modal-content{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-right:4px}
+.modal-actions{position:sticky;bottom:0;flex-shrink:0;margin-top:10px;padding:12px 0 4px;border-top:1px solid var(--line,#edf0f5)}
+.data-table th.sno-col{color:var(--b800)}
+.media-files-add{position:relative;overflow:hidden;align-self:flex-start}
+.media-files-add input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.media-files-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:8px}
+.media-file-item{position:relative;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line);border-radius:6px;background:var(--b50)}
+.media-file-item img{width:100%;height:100%;object-fit:cover}
+.media-file-item>a{display:grid;place-items:center;width:100%;height:100%;color:var(--b700)}
+.media-file-item>.icon-button{position:absolute;top:2px;right:2px;width:26px;height:26px;background:#fff}
+.certificate-design-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.certificate-design-colors input[type="color"]{height:40px;padding:4px;cursor:pointer}
 @keyframes login-arrive{from{opacity:0}to{opacity:1}}
 @keyframes login-card-arrive{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes workspace-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
