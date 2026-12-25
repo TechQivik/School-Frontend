@@ -1,5 +1,5 @@
 
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { humanize, useTenant } from '../common/ui'
 import { isSchoolAdminRole } from '../../utils/roles'
@@ -7,7 +7,7 @@ import {
   LayoutDashboard, School, CreditCard, Layers, Settings, Users, CircleDollarSign,
   GraduationCap, CalendarCheck, BookOpen, Bus, MapPin, Wallet, Package, Clock3, ClipboardCheck, LogIn, Wrench,
   MessageCircle, Bell, FileBarChart, ChevronDown, ChevronLeft,
-  ShieldCheck, Lock, PenLine, Award, Sparkles, Palette
+  ShieldCheck, Lock, PenLine, Award, Sparkles, Palette, Globe, FileText, LayoutTemplate, Menu as MenuIcon, Image as ImageIcon, Inbox
 } from 'lucide-react'
 
 const superItems = [
@@ -21,7 +21,8 @@ const superItems = [
       ['Subscription plan', '/super-admin/plans', Layers],
       ['School', '/super-admin/schools', School],
       ['Subscription', '/super-admin/subscriptions', CreditCard],
-      ['Module access', '/super-admin/modules', ShieldCheck]
+      ['Module access', '/super-admin/modules', ShieldCheck],
+      ['School websites', '/super-admin/websites', Globe]
     ]
   },
   {
@@ -33,6 +34,12 @@ const superItems = [
       ['Income & expenses', '/super-admin/finance', CircleDollarSign]
     ]
   }
+]
+
+// Website workspace (ERP / Website switch in the header)
+const websiteItems = [
+  { label: 'Website', items: [['Website home', '/school/website', Globe], ['Pages', '/school/website/pages', FileText], ['Templates', '/school/website/templates', LayoutTemplate], ['Design & settings', '/school/website/design', Palette]] },
+  { label: 'Content', items: [['Menus', '/school/website/menus', MenuIcon], ['Media library', '/school/website/media', ImageIcon], ['Enquiries', '/school/website/enquiries', Inbox]] },
 ]
 
 const schoolItems = [
@@ -249,6 +256,8 @@ export default function Sidebar({ portal, collapsed, onToggle }) {
 
   const tenant = useTenant()
   const mods = portal === 'school' ? tenant?.modules : null
+  const location = useLocation()
+  const websiteMode = portal === 'school' && location.pathname.startsWith('/school/website')
 
   const { user } = useAuth()
   const isAdmin = isSchoolAdminRole(user)
@@ -286,6 +295,8 @@ export default function Sidebar({ portal, collapsed, onToggle }) {
 
   const groups = portal === 'super-admin'
     ? superItems
+    : websiteMode
+      ? websiteItems
     : portal === 'parent'
       ? parentItems
     : schoolNavigation.map(group => ({
@@ -369,6 +380,7 @@ export default function Sidebar({ portal, collapsed, onToggle }) {
                 <NavLink
                   key={to}
                   to={to}
+                  end={to === '/school/website'}
                   title={collapsed ? displayLabel : undefined}
                   className={({ isActive }) =>
                     `nav-link ${isActive ? 'active' : ''}`

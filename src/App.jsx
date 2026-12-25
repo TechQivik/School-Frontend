@@ -36,6 +36,10 @@ import FinancePage from './modules/super-admin/finance/FinancePage'
 import FeatureSettingsPage from './modules/school/pages/FeatureSettingsPage'
 import IdCardsPage from './modules/school/pages/IdCardsPage'
 import AiAssistantPage from './modules/school/pages/AiAssistantPage'
+import PublicSitePage from './modules/website/PublicSitePage'
+import PageBuilder from './modules/website/admin/PageBuilder'
+import { WebsiteHome, TemplatesPage as WebsiteTemplates, DesignPage as WebsiteDesign, PagesPage as WebsitePages, MenusPage as WebsiteMenus, MediaPage as WebsiteMedia, EnquiriesPage as WebsiteEnquiries } from './modules/website/admin/WebsiteAdmin'
+import WebsitesPage from './modules/super-admin/websites/WebsitesPage'
 import ApplyPage from './modules/public/ApplyPage'
 import PrivacyPage from './modules/public/PrivacyPage'
 import { ConfirmProvider } from './components/common/ConfirmProvider'
@@ -49,6 +53,8 @@ export default function App() {
     <Route path="/reset-password" element={<ResetPassword />} />
     <Route path="/apply/:code" element={<ApplyPage />} />
     <Route path="/privacy/:code" element={<PrivacyPage />} />
+    <Route path="/site/:code" element={<PublicSitePage />} />
+    <Route path="/site/:code/:slug" element={<PublicSitePage />} />
     <Route path="/principal/login" element={<Login portal="principal" />} />
     <Route path="/correspondent/login" element={<Login portal="correspondent" />} />
     <Route element={<ProtectedRoute allowedRole="SUPER_ADMIN"><MainLayout portal="super-admin" /></ProtectedRoute>}>
@@ -57,6 +63,7 @@ export default function App() {
       <Route path="/super-admin/subscriptions" element={<SubscriptionsPage />} />
       <Route path="/super-admin/plans" element={<PlansPage />} />
       <Route path="/super-admin/modules" element={<ModuleManagementPage />} />
+      <Route path="/super-admin/websites" element={<WebsitesPage />} />
       <Route path="/super-admin/admins" element={<AdminUsersPage />} />
       <Route path="/super-admin/roles" element={<UserRolesPage base="/admin" />} />
       <Route path="/super-admin/reports" element={<ReportsPage />} />
@@ -69,6 +76,14 @@ export default function App() {
       <Route path="/school/features" element={<FeatureSettingsPage />} />
       <Route path="/school/id-cards" element={<IdCardsPage />} />
       <Route path="/school/ai" element={<AiAssistantPage />} />
+      <Route path="/school/website" element={<WebsiteHome />} />
+      <Route path="/school/website/pages" element={<WebsitePages />} />
+      <Route path="/school/website/pages/:id" element={<PageBuilder />} />
+      <Route path="/school/website/templates" element={<WebsiteTemplates />} />
+      <Route path="/school/website/design" element={<WebsiteDesign />} />
+      <Route path="/school/website/menus" element={<WebsiteMenus />} />
+      <Route path="/school/website/media" element={<WebsiteMedia />} />
+      <Route path="/school/website/enquiries" element={<WebsiteEnquiries />} />
       {SCHOOL_MODULES.filter(m => m.module !== 'TIMETABLE').map(m => <Route key={m.key} path={`/school/${m.key}`} element={<ModulePage cfg={m} />} />)}
       <Route path="/school/student-leave-requests" element={<ModulePage cfg={STUDENT_LEAVE_REQUESTS} />} />
       <Route path="/school/staff-leave-requests" element={<ModulePage cfg={STAFF_LEAVE_REQUESTS} />} />
