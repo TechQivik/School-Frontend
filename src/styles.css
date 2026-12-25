@@ -95,3 +95,37 @@
 .chat-popup strong{font-size:17px}.chat-popup-from{color:#475569;font-size:13px;font-weight:600}.chat-popup p{margin:6px 0 10px;color:#334155;font-size:14px;white-space:pre-wrap}
 .chat-popup-actions{display:flex;gap:8px;justify-content:center}
 @keyframes chatFade{from{opacity:0}to{opacity:1}}
+
+/* ---- Live bus tracking ---- */
+.live-bus-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .live-bus-grid { grid-template-columns: 1fr; } }
+.live-bus-map { padding: 0; overflow: hidden; }
+.live-bus-canvas { height: calc(100vh - 230px); min-height: 420px; width: 100%; }
+.live-bus-nomap { padding: 40px 24px; text-align: center; color: #64748b; min-height: 300px; display: flex; flex-direction: column; justify-content: center; }
+.live-bus-nomap strong { color: #0f172a; font-size: 16px; }
+.live-bus-list { padding: 16px; max-height: calc(100vh - 230px); min-height: 420px; overflow-y: auto; }
+.live-bus-card h3 { margin: 8px 0 10px; font-size: 17px; }
+.live-bus-card dl { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; margin: 0; font-size: 13px; }
+.live-bus-card dt { color: #64748b; }
+.live-bus-card dd { margin: 0; font-weight: 600; color: #0f172a; }
+.live-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.live-stop { display: inline-block; margin: 0 4px 4px 0; padding: 2px 8px; border-radius: 8px; background: #ecfdf5; color: #047857; font-size: 12px; font-weight: 600; }
+.live-stop.passed { background: #f1f5f9; color: #94a3b8; text-decoration: line-through; }
+.live-stop.noplace { background: #fef2f2; color: #b91c1c; }
+.live-route { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; margin-bottom: 6px; border: 1.5px solid var(--b100, #e2e8f0); border-radius: 12px; background: #fff; cursor: pointer; text-align: left; font: inherit; }
+.live-route.on { border-color: var(--primary, #2563eb); background: #eff6ff; }
+.live-route .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.live-route .nm { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.live-route .nm small { color: #64748b; font-size: 12px; }
+.live-route .vn { font-size: 12px; color: #475569; }
+.stop-pins-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.stop-pins-list ol { list-style: none; padding: 0; margin: 8px 0 0; max-height: 230px; overflow-y: auto; }
+.stop-pins-list li { display: flex; align-items: center; gap: 4px; border: 1.5px solid var(--b100, #e2e8f0); border-radius: 10px; margin-bottom: 5px; padding: 2px 4px; }
+.stop-pins-list li.on { border-color: #dc2626; background: #fef2f2; }
+.stop-pins-list .pick { flex: 1; text-align: left; border: 0; background: none; padding: 6px; cursor: pointer; font: inherit; font-size: 13px; }
+.stop-pins-list .pick b { display: inline-block; min-width: 18px; color: #475569; }
+.stop-pins-list .pick small { display: block; font-size: 11px; margin-left: 22px; }
+.stop-pins-list small.ok { color: #16a34a; } .stop-pins-list small.no { color: #b91c1c; }
+.stop-pins-list .tools button { border: 0; background: #f1f5f9; border-radius: 6px; width: 24px; height: 24px; cursor: pointer; margin-left: 2px; }
+.stop-pins-list .tools button:disabled { opacity: .35; cursor: default; }
+.stop-pins-canvas { height: 320px; width: 100%; border-radius: 12px; border: 1.5px solid var(--b100, #e2e8f0); }

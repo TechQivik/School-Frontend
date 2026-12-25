@@ -19,6 +19,8 @@ import SessionStudentMapping from './SessionStudentMapping'
 import MaintenanceAssigneePicker from './MaintenanceAssigneePicker'
 import MaintenanceHistoryPanel from './MaintenanceHistoryPanel'
 import StaffCertificatesPanel from './StaffCertificatesPanel'
+import StopPinsPanel from './StopPinsPanel'
+import TransportStopSelect from './TransportStopSelect'
 import { Eye, FileText, History } from 'lucide-react'
 
 // One config entry = one working screen (list + search + add + EDIT + DELETE) against /school/<path>.
@@ -43,6 +45,8 @@ export const REF_SOURCES = {
   'all-staff': { path: '/school/teachers?limit=100', label: t => `${capWords(t.name)}${t.staffId ? ' (' + t.staffId + ')' : ''}`, empty: 'No staff yet. Add one in "Staff" first.' },
   groups: { path: '/school/groups?active=true', label: g => g.name, value: g => g.name, empty: 'No active groups yet. Add or activate one in "Group master" first.' },   // stored by name
   'transport-routes': { path: '/school/transport-routes?limit=100', label: r => capWords(r.name), empty: 'No transport routes yet. Add one in "Transport" first.' },
+  // live bus tracking: driver logins (User accounts → role Bus driver)
+  drivers: { path: '/school/users?role=DRIVER&limit=100', label: u => `${capWords(u.name)}${u.email ? ' · ' + u.email : ''}`, empty: 'No driver logins yet. Add one in "User accounts" with role "Bus driver".' },
 }
 
 const CERT_TYPES = [['BONAFIDE', 'Bonafide certificate'], ['TC', 'Transfer certificate (TC)'], ['CONDUCT', 'Conduct certificate'], ['ACHIEVEMENT', 'Achievement certificate']]
@@ -61,7 +65,7 @@ export const SCHOOL_MODULES = [
       ['photoUrl', 'Profile image', 'custom', ProfileImageField],
       ['parentName', 'Parent name', 'text', null, '*'], ['parentOccupation', 'Parent occupation', 'text'], ['parentPhone', 'Parent mobile number', 'text', null, '*'], ['guardianName', 'Guardian name', 'text'],
       ['dob', 'DOB', 'date', null, '*'], ['gender', 'Gender', 'select', [['MALE', 'Male'], ['FEMALE', 'Female'], ['OTHER', 'Other']], '*'], ['status', 'Status', 'select', [['ACTIVE', 'Active'], ['TC_ISSUED', 'TC issued'], ['ALUMNI', 'Alumni']], '*'],
-      ['transportRouteId', 'Transport route (if the student uses the school bus)', 'ref', 'transport-routes'], ['address', 'Address', 'text']] },
+      ['transportRouteId', 'Transport route (if the student uses the school bus)', 'ref', 'transport-routes'], ['transportStop', 'Bus stop', 'custom', TransportStopSelect], ['address', 'Address', 'text']] },
   { key: 'teachers', module: 'TEACHERS', title: 'Staff', path: 'teachers', cols: ['photoUrl', 'staffId', 'name', 'staffCategory', 'phone', 'experienceYears', 'employmentStatus', 'basicSalary'], heads: { experienceYears: 'Experience (years)', employmentStatus: 'Working status', staffCategory: 'Category', photoUrl: 'Photo' },
     createRequest: body => api('/school/teachers/with-certificates', { method: 'POST', body }),
     render: { employmentStatus: i => ({ WORKING: 'Working', NOTICE_PERIOD: 'Notice period', RELIEVED: 'Relieved' }[i.employmentStatus] || 'Working'),
@@ -276,9 +280,11 @@ export const SCHOOL_MODULES = [
       invoiceTally: route => `${route.feeSummary?.fullyPaid || 0} paid · ${route.feeSummary?.partial || 0} partial · ${route.feeSummary?.unpaid || 0} unpaid`,
     },
     fields: [['name', 'Route', 'text', null, '*'], ['vehicleNo', 'Vehicle no', 'text'], ['driverName', 'Driver name', 'text'], ['driverPhone', 'Driver phone', 'text'],
+      ['driverUserId', 'Driver login (the driver shares live location from the app)', 'ref', 'drivers'],
       ['billingType', 'Billing cycle', 'select', [['MONTHLY', 'Monthly'], ['TERM', 'Term']], '*'],
       ['monthlyFee', 'Monthly fee', 'number', null, '*', values => (values.billingType || 'MONTHLY') === 'MONTHLY'],
-      ['termFee', 'Fee per term', 'number', null, '*', values => values.billingType === 'TERM']],
+      ['termFee', 'Fee per term', 'number', null, '*', values => values.billingType === 'TERM'],
+      ['stops', 'Stops', 'custom', StopPinsPanel], ['stopPoints', 'Stop places', 'hidden']],
     actions: [{ label: 'View students', perm: 'view', roles: ['SCHOOL_ADMIN', 'TEACHER'], defaultValues: route => ({ routeId: route._id }), fields: [['routeId', 'Route', 'hidden'], ['students', 'Students', 'custom', TransportStudentsPanel]], submit: () => Promise.resolve({}), done: 'Student list closed.' },
       { label: 'Generate invoices', roles: ['SCHOOL_ADMIN'], defaultValues: route => ({ billingType: route.billingType || 'MONTHLY' }), fields: [
       ['month', 'Month to bill', 'month', null, '*', values => values.billingType === 'MONTHLY'],

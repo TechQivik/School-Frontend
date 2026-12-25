@@ -6,7 +6,7 @@ import { humanize, useTenant } from '../common/ui'
 import { isSchoolAdminRole } from '../../utils/roles'
 import {
   LayoutDashboard, School, CreditCard, Layers, Settings, Users, CircleDollarSign,
-  GraduationCap, CalendarCheck, BookOpen, Bus, Wallet, Package, Clock3, ClipboardCheck, LogIn, Wrench,
+  GraduationCap, CalendarCheck, BookOpen, Bus, MapPin, Wallet, Package, Clock3, ClipboardCheck, LogIn, Wrench,
   MessageCircle, Bell, FileBarChart, ChevronDown, ChevronLeft,
   ShieldCheck, Lock, PenLine, Award, Sparkles, Palette
 } from 'lucide-react'
@@ -80,6 +80,7 @@ const schoolItems = [
       ['Fee structures', '/school/fee-structures', Wallet],
       ['Fee invoices', '/school/fee-invoices', Wallet],
       ['Transport', '/school/transport', Bus],
+      ['Live buses', '/school/live-buses', MapPin],
       ['Payroll', '/school/payroll', Wallet],
       ['Inventory', '/school/inventory', Package],
       ['Extra sessions', '/school/extra-sessions', Clock3],
@@ -141,6 +142,7 @@ const MODULE_OF = {
   'fee-structures': 'FEES',
   'fee-invoices': 'FEES',
   transport: 'TRANSPORT',
+  'live-buses': 'TRANSPORT',
   payroll: 'PAYROLL',
   inventory: 'INVENTORY',
   notifications: 'NOTIFICATIONS',
