@@ -7,6 +7,7 @@ import { useTenant } from '../common/ui'
 export default function MainLayout({ portal }) {
   const tenant = useTenant()
   const [theme, setTheme] = useState(tenant?.theme || 'BLUE')
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   useEffect(() => { setTheme(tenant?.theme || 'BLUE') }, [tenant?.theme])
   useEffect(() => {
     const updateTheme = event => setTheme(event.detail || 'BLUE')
@@ -23,8 +24,8 @@ export default function MainLayout({ portal }) {
     ...(branding.modalTextColor ? { '--school-modal-text': branding.modalTextColor } : {}),
     ...(branding.modalButtonColor ? { '--school-modal-button': branding.modalButtonColor } : {}),
   }
-  return <div className="app-shell" data-school-theme={theme} data-school-branding={hasBranding ? 'true' : undefined} style={brandingStyle}>
-    <Sidebar portal={portal} />
+  return <div className={`app-shell ${sidebarCollapsed ? 'sidebar-is-collapsed' : ''}`} data-school-theme={theme} data-school-branding={hasBranding ? 'true' : undefined} style={brandingStyle}>
+    <Sidebar portal={portal} collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(value => !value)} />
     <div className="main-area"><Header portal={portal} /><main className="page-content"><Outlet /></main></div>
   </div>
 }

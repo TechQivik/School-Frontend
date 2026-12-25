@@ -71,8 +71,19 @@ function MultiRefPicker({ source, sourceKey, items, value, onChange }) {
   </div>
 }
 
-function Input({ f, value, onChange, lookups, excludedValues = [], classId, minDate, maxDate }) {
+function Input({ f, value, onChange, lookups, excludedValues = [], classId, minDate, maxDate, values }) {
   const [key, , type, opts] = f
+  if (type === 'classByGrade') {
+    const src = REF_SOURCES[opts], items = lookups[opts]
+    const gradeKey = input => String(input || '').toLowerCase().replace(/\b(std|standard|grade|class)\b/g, '').replace(/(\d+)(st|nd|rd|th)\b/g, '$1').replace(/[^a-z0-9]/g, '')
+    if (items === undefined) return <select className="plain-input" disabled><option>Loading…</option></select>
+    const grade = gradeKey(values?.appliedClass)
+    const available = items.filter(item => grade && gradeKey(item.name) === grade)
+    return <select className="plain-input" value={value ?? ''} onChange={event => onChange(event.target.value)}>
+      <option value="">Select class / section</option>
+      {available.map(item => <option key={item._id} value={item._id}>{src.label(item)}</option>)}
+    </select>
+  }
   if (type === 'ref' || type === 'uniqueRef') {
     const src = REF_SOURCES[opts], items = lookups[opts]
     if (items === undefined) return <select className="plain-input" disabled><option>Loading…</option></select>
@@ -140,7 +151,11 @@ function Input({ f, value, onChange, lookups, excludedValues = [], classId, minD
 export default function FormFields({ fields, values, setValues, lookups }) {
   const set = (k, v) => setValues(s => {
     const next = { ...s, [k]: v }
-    if (k === 'classId' && Array.isArray(s.schedule)) {
+    if (k === 'appliedClass') {
+      const selected = (lookups.classes || []).find(item => String(item._id) === String(s.enrollClassId))
+      if (selected && String(selected.name).replace(/\D/g, '') !== String(v).replace(/\D/g, '')) next.enrollClassId = ''
+    }
+    if (k === 'classId' && Array.isArray(s.schedule) && s.schedule.length) {
       const subjects = lookups.subjects || []
       next.schedule = s.schedule.map(row => subjects.some(subject => String(subject.classId?._id || subject.classId || '') === String(v) && String(subject._id) === String(row.subjectId)) ? row : { ...row, subjectId: '' })
     }
@@ -162,12 +177,12 @@ export default function FormFields({ fields, values, setValues, lookups }) {
       return <div className="field-label" key={key}><span>{text}</span>
         {rows.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: cols, gap: 6 }}>{opts.map(sf => <span key={sf[0]} style={{ fontSize: 11, fontWeight: 700, color: '#64748b' }}>{sf[1]}</span>)}<span /></div>}
         {rows.map((r, i) => <div key={i} style={{ display: 'grid', gridTemplateColumns: cols, gap: 6, alignItems: 'center' }}>
-          {opts.map(sf => <Input key={sf[0]} f={sf} value={r[sf[0]]} onChange={v => setRow(i, sf[0], v)} lookups={lookups} classId={values.classId} minDate={sf[2] === 'date' && values.startDate ? values.startDate : undefined} maxDate={sf[2] === 'date' && values.endDate ? values.endDate : undefined}
+          {opts.map(sf => <Input key={sf[0]} f={sf} value={r[sf[0]]} onChange={v => setRow(i, sf[0], v)} lookups={lookups} classId={values.classId} values={values} minDate={sf[2] === 'date' && values.startDate ? values.startDate : undefined} maxDate={sf[2] === 'date' && values.endDate ? values.endDate : undefined}
             excludedValues={['uniqueRef', 'classSubject'].includes(sf[2]) ? rows.filter((_, j) => j !== i).map(row => row[sf[0]]) : []} />)}
           <button type="button" className="icon-button" title="Remove row" onClick={() => set(key, rows.filter((_, j) => j !== i))}>✕</button></div>)}
         <button type="button" className="secondary-button" style={{ height: 34 }} onClick={() => set(key, [...rows, {}])}>+ Add row</button>
       </div>
     }
-    return <label className="field-label" key={key}><span>{text}<Req r={req} /></span><Input f={f} value={values[key]} onChange={v => set(key, v)} lookups={lookups} classId={values.classId} /></label>
+    return <label className="field-label" key={key}><span>{text}<Req r={req} /></span><Input f={f} value={values[key]} onChange={v => set(key, v)} lookups={lookups} classId={values.classId} values={values} /></label>
   })
 }

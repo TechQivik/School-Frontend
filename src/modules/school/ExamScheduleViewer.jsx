@@ -1,4 +1,4 @@
-import { capWords, classLabel } from '../../utils/format'
+import { capWords, classLabel, fmtTime } from '../../utils/format'
 
 const fmt = v => v ? new Date(v).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 
@@ -18,7 +18,7 @@ export default function ExamScheduleViewer({ values, lookups }) {
     <div className="table-scroll"><table className="data-table">
       <thead><tr><th>S.No</th><th>Subject</th><th>Date</th><th>Time</th><th>Max marks</th><th>Min marks</th></tr></thead>
       <tbody>{rows.map((row, i) => <tr key={i}><td>{i + 1}</td><td><strong>{capWords(subjects.find(s => s._id === row.subjectId)?.name || 'Subject')}</strong></td><td>{fmt(row.date)}</td>
-        <td>{row.startTime && row.endTime ? `${row.startTime} – ${row.endTime}` : '—'}</td><td>{row.maxMarks ?? '—'}</td><td>{row.passMarks ?? '—'}</td></tr>)}</tbody>
+        <td>{row.startTime && row.endTime ? `${fmtTime(row.startTime).replace(' ', '')}-${fmtTime(row.endTime).replace(' ', '')}` : '—'}</td><td>{row.maxMarks ?? '—'}</td><td>{row.passMarks ?? '—'}</td></tr>)}</tbody>
     </table>{!rows.length && <div className="empty-state">No subjects added to this exam yet.</div>}</div>
   </div>
 }

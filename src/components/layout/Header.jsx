@@ -24,6 +24,7 @@ export default function Header({ portal }) {
   const [activeResult, setActiveResult] = useState(0)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [notifications, setNotifications] = useState([])
+  const dismissedNotificationIds = useRef(new Set())
   const [unreadCount, setUnreadCount] = useState(0)
   const [notificationsLoading, setNotificationsLoading] = useState(false)
   const [notificationsError, setNotificationsError] = useState('')
@@ -98,6 +99,8 @@ export default function Header({ portal }) {
   const canChat = portal === 'school' && isSchoolAdminRole(user) && tenant?.modules?.includes('CHAT') && tenant?.permissions?.CHAT?.includes('view')
   const [chatUnread, setChatUnread] = useState(0), [chatPopup, setChatPopup] = useState(null)
   const lastChatCount = useRef(null)
+  const [feedbackPopup, setFeedbackPopup] = useState(null)
+  const lastParentFeedbackId = useRef(null)
   const beep = () => { try {
     const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return
     const ctx = new Ctx(), t = ctx.currentTime
@@ -124,6 +127,30 @@ export default function Header({ portal }) {
     return () => clearInterval(timer)
   }, [canChat, checkChat])
   useEffect(() => { if (location.pathname.startsWith('/school/chat')) setChatPopup(null) }, [location.pathname])
+  const canReadFeedback = portal === 'school'
+    && tenant?.modules?.includes('FEEDBACK')
+    && tenant?.permissions?.FEEDBACK?.includes('view')
+  const checkParentFeedback = useCallback(async () => {
+    try {
+      const response = await api('/school/feedback?limit=100')
+      const latest = (response.data.items || []).filter(item => item.reporterRole === 'PARENT')
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0]
+      if (!latest) return
+      const previousId = lastParentFeedbackId.current
+      lastParentFeedbackId.current = String(latest._id)
+      if (previousId && previousId !== String(latest._id) && !location.pathname.startsWith('/school/feedback')) {
+        setFeedbackPopup({ from: latest.reporterUserId?.name || 'A parent', subject: latest.subject || 'New parent feedback', message: latest.message || '' })
+        beep()
+      }
+    } catch { /* feedback alerts are optional */ }
+  }, [location.pathname])
+  useEffect(() => {
+    if (!canReadFeedback) { lastParentFeedbackId.current = null; setFeedbackPopup(null); return undefined }
+    checkParentFeedback()
+    const timer = setInterval(checkParentFeedback, 20_000)
+    return () => clearInterval(timer)
+  }, [canReadFeedback, checkParentFeedback])
+  useEffect(() => { if (location.pathname.startsWith('/school/feedback')) setFeedbackPopup(null) }, [location.pathname])
   const lowStockCount = lowStock?.count || 0
   const alertCount = unreadCount + lowStockCount
   const canReadAlerts = canReadNotifications || canReadLowStock
@@ -136,7 +163,7 @@ export default function Header({ portal }) {
         api('/school/notifications?limit=100'),
         api('/school/notifications/unread-count'),
       ])
-      setNotifications(response.data.items)
+      setNotifications((response.data.items || []).filter(item => !dismissedNotificationIds.current.has(String(item._id))))
       setUnreadCount(unreadResponse.data.count)
     } catch (error) {
       setNotificationsError(error.message)
@@ -194,6 +221,8 @@ export default function Header({ portal }) {
       }
       setReadingId('')
     }
+    dismissedNotificationIds.current.add(String(item._id))
+    setNotifications(items => items.filter(notification => String(notification._id) !== String(item._id)))
     setNotificationsOpen(false)
     navigate('/school/notifications')
   }
@@ -236,6 +265,15 @@ export default function Header({ portal }) {
           <span className="chat-popup-from">{chatPopup.from}{chatPopup.student ? ` · ${chatPopup.student}` : ''}</span>
           <p>{chatPopup.text.length > 160 ? chatPopup.text.slice(0, 160) + '…' : chatPopup.text}</p>
           <div className="chat-popup-actions"><button type="button" className="secondary-button" onClick={() => setChatPopup(null)}>Later</button><button type="button" className="primary-button" onClick={() => { setChatPopup(null); navigate('/school/chat') }}>Open chat</button></div>
+        </div>
+      </div>}
+      {feedbackPopup && <div className="chat-popup-backdrop" role="alertdialog" aria-label="New parent feedback">
+        <div className="chat-popup">
+          <div className="chat-popup-icon"><MessageCircle size={22} /></div>
+          <strong>New parent feedback</strong>
+          <span className="chat-popup-from">{feedbackPopup.from} · {feedbackPopup.subject}</span>
+          <p>{feedbackPopup.message.length > 160 ? `${feedbackPopup.message.slice(0, 160)}…` : feedbackPopup.message || 'A parent has submitted feedback.'}</p>
+          <div className="chat-popup-actions"><button type="button" className="secondary-button" onClick={() => setFeedbackPopup(null)}>Later</button><button type="button" className="primary-button" onClick={() => { setFeedbackPopup(null); navigate('/school/feedback') }}>Review feedback</button></div>
         </div>
       </div>}
       <div className="notification-wrap" ref={notificationWrapRef}>

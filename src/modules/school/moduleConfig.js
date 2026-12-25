@@ -56,6 +56,7 @@ const AUDIENCES = [['ALL', 'Everyone'], ['PARENTS', 'Parents'], ['TEACHERS', 'Te
 const MEET_AUDIENCES = [['ALL', 'All'], ['PARENTS', 'Parents'], ['TEACHERS', 'Teachers'], ['STUDENTS', 'Students']]
 const DAYS_OF_WEEK = [['MONDAY', 'Monday'], ['TUESDAY', 'Tuesday'], ['WEDNESDAY', 'Wednesday'], ['THURSDAY', 'Thursday'], ['FRIDAY', 'Friday'], ['SATURDAY', 'Saturday'], ['SUNDAY', 'Sunday']]
 const toIsoDateTime = value => value ? new Date(value).toISOString() : value
+const localDate = () => { const date = new Date(); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` }
 
 export const SCHOOL_MODULES = [
   { key: 'students', module: 'STUDENTS', title: 'Students', path: 'students', cols: ['photoUrl', 'admissionNo', 'name', 'classId', 'parentName', 'parentPhone', 'gender', 'status'], heads: { parentName: 'Parent', parentPhone: 'Parent mobile', photoUrl: 'Photo' }, lookups: ['classes'],
@@ -109,8 +110,8 @@ export const SCHOOL_MODULES = [
       ['status', 'Status', 'select', [['APPLIED', 'Applied'], ['SHORTLISTED', 'Shortlisted'], ['APPROVED', 'Approved'], ['REJECTED', 'Rejected'], ['ENROLLED', 'Enrolled (creates the student)']]],
       // Enrolled creates the student record; asked only the first time (an already enrolled applicant keeps its student)
       ['enrollAdmissionNo', 'Admission No (for the new student)', 'text', null, '*', v => v.status === 'ENROLLED' && !v.studentId],
-      ['enrollClassId', 'Class / section (for the new student)', 'ref', 'classes', '*', v => v.status === 'ENROLLED' && !v.studentId]],
-    actions: [{ label: 'Enroll', show: i => i.status === 'APPROVED', fields: [['admissionNo', 'Admission No', 'text', null, '*'], ['classId', 'Class', 'ref', 'classes', '*']], submit: (i, v) => api(`/school/admissions/${i._id}/enroll`, { method: 'POST', body: v }), done: 'Student enrolled.' }] },
+      ['enrollClassId', 'Class / section (for the new student)', 'classByGrade', 'classes', '*', v => v.status === 'ENROLLED' && !v.studentId]],
+    actions: [{ label: 'Enroll', show: i => i.status === 'APPROVED', defaultValues: i => ({ appliedClass: i.appliedClass }), fields: [['appliedClass', 'Applied class', 'hidden', null, null, () => false], ['admissionNo', 'Admission No', 'text', null, '*'], ['classId', 'Class / section', 'classByGrade', 'classes', '*']], submit: (i, v) => api(`/school/admissions/${i._id}/enroll`, { method: 'POST', body: v }), done: 'Student enrolled.' }] },
   { key: 'academic-years', module: 'ACADEMIC_YEAR', title: 'Academic years', path: 'academic-years', cols: ['name', 'startDate', 'endDate', 'isCurrent'], fields: [['name', 'Name (2026-27)', 'text', null, '*'], ['startDate', 'Start', 'date', null, '*'], ['endDate', 'End', 'date', null, '*'], ['isCurrent', 'Current year', 'checkbox']] },
   { key: 'classes', module: 'CLASSES', title: 'Classes & boards', path: 'classes', cols: ['name', 'section', 'group', 'board', 'academicYearId', 'classTeacherId', 'capacity'], heads: { name: 'Class', group: 'Group', classTeacherId: 'Class teacher' },
     render: { name: i => (CLASS_OPTIONS.find(([v]) => v === i.name) || [, capWords(i.name)])[1], group: i => i.group || '—',
@@ -129,7 +130,7 @@ export const SCHOOL_MODULES = [
       const name = i.assignedTeacherName || i.teacherName || (assigned && typeof assigned === 'object' ? assigned.name : '') || linked?.name
       return capWords(name) || (typeof assigned === 'string' && !/^[a-f\d]{24}$/i.test(assigned) ? capWords(assigned) : '—')
     } },
-    fields: [['classId', 'Class', 'ref', 'classes', '*'], ['subjectId', 'Subject (subjects of the chosen class)', 'classSubject', 'subjects'], ['assignedTeacherId', 'Assigned teacher', 'custom', HomeworkTeacherPicker, '*'], ['title', 'Title', 'text', null, '*'], ['description', 'Description', 'text'], ['dueDate', 'Due date', 'date']] },
+    fields: [['classId', 'Class', 'ref', 'classes', '*'], ['subjectId', 'Subject (subjects of the chosen class)', 'classSubject', 'subjects', '*'], ['assignedTeacherId', 'Assigned teacher', 'custom', HomeworkTeacherPicker, '*'], ['title', 'Title', 'text', null, '*'], ['description', 'Description', 'text'], ['dueDate', 'Due date', 'date']] },
   { key: 'daily-activities', module: 'DAILY_ACTIVITIES', title: 'Daily activities', path: 'daily-activities', cols: ['title', 'classId', 'date', 'notes'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['title', 'Title', 'text', null, '*'], ['date', 'Date', 'date'], ['notes', 'Notes', 'text']] },
   { key: 'leaves', branchFromStudent: true, createRoles: ['TEACHER', 'PARENT', 'STUDENT'], editRoles: ['SCHOOL_ADMIN', 'TEACHER', 'PARENT', 'STUDENT'], deleteRoles: ['SCHOOL_ADMIN', 'TEACHER', 'PARENT', 'STUDENT'], listQueryForUser: user => user.role === 'TEACHER' ? 'applicantType=STAFF' : '', module: 'LEAVE', title: 'Leave', path: 'leaves', cols: ['applicantType', 'applicantId', 'leaveType', 'academicYearId', 'classId', 'fromDate', 'toDate', 'fromTime', 'toTime', 'durationHours', 'reason', 'status'],
     heads: { applicantType: 'Type', applicantId: 'Name', academicYearId: 'Academic year', classId: 'Class' },
@@ -162,7 +163,8 @@ export const SCHOOL_MODULES = [
       toTime: i => i.toTime || '—',
       durationHours: i => i.durationHours == null ? '—' : `${i.durationHours} hour(s)`,
     },
-    validate: v => v.fromDate && v.toDate && v.toDate < v.fromDate ? 'The "To" date cannot be before the "From" date.' : '',
+    validate: v => v.fromDate && v.toDate && v.toDate < v.fromDate ? 'The "To" date cannot be before the "From" date.'
+      : ['OD', 'PERMISSION'].includes(v.leaveType) && v.fromDate && v.fromDate <= localDate() ? 'On-duty and permission requests must be submitted before the requested date.' : '',
     defaults: { leaveType: 'LEAVE' },
     fields: [['applicantType', 'Leave for', 'hidden'], ['academicYearId', 'Academic year', 'hidden'], ['classId', 'Class', 'hidden'], ['applicantId', 'Student / Staff', 'custom', LeaveApplicantPicker, '*'],
       ['leaveType', 'Request type', 'select', [['LEAVE', 'Leave'], ['OD', 'On duty (OD)'], ['PERMISSION', 'Permission']], '*', v => v.applicantType === 'STAFF' || v.applicantType === 'STUDENT'],

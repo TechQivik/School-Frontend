@@ -17,7 +17,21 @@ export default function SchoolDashboardPage() {
   const [d, setD] = useState(null), [err, setErr] = useState(''), [branches, setBranches] = useState([]), [branchId, setBranchId] = useState('')
   const [attTab, setAttTab] = useState('STUDENT')   // Today's attendance: Students / Staff tabs
   useEffect(() => { api('/branches').then(r => setBranches(r.data.items)).catch(() => {}) }, [])
-  const load = useCallback((quiet = false) => { if (!quiet) setD(null); return api(`/school/dashboard${branchId ? `?branchId=${branchId}` : ''}`).then(r => { setD(r.data); setErr('') }).catch(e => setErr(e.message)) }, [branchId])
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setD(null)
+    try {
+      const response = await api(`/school/dashboard${branchId ? `?branchId=${branchId}` : ''}`)
+      const data = { ...response.data }
+      if (data.teachers === undefined) {
+        try {
+          const teachers = await api(`/school/teachers?limit=1${branchId ? `&branchId=${branchId}` : ''}`)
+          data.teachers = teachers.data.pagination?.total ?? teachers.data.items.length
+        } catch { /* the dashboard can still render when staff access is restricted */ }
+      }
+      setD(data)
+      setErr('')
+    } catch (error) { setErr(error.message) }
+  }, [branchId])
   useEffect(() => { load(); const t = setInterval(() => load(true), 60000); return () => clearInterval(t) }, [load])
 
   if (!d) return <div className="dashboard-page"><PageHeader title="School dashboard" description="Loading…" />

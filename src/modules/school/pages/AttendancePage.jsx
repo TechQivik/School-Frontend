@@ -7,6 +7,7 @@ import { Download, FileSpreadsheet, History, Lock, Upload } from 'lucide-react'
 import BulkImportPanel from '../BulkImportPanel'
 
 const today = () => new Date().toISOString().slice(0, 10)
+const staffLockDate = () => { const date = new Date(); date.setDate(date.getDate() - 30); return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` }
 const monthStart = () => today().slice(0, 8) + '01'
 const TONE = { PRESENT: ['#16825a', '#e7f7ef'], ABSENT: ['#c53030', '#fdecec'] }
 const SESSIONS = [['fn', 'Forenoon'], ['an', 'Afternoon']]
@@ -85,7 +86,9 @@ export default function AttendancePage({ type = 'STUDENT' }) {
   useEffect(() => { setOk(''); load() }, [load])
 
   const people = sheet?.people || []
-  const canMark = canCreate && !sheet?.locked   // staff attendance older than 30 days is locked
+  const staffDateLocked = !isStudent && date < staffLockDate()
+  const dateLocked = !!sheet?.locked || staffDateLocked
+  const canMark = canCreate && !dateLocked
   const counts = useMemo(() => {
     const c = { PRESENT: 0, ABSENT: 0, PARTIAL: 0, none: 0 }
     people.forEach(p => { const m = marks[p.personId]; if (m) c[kind(m)]++; else c.none++ })
@@ -109,6 +112,7 @@ export default function AttendancePage({ type = 'STUDENT' }) {
     confirmTitle: 'Replace attendance sheets',
     confirmLabel: 'Import attendance',
     validate: row => !/^\d{4}-\d{2}-\d{2}$/.test(row.date) || Number.isNaN(Date.parse(`${row.date}T00:00:00Z`)) || new Date(`${row.date}T00:00:00Z`).toISOString().slice(0, 10) !== row.date ? 'Date must be a valid date in YYYY-MM-DD format.'
+      : !isStudent && row.date < staffLockDate() ? 'Staff attendance older than 30 days cannot be edited.'
       : isStudent && !row.classId ? 'Choose a class for student attendance.'
         : '',
     importRows: async (records, selectedBranchId, activeLookups) => {
@@ -194,6 +198,7 @@ export default function AttendancePage({ type = 'STUDENT' }) {
 
       {tab === 'mark' && <>
         {sheet?.locked && <div className="att-lock-note"><Lock size={15} /> Staff attendance older than {sheet.lockDays || 30} days is locked. You can view it but not change it.</div>}
+          {dateLocked && <div className="att-lock-note"><Lock size={15} /> Staff attendance older than {sheet?.lockDays || 30} days is locked. You can view it but not change it.</div>}
         {sheet && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 12 }}>
             {pill(`Present: ${counts.PRESENT}`, ...TONE.PRESENT)}{pill(`Absent: ${counts.ABSENT}`, ...TONE.ABSENT)}{pill(`One session: ${counts.PARTIAL}`, '#c2710c', '#fff3e0')}{pill(`Not marked: ${counts.none}`, '#475569', '#eef2f9')}
@@ -210,7 +215,7 @@ export default function AttendancePage({ type = 'STUDENT' }) {
                 style={{ height: 28, padding: '0 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, cursor: canMark ? 'pointer' : 'default', border: `1px solid ${on ? c : '#dbe4f2'}`, background: on ? bg : '#fff', color: on ? c : '#94a3b8' }}>{on ? '✓ ' : ''}{text}</button> })}</div>}
               {m && <span style={{ fontSize: 11, color: '#64748b' }}>{describe(m)}</span>}</div></td></tr> })}</tbody></table></div>}
         {!!people.length && (canMark ? <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}><button className="primary-button" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save attendance'}</button></div>
-          : <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 12 }}>{sheet?.locked ? 'This day is locked (older than 30 days).' : 'You can view attendance but you do not have permission to mark it.'}</p>)}
+            : <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 12 }}>{dateLocked ? 'This day is locked (older than 30 days).' : 'You can view attendance but you do not have permission to mark it.'}</p>)}
         {sheet?.marked && <div className="att-history">
           <button type="button" className="att-history-toggle" onClick={() => setHistoryOpen(o => !o)}><History size={15} /> Attendance history · created {when(sheet.createdAt)}{sheet.updatedAt && sheet.updatedAt !== sheet.createdAt ? ` · last changed ${when(sheet.updatedAt)}` : ''} <span>{historyOpen ? 'Hide' : 'Show'}</span></button>
           {historyOpen && (!sheet.history?.length ? <p className="muted-line">No change history saved for this day yet (sheets saved before this update have only the created and last-changed time).</p>

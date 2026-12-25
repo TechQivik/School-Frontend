@@ -16,6 +16,24 @@ import LeaveDuplicateSettings from './LeaveDuplicateSettings'
 const allFields = fs => fs.flatMap(f => f[2] === 'lines' ? [f, ...f[3]] : [f])
 const btn = { height: 32, padding: '0 12px', fontSize: 12 }
 const BULK_IMPORT_KEYS = new Set(['students', 'teachers', 'parents', 'classes', 'subjects', 'admissions', 'exams', 'fee-structures', 'fee-invoices', 'transport', 'inventory', 'extra-curricular', 'events'])
+const examClassIds = exam => (exam.classIds?.length ? exam.classIds : exam.classId ? [exam.classId] : []).map(value => String(value?._id || value))
+const examDate = value => String(value || '').slice(0, 10)
+const examDateConflict = (values, exams, currentId) => {
+  const classes = (values.classIds?.length ? values.classIds : values.classId ? [values.classId] : []).map(value => String(value?._id || value))
+  if (!classes.length) return ''
+  const chosenDates = [values.startDate, values.endDate, ...(values.schedule || []).map(row => row.date)].filter(Boolean).map(examDate)
+  const start = examDate(values.startDate), end = examDate(values.endDate)
+  const conflict = exams.find(exam => {
+    if (String(exam._id) === String(currentId)) return false
+    if (!classes.some(id => examClassIds(exam).includes(id))) return false
+    const existingStart = examDate(exam.startDate), existingEnd = examDate(exam.endDate)
+    const existingDates = (exam.schedule || []).map(row => examDate(row.date)).filter(Boolean)
+    const dateMatches = chosenDates.some(date => (existingStart && existingEnd && date >= existingStart && date <= existingEnd) || existingDates.includes(date))
+    const rangesOverlap = start && end && existingStart && existingEnd && start <= existingEnd && end >= existingStart
+    return dateMatches || rangesOverlap
+  })
+  return conflict ? `This class already has an examination scheduled on or during ${conflict.name}. Choose different dates.` : ''
+}
 
 export default function ModulePage({ cfg }) {
   const confirm = useConfirm()
@@ -31,6 +49,7 @@ export default function ModulePage({ cfg }) {
   const [dlg, setDlg] = useState(null) // { mode: create | edit | action | header, item?, action?, header?, title }
   const [form, setForm] = useState({}), [formErr, setFormErr] = useState(''), [busy, setBusy] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
+  const [examRows, setExamRows] = useState([])
 
   const refSources = useMemo(() => [...new Set([...[...allFields(cfg.fields), ...(cfg.actions || []).flatMap(a => allFields(a.fields || [])), ...(cfg.headerActions || []).flatMap(h => allFields(h.fields || []))].filter(f => ['ref', 'multiRef', 'uniqueRef'].includes(f[2])).map(f => f[3]), ...(cfg.filters || []).filter(f => f[2] === 'ref').map(f => f[3]), ...(cfg.lookups || [])])], [cfg])
   useEffect(() => { setPage(1); setQ(''); setFilters({}); setItems([]); setErr(''); setOk(''); setDlg(null); setBulkOpen(false) }, [cfg.path])
@@ -65,6 +84,21 @@ export default function ModulePage({ cfg }) {
   const load = useCallback(() => api(`/school/${cfg.path}?limit=15&page=${page}${q ? `&q=${encodeURIComponent(q)}` : ''}${filterQuery}${listQuery ? `&${listQuery}` : ''}`)
     .then(r => { setItems(r.data.items); setPagination(r.data.pagination); setErr('') }).catch(e => { setItems([]); setPagination(null); setErr(e.message) }), [cfg.path, page, q, filterQuery, listQuery])
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
+  useEffect(() => {
+    if (cfg.key !== 'exams') { setExamRows([]); return undefined }
+    let active = true
+    const loadExams = async () => {
+      try {
+        const first = await api('/school/exams?limit=100')
+        const rows = [...first.data.items]
+        const pages = first.data.pagination?.pages || 1
+        for (let pageNumber = 2; pageNumber <= pages; pageNumber++) rows.push(...(await api(`/school/exams?limit=100&page=${pageNumber}`)).data.items)
+        if (active) setExamRows(rows)
+      } catch { if (active) setExamRows([]) }
+    }
+    loadExams()
+    return () => { active = false }
+  }, [cfg.key])
 
   const fieldOf = key => allFields(cfg.fields).find(x => x[0] === key)
   const cell = (key, v, row) => {
@@ -115,12 +149,14 @@ export default function ModulePage({ cfg }) {
       (Number(form.toTime.slice(0, 2)) * 60 + Number(form.toTime.slice(3, 5)))
         - (Number(form.fromTime.slice(0, 2)) * 60 + Number(form.fromTime.slice(3, 5))))
     : ''
+  const examConflict = cfg.key === 'exams' && dlg ? examDateConflict(form, examRows, dlg.item?._id) : ''
   const submit = async e => {
     e.preventDefault(); setFormErr('')
     if (dlg.mode === 'view') return setDlg(null)
     const shown = fields.filter(f => !f[5] || f[5](form))   // fields hidden by their showIf are neither required nor sent
     const missing = shown.find(([k, , t, , req]) => req === '*' && !(dlg.mode === 'edit' && cfg.optionalOnEdit?.includes(k)) && t !== 'lines' && (form[k] === undefined || form[k] === '' || (['multiRef', 'multiSelect'].includes(t) && !form[k]?.length)))
     if (missing) return setFormErr(`${missing[1].replace(/ \(.*\)$/, '')} is required.`)
+    if (examConflict) return setFormErr(examConflict)
     let body = clean(shown, form)
     if (cfg.key === 'leaves' && body.leaveType === 'PERMISSION') body.toDate = body.fromDate
     const invalid = dlg.mode === 'edit' || dlg.mode === 'create' ? cfg.validate?.(body) : ''
@@ -185,6 +221,7 @@ export default function ModulePage({ cfg }) {
       <form onSubmit={submit}>
         {dlg.mode === 'create' && branches.length > 1 && !cfg.branchFromStudent && !cfg.branchFromSelection && <label className="field-label">Branch<select className="plain-input" value={form.branchId || branches[0]._id} onChange={e => setForm({ ...form, branchId: e.target.value })}>{branches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}</select></label>}
         <FormFields fields={visibleFields} values={form} setValues={setForm} lookups={lookups} />
+        {examConflict && <ErrorBox msg={examConflict} />}
         {permissionHours && <p className="muted-line" style={{ margin: '8px 0' }}>Calculated permission duration: <strong>{permissionHours}</strong></p>}
         <ErrorBox msg={formErr} />
         <div className="modal-actions">{dlg.mode !== 'view' && <button type="button" className="secondary-button" onClick={() => setDlg(null)}>Cancel</button>}<button className={dlg.mode === 'view' ? 'secondary-button' : 'primary-button'} disabled={busy}>{dlg.mode === 'view' ? 'Close' : busy ? 'Saving…' : dlg.mode === 'edit' ? 'Update' : dlg.mode === 'create' ? 'Save' : 'Confirm'}</button></div>

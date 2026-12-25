@@ -1,6 +1,5 @@
 
 import { NavLink } from 'react-router-dom'
-import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { humanize, useTenant } from '../common/ui'
 import { isSchoolAdminRole } from '../../utils/roles'
@@ -227,8 +226,7 @@ export function getQuickSearchItems(portal, role, tenant) {
   return [...baseItems, ...screenItems, ...customItems]
 }
 
-export default function Sidebar({ portal }) {
-  const [collapsed, setCollapsed] = useState(false)
+export default function Sidebar({ portal, collapsed, onToggle }) {
 
   const tenant = useTenant()
   const mods = portal === 'school' ? tenant?.modules : null
@@ -386,7 +384,7 @@ export default function Sidebar({ portal }) {
 
       <button
         className="collapse-btn"
-        onClick={() => setCollapsed(!collapsed)}
+        onClick={onToggle}
         aria-label="Toggle sidebar"
       >
         {collapsed

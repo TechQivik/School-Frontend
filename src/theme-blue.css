@@ -185,7 +185,7 @@ h1,h2,h3,.brand-name,.stat-value,.page-heading h1{font-family:'Manrope','Plus Ja
 .modal-backdrop{overflow-y:auto;overscroll-behavior:contain}
 .modal-card{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
 .modal-heading{position:sticky;top:-23px;z-index:2;background:#fff;padding-top:1px}
-.modal-actions{position:sticky;bottom:-23px;z-index:2;background:#fff;padding:10px 0 2px}
+.modal-actions{position:sticky;bottom:0;z-index:2;background:#fff;padding:10px 0 2px}
 .app-shell[data-school-theme="GREEN"],.app-shell[data-school-theme="VIOLET"],.app-shell[data-school-theme="ROSE"],.app-shell[data-school-theme="AMBER"]{background:var(--school-background,var(--bg));color:var(--school-text,var(--ink))}
 .app-shell[data-school-theme="BLUE"]{background:var(--school-background,var(--bg));color:var(--school-text,var(--ink))}
 .app-shell[data-school-branding="true"] .main-area{background:var(--school-background,var(--bg))}
@@ -207,6 +207,12 @@ h1,h2,h3,.brand-name,.stat-value,.page-heading h1{font-family:'Manrope','Plus Ja
 .modal-backdrop .modal-heading h2,.modal-backdrop .modal-heading p,.modal-backdrop .modal-card .field-label,.modal-backdrop .modal-card p{color:var(--school-modal-text,var(--ink))}
 .modal-backdrop .modal-card .primary-button{background:var(--school-modal-button,#1d63ed);border-color:var(--school-modal-button,#1d63ed)}
 .modal-backdrop .modal-card .secondary-button{color:var(--school-modal-button,#1d63ed);border-color:color-mix(in srgb,var(--school-modal-button,#1d63ed) 35%,#fff)}
+
+.sidebar.sidebar-collapsed{width:78px}
+.sidebar-is-collapsed .main-area{margin-left:78px}
+.data-table td.sno-col{color:inherit}
+@media(max-width:1150px){.sidebar.sidebar-collapsed{width:78px}.sidebar-is-collapsed .main-area{margin-left:78px}}
+@media(max-width:650px){.sidebar.sidebar-collapsed{width:68px}.sidebar-is-collapsed .main-area{margin-left:68px}}
 @keyframes login-arrive{from{opacity:0}to{opacity:1}}
 @keyframes login-card-arrive{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes workspace-arrive{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
