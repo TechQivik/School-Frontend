@@ -1,5 +1,6 @@
 // School features: Government records (UDISE+ / APAAR), Online admission, Data privacy (DPDP Act 2023), WhatsApp alerts.
 import { useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { api, downloadFile } from '../../../api/client'
 import PageHeader from '../../../components/common/PageHeader'
 
@@ -10,6 +11,8 @@ const fmt = d => d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month
 
 export default function FeatureSettingsPage() {
   const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('tab') || 'gov')
+  const loc = useLocation()
+  useEffect(() => { const t = new URLSearchParams(loc.search).get('tab'); if (t) setTab(t) }, [loc.search])
   const [s, setS] = useState(null), [err, setErr] = useState(''), [ok, setOk] = useState(''), [busy, setBusy] = useState(false)
   const load = () => api('/school/feature-settings').then(r => setS(r.data)).catch(e => setErr(e.message))
   useEffect(() => { load() }, [])

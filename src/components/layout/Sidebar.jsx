@@ -170,6 +170,16 @@ const MODULE_OF = {
   'report-card-design': 'EXAMS',
 
 }
+// Plan modules that have their own built-in page (instead of an empty "custom module" screen).
+const BUILT_IN_LINKS = {
+  ONLINE_ADMISSION: ['Online admission', '/school/features?tab=admission'],
+  AI_ASSISTANT: ['AI assistant', '/school/ai'],
+  ONLINE_PAYMENT: ['Online payment (fee invoices)', '/school/fee-invoices'],
+  GROUP_MASTER: ['Group master', '/school/groups'],
+  groupmaster: ['Group master', '/school/groups'],
+}
+// Plan switches that work inside other screens and have no page of their own.
+const HIDDEN_PLAN_MODULES = new Set(['WEBSITE', 'NOTIFICATIONS'])
 const MENU_REQUIRES_VIEW = {
   attendance: ['STUDENTS'],
   promotions: ['EXAMS'],
@@ -226,7 +236,12 @@ export function getQuickSearchItems(portal, role, tenant) {
   const knownModuleKeys = new Set(Object.values(MODULE_OF))
   const customItems = [...modules].filter(key => !knownModuleKeys.has(key) && !(tenant?.moduleScreens?.[key] || []).length)
     .filter(key => tenant?.permissions?.[key]?.includes('view'))
-    .map(key => ({ label: tenant?.moduleLabels?.[key] || humanize(key), path: `/school/modules/${encodeURIComponent(key)}`, group: 'Additional modules' }))
+    .filter(key => !HIDDEN_PLAN_MODULES.has(key))
+    .map(key => {
+      const label = tenant?.moduleLabels?.[key] || humanize(key)
+      const link = BUILT_IN_LINKS[key] || BUILT_IN_LINKS[normalizeMenuLabel(label)]
+      return { label: link?.[0] || label, path: link?.[1] || `/school/modules/${encodeURIComponent(key)}`, group: 'Additional modules' }
+    })
   return [...baseItems, ...screenItems, ...customItems]
 }
 
@@ -251,12 +266,11 @@ export default function Sidebar({ portal, collapsed, onToggle }) {
   ]
 
   const knownModuleKeys = new Set(Object.values(MODULE_OF))
-  const customItems = (mods || []).filter(key => !knownModuleKeys.has(key) && !(tenant?.moduleScreens?.[key] || []).length).map(key => [
-    tenant?.moduleLabels?.[key] || humanize(key),
-    `/school/modules/${encodeURIComponent(key)}`,
-    Package,
-    key
-  ])
+  const customItems = (mods || []).filter(key => !knownModuleKeys.has(key) && !(tenant?.moduleScreens?.[key] || []).length && !HIDDEN_PLAN_MODULES.has(key)).map(key => {
+    const label = tenant?.moduleLabels?.[key] || humanize(key)
+    const link = BUILT_IN_LINKS[key] || BUILT_IN_LINKS[normalizeMenuLabel(label)]
+    return [link?.[0] || label, link?.[1] || `/school/modules/${encodeURIComponent(key)}`, Package, key]
+  })
   const screenGroups = Object.entries(tenant?.moduleScreens || {}).flatMap(([moduleKey, screens]) => {
     const activeScreens = getUniqueModuleScreens(moduleKey, screens)
     return activeScreens.length ? [{

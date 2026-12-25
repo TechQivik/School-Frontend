@@ -35,6 +35,7 @@ import StudentPromotionPage from './modules/school/pages/StudentPromotionPage'
 import FinancePage from './modules/super-admin/finance/FinancePage'
 import FeatureSettingsPage from './modules/school/pages/FeatureSettingsPage'
 import IdCardsPage from './modules/school/pages/IdCardsPage'
+import AiAssistantPage from './modules/school/pages/AiAssistantPage'
 import ApplyPage from './modules/public/ApplyPage'
 import PrivacyPage from './modules/public/PrivacyPage'
 import { ConfirmProvider } from './components/common/ConfirmProvider'
@@ -67,6 +68,7 @@ export default function App() {
       <Route path="/school/dashboard" element={<SchoolDashboardPage />} />
       <Route path="/school/features" element={<FeatureSettingsPage />} />
       <Route path="/school/id-cards" element={<IdCardsPage />} />
+      <Route path="/school/ai" element={<AiAssistantPage />} />
       {SCHOOL_MODULES.filter(m => m.module !== 'TIMETABLE').map(m => <Route key={m.key} path={`/school/${m.key}`} element={<ModulePage cfg={m} />} />)}
       <Route path="/school/student-leave-requests" element={<ModulePage cfg={STUDENT_LEAVE_REQUESTS} />} />
       <Route path="/school/staff-leave-requests" element={<ModulePage cfg={STAFF_LEAVE_REQUESTS} />} />
