@@ -1,7 +1,7 @@
 // Live buses: every route's bus on a Google map, refreshed every 5 seconds.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../api/client'
-import { mapConfig, loadGoogleMaps, busIcon, dotIcon, schoolIcon, glide, STATUS_TEXT, STATUS_COLOR } from '../../../lib/googleMaps'
+import { mapConfig, loadGoogleMaps, busIcon, dotIcon, schoolIcon, glide, startPlace, STATUS_TEXT, STATUS_COLOR } from '../../../lib/googleMaps'
 
 const ORDER = { ON_THE_WAY: 0, STARTING: 1, NO_SIGNAL: 2, REACHED_SCHOOL: 3, ENDED: 4, NOT_STARTED: 5 }
 const ago = s => s == null ? '—' : s < 60 ? `${s} sec ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`
@@ -23,10 +23,12 @@ export default function LiveBusesPage() {
   // map, once
   useEffect(() => {
     let live = true
-    mapConfig().then(c => loadGoogleMaps(c.googleMapsKey)).then(maps => {
+    mapConfig().then(async c => {
+      const maps = await loadGoogleMaps(c.googleMapsKey)
+      const start = await startPlace(c)   // the school (gate, else its address), else this device
       if (!live || !mapDiv.current) return
       gm.current = maps
-      map.current = new maps.Map(mapDiv.current, { center: { lat: 13.0827, lng: 80.2707 }, zoom: 12, mapTypeControl: false, streetViewControl: false, fullscreenControl: true, clickableIcons: false })
+      map.current = new maps.Map(mapDiv.current, { center: { lat: start.lat, lng: start.lng }, zoom: start.zoom, mapTypeControl: false, streetViewControl: false, fullscreenControl: true, clickableIcons: false })
       setMapErr(''); setItems(x => x ? [...x] : x)
     }).catch(e => live && setMapErr(e.message))
     return () => { live = false }

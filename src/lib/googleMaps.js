@@ -60,3 +60,32 @@ export const STATUS_TEXT = {
   REACHED_SCHOOL: 'Reached school', ENDED: 'Trip ended',
 }
 export const STATUS_COLOR = { NOT_STARTED: '#94a3b8', STARTING: '#0ea5e9', ON_THE_WAY: '#16a34a', NO_SIGNAL: '#f59e0b', REACHED_SCHOOL: '#7c3aed', ENDED: '#64748b' }
+
+// Finds a place by name/address with OpenStreetMap (free, no key). Used only to centre the map
+// near the school before its gate is pinned, and for the "Find area" box.
+const geoCache = {}
+export async function findPlace(q) {
+  q = String(q || '').trim()
+  if (!q) return null
+  if (q in geoCache) return geoCache[q]
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=in&q=${encodeURIComponent(q)}`, { headers: { Accept: 'application/json' } })
+    const j = await r.json()
+    geoCache[q] = j?.[0] ? { lat: +j[0].lat, lng: +j[0].lon } : null
+  } catch { geoCache[q] = null }
+  return geoCache[q]
+}
+
+/** Where to open the map: the school gate, else the school's address/city, else this device's location. */
+export async function startPlace(cfg = {}) {
+  if (cfg.schoolLocation) return { ...cfg.schoolLocation, zoom: 15 }
+  for (const q of [cfg.schoolAddress, cfg.schoolName && cfg.schoolCity ? `${cfg.schoolName}, ${cfg.schoolCity}` : '', cfg.schoolCity]) {
+    const p = await findPlace(q)
+    if (p) return { ...p, zoom: q === cfg.schoolCity ? 12 : 15 }
+  }
+  const here = await new Promise(res => {
+    if (!navigator.geolocation) return res(null)
+    navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null), { timeout: 6000, maximumAge: 600000 })
+  })
+  return here ? { ...here, zoom: 14 } : { lat: 22.5, lng: 79, zoom: 5 }   // India
+}

@@ -284,7 +284,7 @@ export const SCHOOL_MODULES = [
       ['billingType', 'Billing cycle', 'select', [['MONTHLY', 'Monthly'], ['TERM', 'Term']], '*'],
       ['monthlyFee', 'Monthly fee', 'number', null, '*', values => (values.billingType || 'MONTHLY') === 'MONTHLY'],
       ['termFee', 'Fee per term', 'number', null, '*', values => values.billingType === 'TERM'],
-      ['stops', 'Stops', 'custom', StopPinsPanel], ['stopPoints', 'Stop places', 'hidden']],
+      ['stops', 'Stops', 'custom', StopPinsPanel], ['stopPoints', 'Stop places', 'hidden'], ['schoolLocation', 'School gate', 'hidden']],
     actions: [{ label: 'View students', perm: 'view', roles: ['SCHOOL_ADMIN', 'TEACHER'], defaultValues: route => ({ routeId: route._id }), fields: [['routeId', 'Route', 'hidden'], ['students', 'Students', 'custom', TransportStudentsPanel]], submit: () => Promise.resolve({}), done: 'Student list closed.' },
       { label: 'Generate invoices', roles: ['SCHOOL_ADMIN'], defaultValues: route => ({ billingType: route.billingType || 'MONTHLY' }), fields: [
       ['month', 'Month to bill', 'month', null, '*', values => values.billingType === 'MONTHLY'],

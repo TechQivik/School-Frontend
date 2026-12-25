@@ -128,4 +128,7 @@
 .stop-pins-list small.ok { color: #16a34a; } .stop-pins-list small.no { color: #b91c1c; }
 .stop-pins-list .tools button { border: 0; background: #f1f5f9; border-radius: 6px; width: 24px; height: 24px; cursor: pointer; margin-left: 2px; }
 .stop-pins-list .tools button:disabled { opacity: .35; cursor: default; }
-.stop-pins-canvas { height: 320px; width: 100%; border-radius: 12px; border: 1.5px solid var(--b100, #e2e8f0); }
+.stop-pins-canvas { height: 380px; width: 100%; border-radius: 12px; border: 1.5px solid var(--b100, #e2e8f0); }
+.stop-pending { margin-top: 8px; padding: 10px; border: 1.5px solid #f59e0b; background: #fffbeb; border-radius: 12px; }
+.stop-pending .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.stop-pending .chips .secondary-button { height: 32px; padding: 0 12px; font-size: 13px; }
