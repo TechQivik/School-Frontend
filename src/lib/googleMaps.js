@@ -56,10 +56,10 @@ export function glide(marker, to, ms = 1500) {
 }
 
 export const STATUS_TEXT = {
-  NOT_STARTED: 'Not started', DELAYED: 'Late – trip not started', STARTING: 'Starting', ON_THE_WAY: 'On the way', NO_SIGNAL: 'No signal from the bus',
+  NOT_STARTED: 'Not started', DELAYED: 'Late – trip not started', DRIVER_TO_SCHOOL: 'Driver travelling to school', AT_SCHOOL: 'At school – collecting the vehicle', STARTING: 'Starting', ON_THE_WAY: 'On the way', NO_SIGNAL: 'No signal from the bus',
   REACHED_SCHOOL: 'Reached school', ENDED: 'Trip ended',
 }
-export const STATUS_COLOR = { NOT_STARTED: '#94a3b8', DELAYED: '#dc2626', STARTING: '#0ea5e9', ON_THE_WAY: '#16a34a', NO_SIGNAL: '#f59e0b', REACHED_SCHOOL: '#7c3aed', ENDED: '#64748b' }
+export const STATUS_COLOR = { NOT_STARTED: '#94a3b8', DELAYED: '#dc2626', DRIVER_TO_SCHOOL: '#0ea5e9', AT_SCHOOL: '#6366f1', STARTING: '#0ea5e9', ON_THE_WAY: '#16a34a', NO_SIGNAL: '#f59e0b', REACHED_SCHOOL: '#7c3aed', ENDED: '#64748b' }
 
 // Finds a place by name/address with OpenStreetMap (free, no key). Used only to centre the map
 // near the school before its gate is pinned, and for the "Find area" box.
@@ -88,4 +88,19 @@ export async function startPlace(cfg = {}) {
     navigator.geolocation.getCurrentPosition(p => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null), { timeout: 6000, maximumAge: 600000 })
   })
   return here ? { ...here, zoom: 14 } : { lat: 22.5, lng: 79, zoom: 5 }   // India
+}
+
+/** Map / Satellite switch on every map (satellite shows roads and names on top: "hybrid"). */
+export function mapTypeOpts(maps) {
+  return { mapTypeControl: true, mapTypeId: 'roadmap',
+    mapTypeControlOptions: { mapTypeIds: ['roadmap', 'hybrid'], style: maps?.MapTypeControlStyle?.HORIZONTAL_BAR, position: maps?.ControlPosition?.TOP_LEFT } }
+}
+
+export const STUDENT_STATUS = { WAITING: 'Waiting for pickup', NOTIFIED: 'Parent notified', ACKNOWLEDGED: 'Parent acknowledged', ARRIVED: 'Bus arrived', PICKED_UP: 'Picked up', DROPPED: 'Dropped', MISSED: 'Pickup missed' }
+export const ACK_STATUS = { NONE: '—', PENDING: 'Pending', ACKNOWLEDGED: 'Acknowledged', PICKUP_COMPLETED: 'Pickup completed', EXPIRED: 'Notification expired' }
+export const EVENT_TEXT = {
+  TRIP_STARTED: 'Trip started', DRIVER_REACHED_SCHOOL: 'Driver reached school', VEHICLE_COLLECTED: 'Vehicle collected', VEHICLE_DEPARTED: 'Vehicle departed from school',
+  PICKUP_ROUTE_STARTED: 'Pickup route started', DROP_ROUTE_STARTED: 'Drop route started', ARRIVAL_NOTIFICATION_SENT: 'Arrival notification sent', REMINDER_NOTIFICATION_SENT: 'Reminder sent',
+  PARENT_ACKNOWLEDGED: 'Parent acknowledged', BUS_ARRIVED: 'Bus arrived', STUDENT_PICKED_UP: 'Student picked up', STUDENT_DROPPED: 'Student dropped', PICKUP_MISSED: 'Pickup missed',
+  PICKUP_COMPLETED: 'Pickup completed', REACHED_SCHOOL: 'Reached school', DROP_COMPLETED: 'Drop completed', TRIP_COMPLETED: 'Trip completed', STUDENT_STATUS_UNDONE: 'Pickup mark undone',
 }

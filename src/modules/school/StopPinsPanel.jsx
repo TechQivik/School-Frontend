@@ -3,7 +3,7 @@
 // The driver can also save a stop on the spot from the app ("Save stop here"); both fill the same stopPoints.
 // The school gate pin is sent with the route as schoolLocation and kept on the school (used by every route).
 import { useEffect, useRef, useState } from 'react'
-import { mapConfig, loadGoogleMaps, dotIcon, schoolIcon, startPlace, findPlace } from '../../lib/googleMaps'
+import { mapConfig, loadGoogleMaps, dotIcon, schoolIcon, startPlace, findPlace, mapTypeOpts } from '../../lib/googleMaps'
 
 const SCHOOL = '__SCHOOL__'
 const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase()
@@ -48,7 +48,7 @@ export default function StopPinsPanel({ values, setValues }) {
       const firstPin = live.current.points[0]
       const start = c.schoolLocation ? { ...c.schoolLocation, zoom: 15 } : firstPin ? { lat: firstPin.lat, lng: firstPin.lng, zoom: 14 } : await startPlace(c)
       if (!alive || !div.current) return
-      map.current = new maps.Map(div.current, { center: { lat: start.lat, lng: start.lng }, zoom: start.zoom, mapTypeControl: false, streetViewControl: false, clickableIcons: false, draggableCursor: 'crosshair', gestureHandling: 'greedy' })
+      map.current = new maps.Map(div.current, { center: { lat: start.lat, lng: start.lng }, zoom: start.zoom, ...mapTypeOpts(maps), streetViewControl: false, clickableIcons: false, draggableCursor: 'crosshair', gestureHandling: 'greedy' })
       map.current.addListener('click', e => onMapClick({ lat: e.latLng.lat(), lng: e.latLng.lng() }))
       setMapErr(''); setReady(true)
     }).catch(e => alive && setMapErr(e.message))

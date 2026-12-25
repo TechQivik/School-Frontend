@@ -22,6 +22,7 @@ import FeedbackPage from './modules/school/pages/FeedbackPage'
 import SchoolSettingsPage from './modules/school/pages/SchoolSettingsPage'
 import SchoolDashboardPage from './modules/school/pages/SchoolDashboardPage'
 import LiveBusesPage from './modules/school/pages/LiveBusesPage'
+import StudentLocationsPage from './modules/school/pages/StudentLocationsPage'
 import MarksEntryPage from './modules/school/exams/MarksEntryPage'
 import ResultsPage from './modules/school/exams/ResultsPage'
 import ReportCardDesignPage from './modules/school/exams/ReportCardDesignPage'
@@ -64,6 +65,7 @@ export default function App() {
       <Route path="/school/timetable" element={<TimetablePage />} />
       <Route path="/school/chat" element={<ChatPage />} />
       <Route path="/school/live-buses" element={<LiveBusesPage />} />
+      <Route path="/school/student-locations" element={<StudentLocationsPage />} />
       <Route path="/school/attendance" element={<AttendancePage key="student" type="STUDENT" />} />
       <Route path="/school/promotions" element={<StudentPromotionPage />} />
       <Route path="/school/staff-attendance" element={<AttendancePage key="staff" type="STAFF" />} />

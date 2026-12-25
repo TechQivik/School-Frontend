@@ -20,7 +20,7 @@ import MaintenanceAssigneePicker from './MaintenanceAssigneePicker'
 import MaintenanceHistoryPanel from './MaintenanceHistoryPanel'
 import StaffCertificatesPanel from './StaffCertificatesPanel'
 import StopPinsPanel from './StopPinsPanel'
-import TransportStopSelect from './TransportStopSelect'
+import TransportStopSelect, { TransportDropStopSelect } from './TransportStopSelect'
 import MediaFilesField from './MediaFilesField'
 import CertificateDesignField from './CertificateDesignField'
 import { Eye, FileText, History } from 'lucide-react'
@@ -67,7 +67,19 @@ export const SCHOOL_MODULES = [
       ['photoUrl', 'Profile image', 'custom', ProfileImageField],
       ['parentName', 'Parent name', 'text', null, '*'], ['parentOccupation', 'Parent occupation', 'text'], ['parentPhone', 'Parent mobile number', 'text', null, '*'], ['guardianName', 'Guardian name', 'text'],
       ['dob', 'DOB', 'date', null, '*'], ['gender', 'Gender', 'select', [['MALE', 'Male'], ['FEMALE', 'Female'], ['OTHER', 'Other']], '*'], ['status', 'Status', 'select', [['ACTIVE', 'Active'], ['TC_ISSUED', 'TC issued'], ['ALUMNI', 'Alumni']], '*'],
-      ['transportRouteId', 'Transport route (if the student uses the school bus)', 'ref', 'transport-routes'], ['transportStop', 'Bus stop', 'custom', TransportStopSelect], ['address', 'Address', 'text']] },
+      ['transportRouteId', 'Transport route (if the student uses the school bus)', 'ref', 'transport-routes'], ['transportStop', 'Bus stop', 'custom', TransportStopSelect],
+      ['transportDropStop', 'Drop point', 'custom', TransportDropStopSelect],
+      ['transportStatus', 'Transport facility', 'select', [['ACTIVE', 'Uses the bus'], ['SUSPENDED', 'Suspended (not tracked, not billed)']], null, v => !!v.transportRouteId],
+      ['transportFeeApplicable', 'Transport fee', 'select', [['YES', 'Applicable'], ['NO', 'Not applicable (rides free)']], null, v => !!v.transportRouteId],
+      ['transportFeeAmount', 'Own transport fee amount (blank = route fee, e.g. by distance)', 'number', null, null, v => !!v.transportRouteId && v.transportFeeApplicable !== 'NO'],
+      ['address', 'Address', 'text']],
+    toForm: s => ({ ...s, transportStatus: s.transportStatus || 'ACTIVE', transportFeeApplicable: s.transportFeeApplicable === false ? 'NO' : 'YES', transportFeeAmount: s.transportFeeAmount ?? '' }),
+    toBody: b => {
+      if ('transportFeeApplicable' in b) b.transportFeeApplicable = b.transportFeeApplicable !== 'NO'
+      if (!b.transportRouteId) { b.transportStop = ''; b.transportDropStop = '' }
+      b.transportFeeAmount = b.transportFeeAmount === '' || b.transportFeeAmount == null ? null : Number(b.transportFeeAmount)
+      return b
+    } },
   { key: 'teachers', module: 'TEACHERS', title: 'Staff', path: 'teachers', cols: ['photoUrl', 'staffId', 'name', 'staffCategory', 'phone', 'experienceYears', 'employmentStatus', 'basicSalary'], heads: { experienceYears: 'Experience (years)', employmentStatus: 'Working status', staffCategory: 'Category', photoUrl: 'Photo' },
     createRequest: body => api('/school/teachers/with-certificates', { method: 'POST', body }),
     render: { employmentStatus: i => ({ WORKING: 'Working', NOTICE_PERIOD: 'Notice period', RELIEVED: 'Relieved' }[i.employmentStatus] || 'Working'),
@@ -271,18 +283,23 @@ export const SCHOOL_MODULES = [
       { label: 'Record payment', show: i => i.status !== 'PAID', roles: ['SCHOOL_ADMIN'], fields: [['amount', 'Amount (₹)', 'number', null, '*'], ['mode', 'Mode', 'select', sel('CASH', 'UPI', 'CARD', 'ONLINE')], ['ref', 'Reference no', 'text']], submit: (i, v) => api(`/school/fee-invoices/${i._id}/pay`, { method: 'POST', body: v }), done: r => `Payment recorded. Receipt ${r.data.receiptNo}` },
       { label: 'Payment reports', show: i => (i.payments || []).some(payment => payment.approvalStatus === 'PENDING'), roles: ['SCHOOL_ADMIN'], perm: 'edit', fields: [['review', 'Payment reports', 'custom', InvoicePaymentsPanel]], submit: () => Promise.resolve({}), done: 'Payment review closed.' }] },
   { key: 'timetable', module: 'TIMETABLE', title: 'Timetable', path: 'timetable', validate: v => v.startTime && v.endTime && v.endTime <= v.startTime ? 'End time must be after the start time.' : '', cols: ['classId', 'day', 'period', 'startTime', 'endTime', 'subjectId'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['day', 'Day (1 = Monday … 7)', 'number', null, '*'], ['period', 'Period', 'number', null, '*'], ['startTime', 'Start time', 'time'], ['endTime', 'End time', 'time'], ['subjectId', 'Subject', 'ref', 'subjects'], ['teacherId', 'Teaching Staff', 'ref', 'teachers']] },
-  { key: 'transport', module: 'TRANSPORT', title: 'Transport', path: 'transport-routes', cols: ['name', 'vehicleNo', 'driverName', 'billingType', 'fee', 'billedTotal', 'collectedTotal', 'balanceTotal', 'invoiceTally'], heads: { billingType: 'Billing cycle', fee: 'Fee per billing cycle', billedTotal: 'Total billed', collectedTotal: 'Collected', balanceTotal: 'Outstanding', invoiceTally: 'Invoice status tally' },
-    toForm: route => ({ ...route, billingType: route.billingType || 'MONTHLY', runDays: route.runDays || 'MON_SAT' }),
+  { key: 'transport', module: 'TRANSPORT', title: 'Transport', path: 'transport-routes', cols: ['name', 'routeNumber', 'vehicleNo', 'driverName', 'startWorkflow', 'billingType', 'fee', 'billedTotal', 'collectedTotal', 'balanceTotal', 'invoiceTally'], heads: { billingType: 'Billing cycle', routeNumber: 'Route no', startWorkflow: 'Trip start', fee: 'Fee per billing cycle', billedTotal: 'Total billed', collectedTotal: 'Collected', balanceTotal: 'Outstanding', invoiceTally: 'Invoice status tally' },
+    toForm: route => ({ ...route, billingType: route.billingType || 'MONTHLY', runDays: route.runDays || 'MON_SAT', status: route.status || 'ACTIVE', startWorkflow: route.startWorkflow || 'FROM_SCHOOL' }),
     toBody: body => ({ ...body, morningStart: body.morningStart || '', eveningStart: body.eveningStart || '' }),   // a cleared time removes the reminder
     render: {
       billingType: route => route.billingType === 'TERM' ? 'Term' : 'Monthly',
+      startWorkflow: route => ({ FROM_CURRENT: 'B · from home', COLLECT_AT_SCHOOL: 'C · collect at school' }[route.startWorkflow] || 'A · from school') + (route.status === 'INACTIVE' ? ' (inactive)' : ''),
       fee: route => `₹${Number((route.billingType === 'TERM' ? route.termFee : route.monthlyFee) || 0).toLocaleString('en-IN')} / ${route.billingType === 'TERM' ? 'term' : 'month'}`,
       billedTotal: route => `₹${Number(route.feeSummary?.billed || 0).toLocaleString('en-IN')}`,
       collectedTotal: route => `₹${Number(route.feeSummary?.collected || 0).toLocaleString('en-IN')}`,
       balanceTotal: route => `₹${Number(route.feeSummary?.balance || 0).toLocaleString('en-IN')}`,
       invoiceTally: route => `${route.feeSummary?.fullyPaid || 0} paid · ${route.feeSummary?.partial || 0} partial · ${route.feeSummary?.unpaid || 0} unpaid`,
     },
-    fields: [['name', 'Route', 'text', null, '*'], ['vehicleNo', 'Vehicle no', 'text'], ['driverName', 'Driver name', 'text'], ['driverPhone', 'Driver phone', 'text'],
+    fields: [['name', 'Route', 'text', null, '*'], ['routeNumber', 'Route number', 'text'], ['status', 'Route status', 'select', [['ACTIVE', 'Active'], ['INACTIVE', 'Inactive (switched off)']]],
+      ['vehicleNo', 'Vehicle no', 'text'], ['driverName', 'Driver name', 'text'], ['driverPhone', 'Driver phone', 'text'],
+      ['startWorkflow', 'How the morning trip starts', 'select', [['FROM_SCHOOL', 'A – Driver starts at the school'], ['FROM_CURRENT', 'B – Driver starts from home / parking (current location)'], ['COLLECT_AT_SCHOOL', 'C – Driver first comes to school to collect the vehicle, then starts pickups']]],
+      ['startPoint', 'Starting point', 'text'], ['endPoint', 'Ending point', 'text'],
+      ['distanceKm', 'Route distance (km)', 'number'], ['durationMin', 'Estimated travel time (minutes)', 'number'],
       ['driverUserId', 'Driver login (the driver shares live location from the app)', 'ref', 'drivers'],
       ['morningStart', 'Morning trip start time (driver is reminded if not started 5 min after)', 'time'],
       ['eveningStart', 'Evening trip start time', 'time'],
