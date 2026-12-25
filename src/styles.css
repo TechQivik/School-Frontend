@@ -153,3 +153,10 @@
 .tr-check { display: flex; gap: 8px; align-items: center; font-size: 13.5px; font-weight: 600; grid-column: 1 / -1; }
 .tr-slist { list-style: none; padding: 0; margin: 0; } .tr-slist li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid #eef2f7; font-size: 13px; }
 .tr-slist li small { display: block; color: #64748b; font-size: 12px; } .tr-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+
+/* header: Add stays on the right; several extra actions sit in one tidy row below the title */
+.heading-action { flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+.heading-action .primary-button, .heading-action .secondary-button { height: 40px; }
+.module-quick-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -6px 0 16px; padding: 10px 12px; background: #fff; border: 1px solid #eceef4; border-radius: 11px; }
+.module-quick-actions > span { font-size: 11px; font-weight: 700; color: #8a90a2; text-transform: uppercase; letter-spacing: .6px; margin-right: 4px; }
+.module-quick-actions .secondary-button { height: 34px; }

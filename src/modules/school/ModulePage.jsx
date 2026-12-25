@@ -120,7 +120,7 @@ export default function ModulePage({ cfg }) {
   const head = key => cfg.heads?.[key] || (fieldOf(key)?.[1] || humanize(key)).replace(/ \(.*\)$/, '')
 
   const open = (mode, extra = {}) => { setFormErr(''); setErr(''); setOk(''); setDlg({ mode, ...extra }) }
-  const openCreate = () => { setForm(cfg.defaults || {}); open('create', { title: `Add ${cfg.title.toLowerCase()}` }) }
+  const openCreate = () => { setForm(cfg.defaults || {}); open('create', { title: `Add ${(cfg.singular || cfg.title).toLowerCase()}` }) }
   const openEdit = item => { const copy = JSON.parse(JSON.stringify(item)); setForm(cfg.toForm ? cfg.toForm(copy, lookups) : copy); open('edit', { item, title: `Edit ${cfg.title.toLowerCase()}` }) }
   const openHeader = h => { setForm({}); open('header', { header: h, title: h.label }) }
   const startAction = async (item, a) => {
@@ -198,9 +198,11 @@ export default function ModulePage({ cfg }) {
   if ((cfg.allowedRoles && !cfg.allowedRoles.includes(accessRole)) || (tenant && !can('view'))) return <><PageHeader title={cfg.title} description="" /><NoAccess what={`the ${cfg.title} module`} /></>
   return <>
     <PageHeader title={cfg.title} description={`View${canCreate ? ', add' : ''}${can('edit') ? ', edit' : ''}${can('delete') ? ' and delete' : ''} ${cfg.title.toLowerCase()}.`}
-      action={<>{headerButtons.map(h => <button key={h.label} className="secondary-button" onClick={() => openHeader(h)}>{h.label}</button>)}
+      action={<>{headerButtons.length < 2 && headerButtons.map(h => <button key={h.label} className="secondary-button" onClick={() => openHeader(h)}>{h.label}</button>)}
         {canBulkImport && bulkFields.length > 0 && <button className="secondary-button" onClick={() => setBulkOpen(open => !open)}><Upload size={16} /> Bulk upload</button>}
         {canCreate && <button className="primary-button" onClick={openCreate}><Plus size={17} /> Add</button>}</>} />
+    {headerButtons.length >= 2 && <div className="module-quick-actions" data-testid="quick-actions"><span>Quick actions</span>
+      {headerButtons.map(h => <button key={h.label} type="button" className="secondary-button" onClick={() => openHeader(h)}>{h.label}</button>)}</div>}
     <OkBox msg={ok} /><ErrorBox msg={err} />
     {cfg.key === 'leaves' && isAdmin && can('edit') && <LeaveDuplicateSettings />}
     {cfg.key === 'notifications' && isAdmin && tenant?.modules?.includes('INVENTORY') && tenant?.permissions?.INVENTORY?.includes('view') && <LowStockPanel />}

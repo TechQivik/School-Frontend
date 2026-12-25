@@ -136,7 +136,8 @@ export const SCHOOL_MODULES = [
     fields: [['name', 'Group name', 'text', null, '*'], ['isActive', 'Active', 'checkbox']] },
   { key: 'subjects', module: 'STUDENTS', title: 'Subjects', path: 'subjects', cols: ['name', 'code', 'classId', 'teacherId', 'maxMarks'], fields: [['name', 'Subject', 'text', null, '*'], ['code', 'Code', 'text'], ['classId', 'Class', 'ref', 'classes'], ['teacherId', 'Teaching Staff', 'ref', 'teachers'], ['maxMarks', 'Max marks', 'number']] },
   { key: 'homework', module: 'HOMEWORK', title: 'Homework', path: 'homework', cols: ['title', 'classId', 'subjectId', 'assignedTeacherId', 'dueDate'], heads: { assignedTeacherId: 'Assigned teacher' }, lookups: ['teachers', 'subjects'],
-    render: { assignedTeacherId: (i, lk) => {
+    render: { subjectId: (i, lk) => capWords(i.subjectName || (lk.subjects || []).find(s => String(s._id) === String(i.subjectId))?.name || '') || '—',
+      assignedTeacherId: (i, lk) => {
       const assigned = i.assignedTeacherId ?? i.assignedTeacher
       const id = assigned && typeof assigned === 'object' ? assigned._id : assigned
       const linked = (lk.teachers || []).find(t => String(t._id) === String(id))
@@ -327,7 +328,7 @@ export const SCHOOL_MODULES = [
     render: { classIds: (i, lk) => (i.classIds || []).map(id => classLabel((lk.classes || []).find(cls => String(cls._id) === String(id)))).filter(Boolean).join(', ') || 'All classes', gallery: i => `${(i.gallery || []).length} photo(s)`, description: i => i.description ? (i.description.length > 80 ? i.description.slice(0, 80) + '…' : i.description) : '—' },
     validate: v => v.date && v.endDate && String(v.endDate).slice(0, 10) < String(v.date).slice(0, 10) ? 'The to date cannot be before the date.' : '',
     fields: [['name', 'Event', 'text', null, '*'], ['classIds', 'Classes / sections (leave empty for all)', 'multiRef', 'classes'], ['date', 'Date', 'date', null, '*'], ['endDate', 'To date (for several days)', 'date'], ['participatingSchool', 'Other participating school', 'text'], ['gallery', 'Event photos', 'custom', props => createElement(MediaFilesField, { ...props, fieldKey: 'gallery', label: 'Photos' })], ['description', 'Description', 'textarea']] },
-  { key: 'certificates', branchFromStudent: true, module: 'CERTIFICATES', title: 'Certificates', path: 'certificates', cols: ['serialNo', 'classId', 'studentId', 'type', 'issuedOn', 'remark'], heads: { classId: 'Class', studentId: 'Student', type: 'Certificate', remark: 'Purpose / remarks' },
+  { key: 'certificates', branchFromStudent: true, module: 'CERTIFICATES', title: 'Certificates', singular: 'Certificate', path: 'certificates', cols: ['serialNo', 'classId', 'studentId', 'type', 'issuedOn', 'remark'], heads: { classId: 'Class', studentId: 'Student', type: 'Certificate', remark: 'Purpose / remarks' },
     lookups: ['classes', 'academic-years', 'students-all'],
     filters: [['type', 'All types', 'select', CERT_TYPES]],
     render: {
