@@ -56,10 +56,10 @@ export function glide(marker, to, ms = 1500) {
 }
 
 export const STATUS_TEXT = {
-  NOT_STARTED: 'Not started', STARTING: 'Starting', ON_THE_WAY: 'On the way', NO_SIGNAL: 'No signal from the bus',
+  NOT_STARTED: 'Not started', DELAYED: 'Late – trip not started', STARTING: 'Starting', ON_THE_WAY: 'On the way', NO_SIGNAL: 'No signal from the bus',
   REACHED_SCHOOL: 'Reached school', ENDED: 'Trip ended',
 }
-export const STATUS_COLOR = { NOT_STARTED: '#94a3b8', STARTING: '#0ea5e9', ON_THE_WAY: '#16a34a', NO_SIGNAL: '#f59e0b', REACHED_SCHOOL: '#7c3aed', ENDED: '#64748b' }
+export const STATUS_COLOR = { NOT_STARTED: '#94a3b8', DELAYED: '#dc2626', STARTING: '#0ea5e9', ON_THE_WAY: '#16a34a', NO_SIGNAL: '#f59e0b', REACHED_SCHOOL: '#7c3aed', ENDED: '#64748b' }
 
 // Finds a place by name/address with OpenStreetMap (free, no key). Used only to centre the map
 // near the school before its gate is pinned, and for the "Find area" box.

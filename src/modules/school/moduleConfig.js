@@ -270,7 +270,8 @@ export const SCHOOL_MODULES = [
       { label: 'Payment reports', show: i => (i.payments || []).some(payment => payment.approvalStatus === 'PENDING'), roles: ['SCHOOL_ADMIN'], perm: 'edit', fields: [['review', 'Payment reports', 'custom', InvoicePaymentsPanel]], submit: () => Promise.resolve({}), done: 'Payment review closed.' }] },
   { key: 'timetable', module: 'TIMETABLE', title: 'Timetable', path: 'timetable', validate: v => v.startTime && v.endTime && v.endTime <= v.startTime ? 'End time must be after the start time.' : '', cols: ['classId', 'day', 'period', 'startTime', 'endTime', 'subjectId'], fields: [['classId', 'Class', 'ref', 'classes', '*'], ['day', 'Day (1 = Monday … 7)', 'number', null, '*'], ['period', 'Period', 'number', null, '*'], ['startTime', 'Start time', 'time'], ['endTime', 'End time', 'time'], ['subjectId', 'Subject', 'ref', 'subjects'], ['teacherId', 'Teaching Staff', 'ref', 'teachers']] },
   { key: 'transport', module: 'TRANSPORT', title: 'Transport', path: 'transport-routes', cols: ['name', 'vehicleNo', 'driverName', 'billingType', 'fee', 'billedTotal', 'collectedTotal', 'balanceTotal', 'invoiceTally'], heads: { billingType: 'Billing cycle', fee: 'Fee per billing cycle', billedTotal: 'Total billed', collectedTotal: 'Collected', balanceTotal: 'Outstanding', invoiceTally: 'Invoice status tally' },
-    toForm: route => ({ ...route, billingType: route.billingType || 'MONTHLY' }),
+    toForm: route => ({ ...route, billingType: route.billingType || 'MONTHLY', runDays: route.runDays || 'MON_SAT' }),
+    toBody: body => ({ ...body, morningStart: body.morningStart || '', eveningStart: body.eveningStart || '' }),   // a cleared time removes the reminder
     render: {
       billingType: route => route.billingType === 'TERM' ? 'Term' : 'Monthly',
       fee: route => `₹${Number((route.billingType === 'TERM' ? route.termFee : route.monthlyFee) || 0).toLocaleString('en-IN')} / ${route.billingType === 'TERM' ? 'term' : 'month'}`,
@@ -281,6 +282,9 @@ export const SCHOOL_MODULES = [
     },
     fields: [['name', 'Route', 'text', null, '*'], ['vehicleNo', 'Vehicle no', 'text'], ['driverName', 'Driver name', 'text'], ['driverPhone', 'Driver phone', 'text'],
       ['driverUserId', 'Driver login (the driver shares live location from the app)', 'ref', 'drivers'],
+      ['morningStart', 'Morning trip start time (driver is reminded if not started 5 min after)', 'time'],
+      ['eveningStart', 'Evening trip start time', 'time'],
+      ['runDays', 'Bus runs on', 'select', [['MON_SAT', 'Monday to Saturday'], ['MON_FRI', 'Monday to Friday'], ['EVERY_DAY', 'Every day']], null, values => !!(values.morningStart || values.eveningStart)],
       ['billingType', 'Billing cycle', 'select', [['MONTHLY', 'Monthly'], ['TERM', 'Term']], '*'],
       ['monthlyFee', 'Monthly fee', 'number', null, '*', values => (values.billingType || 'MONTHLY') === 'MONTHLY'],
       ['termFee', 'Fee per term', 'number', null, '*', values => values.billingType === 'TERM'],

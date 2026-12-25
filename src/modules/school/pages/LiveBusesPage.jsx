@@ -3,13 +3,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../api/client'
 import { mapConfig, loadGoogleMaps, busIcon, dotIcon, schoolIcon, glide, startPlace, STATUS_TEXT, STATUS_COLOR } from '../../../lib/googleMaps'
 
-const ORDER = { ON_THE_WAY: 0, STARTING: 1, NO_SIGNAL: 2, REACHED_SCHOOL: 3, ENDED: 4, NOT_STARTED: 5 }
+const ORDER = { DELAYED: -1, ON_THE_WAY: 0, STARTING: 1, NO_SIGNAL: 2, REACHED_SCHOOL: 3, ENDED: 4, NOT_STARTED: 5 }
 const ago = s => s == null ? '—' : s < 60 ? `${s} sec ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`
 const time = d => d ? new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '—'
 
 export default function LiveBusesPage() {
   const [items, setItems] = useState(null), [school, setSchool] = useState(null), [err, setErr] = useState(''), [mapErr, setMapErr] = useState('')
-  const [sel, setSel] = useState(''), [updated, setUpdated] = useState(null)
+  const [sel, setSel] = useState(''), [updated, setUpdated] = useState(null), [report, setReport] = useState(null)
   const mapDiv = useRef(null), map = useRef(null), gm = useRef(null), layers = useRef({ buses: {}, stops: [], line: null, school: null }), fitted = useRef('')
 
   // data, every 5 s
@@ -19,6 +19,7 @@ export default function LiveBusesPage() {
     load(); const t = setInterval(load, 5000)
     return () => { live = false; clearInterval(t) }
   }, [])
+  useEffect(() => { api('/school/transport/punctuality?days=7').then(r => setReport(r.data.items || [])).catch(() => setReport([])) }, [])
 
   // map, once
   useEffect(() => {
@@ -95,6 +96,7 @@ export default function LiveBusesPage() {
         {current && <div className="live-bus-card">
           <span className="live-pill" style={{ background: (STATUS_COLOR[current.status] || '#64748b') + '22', color: STATUS_COLOR[current.status] }}>{STATUS_TEXT[current.status] || current.status}</span>
           <h3>{current.routeName}{current.vehicleNo ? ` · ${current.vehicleNo}` : ''}</h3>
+          {current.status === 'DELAYED' && current.due && <div className="live-late">The {current.due.direction === 'TO_SCHOOL' ? 'morning' : 'evening'} trip was due at <b>{current.due.text}</b> ({current.due.lateMin} min ago) and has not started. The driver has been reminded.{current.driverPhone && <> <a href={`tel:${current.driverPhone}`}>Call {current.driverName || 'driver'}</a></>}</div>}
           <dl>
             <dt>Driver</dt><dd>{current.driverName || '—'}{current.driverPhone ? ` · ${current.driverPhone}` : ''}</dd>
             {current.direction && <><dt>Trip</dt><dd>{current.direction === 'TO_SCHOOL' ? 'Morning – to school' : 'Evening – from school'} · started {time(current.startedAt)}</dd></>}
@@ -110,10 +112,22 @@ export default function LiveBusesPage() {
         {items && !sorted.length && <p className="muted-line">No transport routes yet. Add one in Transport.</p>}
         {sorted.map(i => <button type="button" key={i.routeId} className={`live-route ${current && String(current.routeId) === String(i.routeId) ? 'on' : ''}`} onClick={() => { setSel(String(i.routeId)) }}>
           <span className="dot" style={{ background: STATUS_COLOR[i.status] }} />
-          <span className="nm"><strong>{i.routeName}</strong><small>{STATUS_TEXT[i.status]}{i.nextStop ? ` · next ${i.nextStop}` : ''}</small></span>
+          <span className="nm"><strong>{i.routeName}</strong><small>{STATUS_TEXT[i.status]}{i.status === 'DELAYED' && i.due ? ` (due ${i.due.text})` : ''}{i.nextStop ? ` · next ${i.nextStop}` : ''}</small></span>
           <span className="vn">{i.vehicleNo}</span>
         </button>)}
       </section>
     </div>
+    <section className="panel" style={{ padding: 16 }} data-testid="punctuality">
+      <h3 style={{ margin: '0 0 4px' }}>Trip punctuality – last 7 days</h3>
+      <p className="muted-line" style={{ margin: '0 0 10px' }}>Set each route's start times in Transport → Edit route. Drivers get a reminder 5 and 10 minutes after the start time; the office is alerted at 10 minutes.</p>
+      {!report ? <p className="muted-line">Loading…</p> : !report.length ? <p className="muted-line">No routes yet.</p> :
+        <div className="table-scroll"><table className="data-table"><thead><tr><th>Route</th><th>Start times</th><th>Trips</th><th>On time</th><th>Late</th><th>Missed</th><th>Avg. delay</th><th>Reminders sent</th></tr></thead>
+          <tbody>{report.map(r => <tr key={r.routeId}>
+            <td><strong>{r.routeName}</strong>{r.vehicleNo ? ` · ${r.vehicleNo}` : ''}<br /><small className="muted-line">{r.driverName}</small></td>
+            <td>{r.morningStart || r.eveningStart ? `${r.morningStart ? 'Morning ' + r.morningStart : ''}${r.morningStart && r.eveningStart ? ' · ' : ''}${r.eveningStart ? 'Evening ' + r.eveningStart : ''}` : <span className="muted-line">Not set</span>}</td>
+            <td>{r.trips}</td><td style={{ color: '#16a34a', fontWeight: 700 }}>{r.onTime}</td><td style={{ color: r.late ? '#d97706' : undefined, fontWeight: 700 }}>{r.late}</td>
+            <td style={{ color: r.missed ? '#dc2626' : undefined, fontWeight: 700 }}>{r.missed}</td><td>{r.avgLateMin == null ? '—' : `${r.avgLateMin} min`}</td><td>{r.reminders}</td>
+          </tr>)}</tbody></table></div>}
+    </section>
   </div>
 }
