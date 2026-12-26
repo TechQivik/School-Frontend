@@ -41,11 +41,12 @@ export default function SchoolDashboardPage() {
   if (!d) return <div className="dashboard-page"><PageHeader title="School dashboard" description="Loading…" />
     {err ? <div className="form-error dash-error"><span>{err}</span><button className="secondary-button" onClick={() => load()}>Try again</button></div> : <><div className="kpi-row">{[0, 1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 110 }} />)}</div><div className="skeleton" style={{ height: 280 }} /></>}</div>
 
-  const sub = d.subscription, at = d.attendance?.today, fees = showFees ? d.fees : null
+  const sub = d.subscription, at = d.attendance?.today, staffAt = d.staffAttendance?.today, fees = showFees ? d.fees : null
   const kpis = [
     d.people && ['Active students', d.people.students.toLocaleString('en-IN'), GraduationCap, 'violet', `${d.people.classes} class(es)`],
     d.teachers !== undefined && ['Staff', d.teachers.toLocaleString('en-IN'), Users, 'green', d.parents !== undefined ? `${d.parents} parent(s) on record` : 'on staff'],
-    d.attendance && ["Today's attendance", at.percentage == null ? '—' : `${at.percentage}%`, CalendarCheck, 'blue', at.marked ? `${at.present} present · ${at.absent} absent${at.partial ? ` · ${at.partial} one session` : ''}` : `Not marked yet (${at.classesMarked}/${at.classes} classes)`],
+    d.attendance && ['Student attendance', at.percentage == null ? '—' : `${at.percentage}%`, CalendarCheck, 'blue', at.marked ? `${at.present} present · ${at.absent} absent${at.partial ? ` · ${at.partial} one session` : ''}` : `Not marked yet (${at.classesMarked}/${at.classes} classes)`],
+    d.staffAttendance && ['Staff attendance', staffAt.percentage == null ? '—' : `${staffAt.percentage}%`, Users, 'green', `${staffAt.present} present · ${staffAt.absent} absent · ${staffAt.marked}/${staffAt.staff} staff marked`],
     fees && ['Fees collected', compactMoney(fees.collected), Wallet, 'orange', `${fees.collectionRate}% of ${compactMoney(fees.billed)} billed`],
   ].filter(Boolean)
   const links = QUICK.filter(([m]) => sub.modules.includes(m) && (showFees || m !== 'FEES'))
@@ -56,7 +57,7 @@ export default function SchoolDashboardPage() {
         <button className="secondary-button" onClick={() => load()}><RefreshCw size={15} /> Refresh</button></>} />
     {err && <div className="form-error">{err}</div>}
     {sub.daysLeft <= 30 && <div className="welcome-strip" style={{ background: '#fff7ed', borderColor: '#fed7aa' }}><div className="welcome-icon" style={{ background: '#ffedd5', color: '#c2410c' }}><AlertTriangle size={20} /></div><div><strong>Your {sub.plan} plan ends in {sub.daysLeft} day(s)</strong><span>It expires on {fmtDate(sub.endDate)}. Contact the platform owner to renew so your school keeps access.</span></div></div>}
-    {!!kpis.length && <div className="kpi-row">{kpis.map(([l, v, I, t, c]) => <Kpi key={l} label={l} value={v} icon={I} tone={t} caption={c} />)}</div>}
+    {!!kpis.length && <div className={`kpi-row${d.staffAttendance ? ' with-staff-attendance' : ''}`}>{kpis.map(([l, v, I, t, c]) => <Kpi key={l} label={l} value={v} icon={I} tone={t} caption={c} />)}</div>}
     {showFees && <AiInsightsPanel />}
 
     <div className="dashboard-grid">

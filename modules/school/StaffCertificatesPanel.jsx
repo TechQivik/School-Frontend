@@ -6,7 +6,32 @@ import { downloadFile, viewFile } from '../../api/client'
 export default function StaffCertificatesPanel({ values }) {
   const [error, setError] = useState('')
   const list = values.certificates || []
-  const path = c => `/school/teachers/${values.teacherId}/certificates/${c.certificateId}/file`
+  const path = certificate => certificate.certificateId
+    ? `/school/teachers/${values.teacherId}/certificates/${certificate.certificateId}/file`
+    : certificate.documentUrl || ''
+  const openDocument = async certificate => {
+    try {
+      const documentPath = path(certificate)
+      if (documentPath.startsWith('/school/')) await viewFile(documentPath)
+      else if (documentPath) window.open(documentPath, '_blank', 'noopener,noreferrer')
+      else throw new Error('This certificate does not have a document attached.')
+      setError('')
+    } catch (e) { setError(e.message) }
+  }
+  const downloadDocument = async certificate => {
+    try {
+      const documentPath = path(certificate)
+      if (!documentPath) throw new Error('This certificate does not have a document attached.')
+      if (documentPath.startsWith('/school/')) await downloadFile(documentPath, certificate.fileName || 'certificate')
+      else {
+        const link = document.createElement('a')
+        link.href = documentPath
+        link.download = certificate.fileName || 'certificate'
+        link.click()
+      }
+      setError('')
+    } catch (e) { setError(e.message) }
+  }
   if (!list.length) return <p className="muted-line">No certificates have been uploaded for this staff member.</p>
   return <div className="field-label">
     {error && <span style={{ color: '#c65353', fontSize: 12 }}>{error}</span>}
@@ -14,8 +39,10 @@ export default function StaffCertificatesPanel({ values }) {
       <FileText size={18} />
       <span style={{ flex: 1, minWidth: 0 }}><strong>{c.name || c.fileName || 'Certificate'}</strong>
         <small style={{ display: 'block', color: '#64748b' }}>{[c.institution, c.year, c.fileName].filter(Boolean).join(' · ')}</small></span>
-      <button type="button" className="secondary-button" onClick={() => viewFile(path(c)).catch(e => setError(e.message))}><Eye size={15} /> View</button>
-      <button type="button" className="secondary-button" onClick={() => downloadFile(path(c), c.fileName || 'certificate').catch(e => setError(e.message))}><Download size={15} /> Download</button>
+      {path(c)
+        ? <><button type="button" className="secondary-button" onClick={() => openDocument(c)}><Eye size={15} /> View</button>
+          <button type="button" className="secondary-button" onClick={() => downloadDocument(c)}><Download size={15} /> Download</button></>
+        : <small style={{ color: '#9a6b22' }}>No file attached</small>}
     </div>)}
   </div>
 }

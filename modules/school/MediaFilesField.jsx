@@ -46,8 +46,8 @@ export default function MediaFilesField({ values, setValues, fieldKey = 'gallery
   </div>
 }
 
-export function MediaFilesViewer({ values, fieldKey = 'gallery', label = 'Files' }) {
-  const files = values[fieldKey] || []
+export function MediaFilesViewer({ values = {}, fieldKey = 'gallery', label = 'Files' }) {
+  const files = Array.isArray(values[fieldKey]) ? values[fieldKey] : []
   if (!files.length) return <p className="muted-line">No files attached.</p>
   return <div className="media-files-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))' }}>
     {files.map((entry, index) => {
@@ -65,5 +65,38 @@ export function MediaFilesViewer({ values, fieldKey = 'gallery', label = 'Files'
         </div>
       </div>
     })}
+  </div>
+}
+
+const PORTFOLIO_CATEGORIES = {
+  EXTRA_CURRICULAR: 'Extra-curricular',
+  CERTIFICATE: 'Certificate',
+  ACADEMIC: 'Academic',
+  AWARD: 'Award',
+  OTHER: 'Other',
+}
+
+export function PortfolioDetailsViewer({ values = {}, lookups = {} }) {
+  const studentId = String(values.studentId?._id || values.studentId || '')
+  const classId = String(values.classId?._id || values.classId || '')
+  const student = (lookups['students-all'] || []).find(item => String(item._id) === studentId)
+  const classroom = (lookups.classes || []).find(item => String(item._id) === classId)
+  const className = classroom ? [classroom.name, classroom.section].filter(Boolean).join(' - ') : ''
+  const date = values.date && !Number.isNaN(new Date(values.date).getTime())
+    ? new Date(values.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    : ''
+  const details = [
+    ['Achievement title', values.title],
+    ['Student', student ? `${student.name} (${student.admissionNo})` : ''],
+    ['Class', className],
+    ['Achievement type', PORTFOLIO_CATEGORIES[values.category] || values.category],
+    ['Date', date],
+    ['Other participating school', values.participatingSchool],
+    ['Details', values.description],
+  ]
+
+  return <div className="portfolio-details-view">
+    <dl>{details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>)}</dl>
+    <MediaFilesViewer values={values} fieldKey="mediaUrls" label="Attachment" />
   </div>
 }

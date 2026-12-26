@@ -21,7 +21,7 @@ import MaintenanceHistoryPanel from './MaintenanceHistoryPanel'
 import StaffCertificatesPanel from './StaffCertificatesPanel'
 import StopPinsPanel from './StopPinsPanel'
 import TransportStopSelect, { TransportDropStopSelect } from './TransportStopSelect'
-import MediaFilesField, { MediaFilesViewer } from './MediaFilesField'
+import MediaFilesField, { MediaFilesViewer, PortfolioDetailsViewer } from './MediaFilesField'
 import CertificateDesignField from './CertificateDesignField'
 import { Eye, FileText, History } from 'lucide-react'
 
@@ -383,7 +383,7 @@ export const SCHOOL_MODULES = [
     // Bulk upload (sheet 24 Dec #57): one row per student – give the admission number (or exact name)
     bulkFields: [['studentId', 'Student (admission no or name)', 'ref', 'students-all', '*'], ['activity', 'Activity / event', 'text', null, '*'], ['category', 'Category', 'select', EXTRA_CATEGORIES], ['level', 'Level', 'select', EXTRA_LEVELS], ['position', 'Position / award', 'text'], ['achievement', 'Achievement details', 'text'], ['date', 'Date', 'date'], ['participatingSchool', 'Other participating school', 'text'], ['remarks', 'Remarks', 'text']] },
   { key: 'portfolio', module: 'PORTFOLIO', title: 'Student portfolio', path: 'portfolio', cols: ['classId', 'studentId', 'category', 'title', 'date', 'participatingSchool'], heads: { classId: 'Class / section', participatingSchool: 'Participating school' }, lookups: ['classes', 'students-all'], render: { classId: (i, lk) => classLabel((lk.classes || []).find(c => String(c._id) === String(i.classId))), studentId: (i, lk) => { const student = (lk['students-all'] || []).find(s => s._id === i.studentId); return student ? `${capWords(student.name)} (${student.admissionNo})` : '…' } },
-    actions: [{ label: 'View attachments', perm: 'view', viewOnly: true, show: i => !!i.mediaUrls?.length, defaultValues: i => ({ mediaUrls: i.mediaUrls || [] }), fields: [['mediaUrls', 'Certificates / photos', 'custom', props => createElement(MediaFilesViewer, { ...props, fieldKey: 'mediaUrls', label: 'Attachment' })]] }],
+    actions: [{ label: 'View', perm: 'view', viewOnly: true, defaultValues: i => i, fields: [['details', 'Portfolio details', 'custom', PortfolioDetailsViewer]] }],
     fields: [['classId', 'Class', 'hidden', null, '*'], ['studentId', 'Class and student', 'custom', PortfolioStudentPicker, '*'], ['category', 'Achievement type', 'select', [['EXTRA_CURRICULAR', 'Extra-curricular'], ['CERTIFICATE', 'Certificate'], ['ACADEMIC', 'Academic'], ['AWARD', 'Award'], ['OTHER', 'Other']], '*'], ['title', 'Achievement title', 'text', null, '*'], ['description', 'Details', 'textarea'], ['date', 'Date', 'date'], ['participatingSchool', 'Other participating school', 'text'], ['mediaUrls', 'Certificates / photos', 'custom', props => createElement(MediaFilesField, { ...props, fieldKey: 'mediaUrls', label: 'Certificates / photos', allowPdf: true })]] },
   { key: 'notifications', module: 'NOTIFICATIONS', title: 'Notifications', path: 'notifications', cols: ['title', 'audience', 'fromDate', 'toDate', 'state'], heads: { audience: 'Send to', fromDate: 'From date', toDate: 'To date', state: 'Status' },
     render: {
