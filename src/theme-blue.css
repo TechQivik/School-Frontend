@@ -357,3 +357,34 @@ h1,h2,h3,.brand-name,.stat-value,.page-heading h1{font-family:'Manrope','Plus Ja
 .teacher-certificate-copy strong{overflow:hidden;color:#344158;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
 .teacher-certificate-copy small{overflow:hidden;color:#8a96a9;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){.teacher-certificate-fields{grid-template-columns:1fr}.teacher-certificate-item{flex-wrap:wrap}.teacher-certificate-item .secondary-button{margin-left:auto}}
+
+/* Shared page layout: keep action groups and wide tables usable across every module. */
+.page-content{box-sizing:border-box;min-width:0;width:100%}
+.page-heading{align-items:flex-start;flex-wrap:wrap;min-width:0}
+.page-heading>div:first-child{flex:1 1 280px;min-width:0}
+.page-heading>div:first-child p{max-width:70ch;line-height:1.5}
+.heading-action{display:flex;flex:1 1 320px;gap:8px;min-width:0;max-width:100%;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.heading-action>*{max-width:100%}
+.module-quick-actions{margin:0 0 16px;padding:12px 14px}
+.module-quick-actions .secondary-button{min-height:36px}
+.listing-panel{min-width:0}
+.listing-panel .table-scroll{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.listing-panel .data-table{width:100%;min-width:max-content}
+.listing-panel .data-table th,.listing-panel .data-table td{vertical-align:middle}
+.listing-panel .data-table td:last-child{min-width:136px}
+@media(max-width:900px){
+  .page-heading{gap:12px}
+  .heading-action{flex-basis:100%;justify-content:flex-start}
+}
+@media(max-width:650px){
+  .page-content{padding:18px 14px 24px}
+  .page-heading h1{font-size:23px}
+  .heading-action{flex-basis:100%;justify-content:flex-start}
+  .heading-action .primary-button,.heading-action .secondary-button{height:auto;min-height:38px;padding:8px 12px;white-space:normal;text-align:center}
+  .module-quick-actions{gap:7px;padding:10px;margin-bottom:12px}
+  .module-quick-actions>span{width:100%}
+  .module-quick-actions .secondary-button{height:auto;min-height:36px;padding:7px 10px;white-space:normal}
+  .listing-panel{padding:14px 12px}
+  .list-toolbar{align-items:stretch}
+  .list-toolbar select.plain-input{width:100%!important;max-width:none}
+}
