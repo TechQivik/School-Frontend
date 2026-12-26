@@ -6,6 +6,7 @@ import { ErrorBox, Modal, OkBox, Pager, RowButtons } from '../../../components/c
 import { api } from '../../../api/client'
 import { useConfirm } from '../../../components/common/ConfirmProvider'
 import { logoToJpeg } from '../../../lib/logoTools'
+import DemoSchoolButton from './DemoSchool'
 
 const BRAND_PRESETS = {
   BLUE: { buttonColor: '#1d63ed', textColor: '#0f1e3d', backgroundColor: '#f2f6fd', modalBackgroundColor: '#ffffff', modalTextColor: '#0f1e3d', modalButtonColor: '#1d63ed' },
@@ -65,7 +66,7 @@ export default function SchoolsPage() {
     }
     catch (error) { setErr(error.message) }
   }
-  return <><PageHeader title="Schools" description="Create, edit, suspend or delete schools." action={<button className="primary-button" onClick={() => open()}><Plus size={17} /> Add school</button>} />
+  return <><PageHeader title="Schools" description="Create, edit, suspend or delete schools." action={<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><DemoSchoolButton onChanged={load} /><button className="primary-button" onClick={() => open()}><Plus size={17} /> Add school</button></div>} />
     <OkBox msg={ok} /><ErrorBox msg={!dlg && !del ? err : ''} />
     <section className="panel listing-panel"><div className="list-toolbar"><div className="search-box list-search"><Search size={16} /><input placeholder="Search schools…" value={search} onChange={e => { setSearch(e.target.value); setPage(1) }} /></div>
         <select className="plain-input" style={{ width: 160 }} value={statusFilter} onChange={e => { e.target.value ? setSp({ status: e.target.value }) : setSp({}); setPage(1) }}><option value="">All statuses</option><option>ACTIVE</option><option>PENDING</option><option>SUSPENDED</option></select></div>
