@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Plus, Search, Upload } from 'lucide-react'
+import { FileSpreadsheet, FileText, Plus, Search, Upload } from 'lucide-react'
 import PageHeader from '../../components/common/PageHeader'
 import FormFields from '../../components/common/FormFields'
-import { ErrorBox, Modal, NoAccess, OkBox, Pager, RowButtons, fmtVal, humanize, label, useTenant } from '../../components/common/ui'
+import { ErrorBox, Modal, NoAccess, OkBox, Pager, RowButtons, downloadTableExcel, downloadTablePdf, fmtVal, humanize, label, useTenant } from '../../components/common/ui'
 import { useConfirm } from '../../components/common/ConfirmProvider'
 import { REF_SOURCES } from './moduleConfig'
 import { fmtTime, normText } from '../../utils/format'
@@ -192,13 +192,33 @@ export default function ModulePage({ cfg }) {
   const canEditRows = can('edit') && (!cfg.editRoles || cfg.editRoles.includes(accessRole))
   const canDeleteRows = can('delete') && (!cfg.deleteRoles || cfg.deleteRoles.includes(accessRole))
   const hasActions = (canEditRows && cfg.fields.length > 0) || canDeleteRows || (cfg.actions || []).some(actionAllowed)
+
+  const exportAll = async format => {
+    try {
+      const first = await api(`/school/${cfg.path}?limit=100${q ? `&q=${encodeURIComponent(q)}` : ''}${filterQuery}${listQuery ? `&${listQuery}` : ''}`)
+      const allRows = [...first.data.items]
+      const pages = first.data.pagination?.pages || 1
+      for (let pageNumber = 2; pageNumber <= pages; pageNumber++) {
+        const response = await api(`/school/${cfg.path}?limit=100&page=${pageNumber}${q ? `&q=${encodeURIComponent(q)}` : ''}${filterQuery}${listQuery ? `&${listQuery}` : ''}`)
+        allRows.push(...response.data.items)
+      }
+      const headers = cfg.cols.map(c => head(c))
+      const rows = allRows.map(row => cfg.cols.map(c => cell(c, row[c], row)))
+      if (format === 'excel') downloadTableExcel(`${cfg.key || cfg.path}-report.xls`, cfg.title, headers, rows)
+      else downloadTablePdf(`${cfg.title} Report`, headers, rows)
+    } catch (e) {
+      setErr(e.message)
+    }
+  }
   const bulkFields = cfg.bulkFields || cfg.fields.filter(field => field[2] !== 'hidden' && (field[2] !== 'custom' || field[0] === 'studentIds' || field[0] === 'previousInstitutionCertificates'))
 
   const headerButtons = (cfg.headerActions || []).filter(h => can(h.perm || 'create') && (!h.roles || h.roles.includes(accessRole)))
-  if ((cfg.allowedRoles && !cfg.allowedRoles.includes(accessRole)) || (tenant && !can('view'))) return <><PageHeader title={cfg.title} description="" /><NoAccess what={`the ${cfg.title} module`} /></>
+  if ((cfg.allowedRoles && !cfg.allowedRoles.includes(accessRole)) || (tenant && !can('view'))) return <><PageHeader exportable={false} title={cfg.title} description="" /><NoAccess what={`the ${cfg.title} module`} /></>
   return <>
-    <PageHeader title={cfg.title} description={`View${canCreate ? ', add' : ''}${can('edit') ? ', edit' : ''}${can('delete') ? ' and delete' : ''} ${cfg.title.toLowerCase()}.`}
+    <PageHeader exportable={false} title={cfg.title} description={`View${canCreate ? ', add' : ''}${can('edit') ? ', edit' : ''}${can('delete') ? ' and delete' : ''} ${cfg.title.toLowerCase()}.`}
       action={<>{headerButtons.length < 2 && headerButtons.map(h => <button key={h.label} className="secondary-button" onClick={() => openHeader(h)}>{h.label}</button>)}
+        <button type="button" className="secondary-button" onClick={() => exportAll('excel')}><FileSpreadsheet size={16} /> Excel</button>
+        <button type="button" className="secondary-button" onClick={() => exportAll('pdf')}><FileText size={16} /> PDF</button>
         {canBulkImport && bulkFields.length > 0 && <button className="secondary-button" onClick={() => setBulkOpen(open => !open)}><Upload size={16} /> Bulk upload</button>}
         {canCreate && <button className="primary-button" onClick={openCreate}><Plus size={17} /> Add</button>}</>} />
     {headerButtons.length >= 2 && <div className="module-quick-actions" data-testid="quick-actions"><span>Quick actions</span>

@@ -116,6 +116,45 @@ export function downloadCsv(name, rows) {
   const body = [keys.join(','), ...rows.map(r => keys.map(k => `"${String(r[k] ?? '').replace(/"/g, '""')}"`).join(','))].join('\n')
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/csv' })); a.download = name; a.click(); URL.revokeObjectURL(a.href)
 }
+
+const escapeHtml = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+export function downloadTableExcel(name, title, headers, rows) {
+  const safeHeaders = headers?.length ? headers : []
+  const safeRows = rows?.length ? rows : [[]]
+  const table = `<table border="1"><thead><tr>${safeHeaders.map(header => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${safeRows.map(row => `<tr>${safeHeaders.map((_, index) => `<td>${escapeHtml(row[index])}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+  const html = `<html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title></head><body>${table}</body></html>`
+  const blob = new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a'); a.href = url; a.download = name.endsWith('.xls') ? name : `${name}.xls`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000)
+}
+
+export function downloadTablePdf(title, headers, rows) {
+  const popup = window.open('', '_blank')
+  if (!popup) return
+  const safeHeaders = headers?.length ? headers : []
+  const safeRows = rows?.length ? rows : [[]]
+  popup.document.write(`<html><head><title>${escapeHtml(title)}</title><style>@page{margin:12mm}body{font-family:Arial,sans-serif;color:#172033}h1{font-size:18px;margin:0 0 14px}table{width:100%;border-collapse:collapse;font-size:11px}th,td{border:1px solid #aab4c3;padding:6px;text-align:left}th{background:#eef3fa}tr:nth-child(even){background:#fafbfc}</style></head><body><h1>${escapeHtml(title)}</h1><table><thead><tr>${safeHeaders.map(header => `<th>${escapeHtml(header)}</th>`).join('')}</tr></thead><tbody>${safeRows.map(row => `<tr>${safeHeaders.map((_, index) => `<td>${escapeHtml(row[index])}</td>`).join('')}</tr>`).join('')}</tbody></table><script>window.onload=()=>{window.print()}<\/script></body></html>`)
+  popup.document.close()
+}
+
+export function downloadVisibleTableExcel(title) {
+  const table = document.querySelector('.data-table')
+  if (!table) return
+  const headers = [...table.querySelectorAll('thead th')].map(th => th.innerText.trim())
+  if (!headers.length) return
+  const rows = [...table.querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('th,td')].map(td => td.innerText.trim()))
+  downloadTableExcel(`${title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'report'}.xls`, title, headers, rows)
+}
+
+export function downloadVisibleTablePdf(title) {
+  const table = document.querySelector('.data-table')
+  if (!table) return
+  const headers = [...table.querySelectorAll('thead th')].map(th => th.innerText.trim())
+  if (!headers.length) return
+  const rows = [...table.querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('th,td')].map(td => td.innerText.trim()))
+  downloadTablePdf(title, headers, rows)
+}
 // "+12.8%" / "-3.1%" / "New" (no previous data) trend chip used by the dashboard stat cards
 export function Trend({ change }) {
   if (change == null) return <span style={{ color: '#9aa6bd', fontWeight: 600 }}>No prior data</span>
