@@ -82,7 +82,14 @@ export default function ModulePage({ cfg }) {
   const filterQuery = Object.entries(filters).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join('')
   const listQuery = cfg.listQueryForUser?.(user) || ''
   const load = useCallback(() => api(`/school/${cfg.path}?limit=15&page=${page}${q ? `&q=${encodeURIComponent(q)}` : ''}${filterQuery}${listQuery ? `&${listQuery}` : ''}`)
-    .then(r => { setItems(r.data.items); setPagination(r.data.pagination); setErr('') }).catch(e => { setItems([]); setPagination(null); setErr(e.message) }), [cfg.path, page, q, filterQuery, listQuery])
+    .then(r => {
+      const search = q.trim().toLowerCase()
+      const fetched = r.data.items || []
+      const filtered = search ? fetched.filter(row => JSON.stringify(row).toLowerCase().includes(search)) : fetched
+      setItems(filtered)
+      setPagination(search ? { ...r.data.pagination, total: filtered.length, pages: 1 } : r.data.pagination)
+      setErr('')
+    }).catch(e => { setItems([]); setPagination(null); setErr(e.message) }), [cfg.path, page, q, filterQuery, listQuery])
   useEffect(() => { const t = setTimeout(load, 250); return () => clearTimeout(t) }, [load])
   useEffect(() => {
     if (cfg.key !== 'exams') { setExamRows([]); return undefined }
@@ -203,8 +210,7 @@ export default function ModulePage({ cfg }) {
         allRows.push(...response.data.items)
       }
       const excludedNames = /(photo|image|picture|certificate|gallery|document|attachment|upload|signature|logo|media|file|scan)/i
-      const customKeys = new Set((cfg.fields || []).filter(field => ['custom', 'hidden'].includes(field[2])).map(field => field[0]))
-      const exportColumns = cfg.cols.filter(column => !customKeys.has(column) && !excludedNames.test(String(column)) && !excludedNames.test(String(head(column))))
+      const exportColumns = cfg.cols.filter(column => !excludedNames.test(String(column)) && !excludedNames.test(String(head(column))))
       const headers = exportColumns.map(c => head(c))
       const rows = allRows.map(row => exportColumns.map(c => cell(c, row[c], row)))
       if (format === 'excel') downloadTableExcel(`${cfg.key || cfg.path}-report.xls`, cfg.title, headers, rows)
