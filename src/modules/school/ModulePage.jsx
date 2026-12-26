@@ -202,8 +202,11 @@ export default function ModulePage({ cfg }) {
         const response = await api(`/school/${cfg.path}?limit=100&page=${pageNumber}${q ? `&q=${encodeURIComponent(q)}` : ''}${filterQuery}${listQuery ? `&${listQuery}` : ''}`)
         allRows.push(...response.data.items)
       }
-      const headers = cfg.cols.map(c => head(c))
-      const rows = allRows.map(row => cfg.cols.map(c => cell(c, row[c], row)))
+      const excludedNames = /(photo|image|picture|certificate|gallery|document|attachment|upload|signature|logo|media|file|scan)/i
+      const customKeys = new Set((cfg.fields || []).filter(field => ['custom', 'hidden'].includes(field[2])).map(field => field[0]))
+      const exportColumns = cfg.cols.filter(column => !customKeys.has(column) && !excludedNames.test(String(column)) && !excludedNames.test(String(head(column))))
+      const headers = exportColumns.map(c => head(c))
+      const rows = allRows.map(row => exportColumns.map(c => cell(c, row[c], row)))
       if (format === 'excel') downloadTableExcel(`${cfg.key || cfg.path}-report.xls`, cfg.title, headers, rows)
       else downloadTablePdf(`${cfg.title} Report`, headers, rows)
     } catch (e) {

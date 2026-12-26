@@ -138,21 +138,33 @@ export function downloadTablePdf(title, headers, rows) {
   popup.document.close()
 }
 
+const exportExcludedLabel = value => /(photo|image|picture|certificate|gallery|document|attachment|upload|signature|logo|media|file|scan)/i.test(String(value || ''))
+
 export function downloadVisibleTableExcel(title) {
   const table = document.querySelector('.data-table')
   if (!table) return
-  const headers = [...table.querySelectorAll('thead th')].map(th => th.innerText.trim())
-  if (!headers.length) return
-  const rows = [...table.querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('th,td')].map(td => td.innerText.trim()))
+  const headerCells = [...table.querySelectorAll('thead th')]
+  const includedIndexes = headerCells.map((th, index) => ({ th, index })).filter(({ th }) => !exportExcludedLabel(th.innerText)).map(({ index }) => index)
+  if (!includedIndexes.length) return
+  const headers = includedIndexes.map(index => headerCells[index].innerText.trim())
+  const rows = [...table.querySelectorAll('tbody tr')].map(tr => {
+    const cells = [...tr.querySelectorAll('th,td')]
+    return includedIndexes.map(index => cells[index]?.innerText.trim() || '')
+  })
   downloadTableExcel(`${title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'report'}.xls`, title, headers, rows)
 }
 
 export function downloadVisibleTablePdf(title) {
   const table = document.querySelector('.data-table')
   if (!table) return
-  const headers = [...table.querySelectorAll('thead th')].map(th => th.innerText.trim())
-  if (!headers.length) return
-  const rows = [...table.querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('th,td')].map(td => td.innerText.trim()))
+  const headerCells = [...table.querySelectorAll('thead th')]
+  const includedIndexes = headerCells.map((th, index) => ({ th, index })).filter(({ th }) => !exportExcludedLabel(th.innerText)).map(({ index }) => index)
+  if (!includedIndexes.length) return
+  const headers = includedIndexes.map(index => headerCells[index].innerText.trim())
+  const rows = [...table.querySelectorAll('tbody tr')].map(tr => {
+    const cells = [...tr.querySelectorAll('th,td')]
+    return includedIndexes.map(index => cells[index]?.innerText.trim() || '')
+  })
   downloadTablePdf(title, headers, rows)
 }
 // "+12.8%" / "-3.1%" / "New" (no previous data) trend chip used by the dashboard stat cards
