@@ -29,13 +29,13 @@ export default function SchoolReportsPage() {
     ['Attendance (30 days)', d.attendanceLast30Days.presentPercentage == null ? '—' : d.attendanceLast30Days.presentPercentage + '%', CalendarCheck, 'blue'],
   ]
   if (loaded && !can('view')) return <><PageHeader title="Reports & analytics" description="" /><NoAccess what="Reports" /></>
-  return <><PageHeader exportable={false} title="Reports & analytics" description="Live numbers for your school." action={<>{branches.length > 1 && <select className="plain-input" style={{ width: 200 }} value={branchId} onChange={e => setBranchId(e.target.value)}><option value="">All branches</option>{branches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}</select>}
-      {d && <div style={{ display: 'flex', gap: 8 }}>
+  return <><PageHeader exportable={false} title="Reports & analytics" description="Live numbers for your school." action={<div className="report-header-actions">{branches.length > 1 && <select className="plain-input" value={branchId} onChange={e => setBranchId(e.target.value)}><option value="">All branches</option>{branches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}</select>}
+      {d && <div className="report-export-buttons">
         <button className="secondary-button" onClick={() => csv('academic-performance-by-class.csv', d.academicByClass, reportHeaders.academic)}><Download size={16} /> Academic CSV</button>
         <button className="secondary-button" onClick={() => csv('fee-collection-by-class.csv', d.feesByClass, reportHeaders.fees)}><Download size={16} /> Fees CSV</button>
         <button className="secondary-button" onClick={() => csv('activities-by-class.csv', d.activitiesByClass.map(row => ({ ...row, categories: Object.entries(row.categories).map(([category, count]) => `${category}: ${count}`).join('; ') })), reportHeaders.activities)}><Download size={16} /> Activities CSV</button>
         <button className="secondary-button" onClick={() => csv('feedback-by-class.csv', d.feedbackByClass, reportHeaders.feedbackClass)}><Download size={16} /> Feedback CSV</button>
-      </div>}</>} />
+      </div>}</div>} />
     <ErrorBox msg={err} />
     {d && <><div className="stats-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))' }}>{cards.map(([l, v, Icon, tone]) => <div className="stat-card" key={l}><div className="stat-top"><span>{l}</span><div className={`stat-icon ${tone}`}><Icon size={18} /></div></div><div className="stat-value">{v}</div></div>)}</div>
       <div className="dashboard-grid">      <section className="panel"><div className="panel-heading"><div><h3>Students by class</h3></div><button className="secondary-button" style={{ height: 32 }} onClick={() => csv('students-by-class.csv', d.studentsByClass, reportHeaders.classSummary)}><Download size={15} /> CSV</button></div><div className="chart-wrap" style={{ height: 260 }}>{d.studentsByClass.length ? <ResponsiveContainer><BarChart data={d.studentsByClass}><CartesianGrid stroke="#e3ebf7" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="students" fill="#1d63ed" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer> : <div className="empty-state">No students yet.</div>}</div></section>

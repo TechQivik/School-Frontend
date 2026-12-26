@@ -160,9 +160,26 @@
 .tr-slist { list-style: none; padding: 0; margin: 0; } .tr-slist li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid #eef2f7; font-size: 13px; }
 .tr-slist li small { display: block; color: #64748b; font-size: 12px; } .tr-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
 
-/* header: Add stays on the right; several extra actions sit in one tidy row below the title */
-.heading-action { flex-wrap: wrap; justify-content: flex-end; align-items: center; }
-.heading-action .primary-button, .heading-action .secondary-button { height: 40px; }
+/* header: Add stays on the right; several extra actions wrap inside the viewport */
+.page-heading { max-width: 100%; }
+.page-heading > div:first-child { min-width: 0; }
+.heading-action { display: flex; min-width: 0; max-width: min(720px, 70vw); flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; }
+.heading-action .primary-button, .heading-action .secondary-button { height: 40px; max-width: 100%; white-space: nowrap; }
+.report-header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.report-header-actions .plain-input { width: 200px; max-width: 100%; }
+.report-export-buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.report-export-buttons .secondary-button { white-space: nowrap; }
+@media (max-width: 900px) {
+  .heading-action { width: 100%; max-width: 100%; justify-content: flex-start; }
+  .report-header-actions, .report-export-buttons { width: 100%; justify-content: flex-start; }
+  .report-header-actions .plain-input { flex: 1 1 180px; }
+}
+@media (max-width: 650px) {
+  .report-header-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-header-actions .plain-input { grid-column: 1 / -1; width: 100%; }
+  .report-export-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .report-export-buttons .secondary-button { width: 100%; min-width: 0; padding: 0 8px; font-size: 11px; }
+}
 .module-quick-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -6px 0 16px; padding: 10px 12px; background: #fff; border: 1px solid #eceef4; border-radius: 11px; }
 .module-quick-actions > span { font-size: 11px; font-weight: 700; color: #8a90a2; text-transform: uppercase; letter-spacing: .6px; margin-right: 4px; }
 .module-quick-actions .secondary-button { height: 34px; }
