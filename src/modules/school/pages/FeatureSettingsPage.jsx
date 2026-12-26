@@ -21,7 +21,7 @@ export default function FeatureSettingsPage() {
     try { const r = await api('/school/feature-settings', { method: 'PUT', body: part }); setOk(r.message); await load() } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
   return <>
-    <PageHeader title="School features" description="Government records, online admission, data privacy and WhatsApp alerts." />
+    <PageHeader exportable={false} title="School features" description="Government records, online admission, data privacy and WhatsApp alerts." />
     <div className="fs-tabs">{TABS.map(([k, l]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => { setTab(k); setOk(''); setErr('') }}>{l}</button>)}</div>
     {err && <div className="form-error" style={{ marginBottom: 12 }}>{err}</div>}{ok && <div className="inline-success">{ok}</div>}
     {!s ? <p className="muted-line">Loading…</p> : <>

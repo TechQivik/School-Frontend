@@ -52,7 +52,7 @@ export default function ReportCardDesignPage() {
   if (!d) return <><PageHeader title="Report card design" /><ErrorBox msg={err} /></>
   const sig = [...(d.signatures || []), '', '', '', ''].slice(0, 4)
   return <>
-    <PageHeader title="Report card design" description="Upload your school logo – Qivi AI suggests a design from its colours. Change anything, check the preview, then save."
+    <PageHeader exportable={false} title="Report card design" description="Upload your school logo – Qivi AI suggests a design from its colours. Change anything, check the preview, then save."
       action={<><button className="secondary-button" disabled={!!busy} onClick={() => suggest()}><Sparkles size={16} /> {busy === 'ai' ? 'Designing…' : 'Suggest with AI'}</button>
         <button className="primary-button" disabled={!!busy || !dirty} onClick={save}><Save size={16} /> {busy === 'save' ? 'Saving…' : 'Save design'}</button></>} />
     <ErrorBox msg={err} /><OkBox msg={ok} />

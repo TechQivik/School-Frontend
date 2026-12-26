@@ -14,7 +14,7 @@ export default function ReportsPage() {
   if (!d) return <ErrorBox msg={err || ''} />
   const t = d.totals
   const cards = [['Schools', t.schools], ['Active subscriptions', t.activeSubscriptions], ['Students', t.students], ['Staff', t.teachers], ['Monthly recurring revenue', money(t.mrr)], ['Annual run-rate', money(t.arr)]]
-  return <><PageHeader title="Reports & analytics" description="Live numbers across every school on the platform."
+  return <><PageHeader exportable={false} title="Reports & analytics" description="Live numbers across every school on the platform."
     action={<button className="secondary-button" onClick={() => csv('platform-revenue.csv', d.revenueByMonth.map(r => ({ month: r.month, revenue: r.value })))}><Download size={16} /> Export revenue CSV</button>} />
     <div className="stats-grid" style={{ gridTemplateColumns: 'repeat(3,1fr)' }}>{cards.map(([l, v]) => <div className="stat-card" key={l}><div className="stat-top">{l}</div><div className="stat-value">{v}</div></div>)}</div>
     <div className="dashboard-grid">

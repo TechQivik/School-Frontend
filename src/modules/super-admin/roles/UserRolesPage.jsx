@@ -84,7 +84,7 @@ function RolesBoard({ base }) {
 export default function UserRolesPage({ base = '/admin' }) {
   const isSchool = base === '/school'
   return <>
-    <PageHeader title="User roles" description={isSchool ? 'Choose which menus your teachers and parents see. Parents use the mobile app.' : 'Choose a school, then configure the School Admin, Principal, and Correspondent module access. Teacher and parent menus are set by the School Admin.'} />
+    <PageHeader exportable={false} title="User roles" description={isSchool ? 'Choose which menus your teachers and parents see. Parents use the mobile app.' : 'Choose a school, then configure the School Admin, Principal, and Correspondent module access. Teacher and parent menus are set by the School Admin.'} />
     <RolesBoard base={base} />
   </>
 }

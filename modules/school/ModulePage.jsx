@@ -215,13 +215,14 @@ export default function ModulePage({ cfg }) {
   }
   const bulkFields = cfg.bulkFields || cfg.fields.filter(field => field[2] !== 'hidden' && (field[2] !== 'custom' || field[0] === 'studentIds' || field[0] === 'previousInstitutionCertificates'))
 
+  const exportDisabledKeys = new Set(['admissions', 'fee-structures'])
   const headerButtons = (cfg.headerActions || []).filter(h => can(h.perm || 'create') && (!h.roles || h.roles.includes(accessRole)))
   if ((cfg.allowedRoles && !cfg.allowedRoles.includes(accessRole)) || (tenant && !can('view'))) return <><PageHeader exportable={false} title={cfg.title} description="" /><NoAccess what={`the ${cfg.title} module`} /></>
   return <>
     <PageHeader exportable={false} title={cfg.title} description={`View${canCreate ? ', add' : ''}${can('edit') ? ', edit' : ''}${can('delete') ? ' and delete' : ''} ${cfg.title.toLowerCase()}.`}
       action={<>{headerButtons.length < 2 && headerButtons.map(h => <button key={h.label} className="secondary-button" onClick={() => openHeader(h)}>{h.label}</button>)}
-        <button type="button" className="secondary-button" onClick={() => exportAll('excel')}><FileSpreadsheet size={16} /> Excel</button>
-        <button type="button" className="secondary-button" onClick={() => exportAll('pdf')}><FileText size={16} /> PDF</button>
+        {!exportDisabledKeys.has(cfg.key) && <button type="button" className="secondary-button" onClick={() => exportAll('excel')}><FileSpreadsheet size={16} /> Excel</button>}
+        {!exportDisabledKeys.has(cfg.key) && <button type="button" className="secondary-button" onClick={() => exportAll('pdf')}><FileText size={16} /> PDF</button>}
         {canBulkImport && bulkFields.length > 0 && <button className="secondary-button" onClick={() => setBulkOpen(open => !open)}><Upload size={16} /> Bulk upload</button>}
         {canCreate && <button className="primary-button" onClick={openCreate}><Plus size={17} /> Add</button>}</>} />
     {headerButtons.length >= 2 && <div className="module-quick-actions" data-testid="quick-actions"><span>Quick actions</span>

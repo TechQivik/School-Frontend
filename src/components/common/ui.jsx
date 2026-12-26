@@ -138,7 +138,7 @@ export function downloadTablePdf(title, headers, rows) {
   popup.document.close()
 }
 
-const exportExcludedLabel = value => /(photo|image|picture|certificate|gallery|document|attachment|upload|signature|logo|media|file|scan)/i.test(String(value || ''))
+const exportExcludedLabel = value => /(photo|image|picture|certificate|gallery|document|attachment|upload|signature|logo|media|file|scan|action)/i.test(String(value || ''))
 
 export function downloadVisibleTableExcel(title) {
   const table = document.querySelector('.data-table')

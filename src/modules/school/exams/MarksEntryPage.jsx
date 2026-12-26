@@ -112,7 +112,7 @@ export default function MarksEntryPage() {
   const onKey = (e, i) => { if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); document.getElementById(`mk-${i + 1}`)?.focus() } else if (e.key === 'ArrowUp') { e.preventDefault(); document.getElementById(`mk-${i - 1}`)?.focus() } }
 
   return <>
-    <PageHeader title="Marks entry" description="Choose the exam and subject, type the marks, then save. Press Enter to go to the next student."
+    <PageHeader exportable={false} title="Marks entry" description="Choose the exam and subject, type the marks, then save. Press Enter to go to the next student."
       action={<ExamSelect exams={exams} value={examId} onChange={v => setParam('exam', v)} />} />
     <ErrorBox msg={listErr || err} /><OkBox msg={ok} />
     {!examId && <div className="panel empty-state">Choose an exam to start. Exams are created under <Link className="text-link" to="/school/exams">Examinations</Link>.</div>}

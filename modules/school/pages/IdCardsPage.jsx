@@ -34,7 +34,7 @@ export function IdCard({ p, school, design }) {
 export default function IdCardsPage() {
   const [tab, setTab] = useState('cards')
   return <>
-    <div className="no-print"><PageHeader title="ID cards & hall tickets" description="Design with AI, preview, and print. Every card has a QR code for gate / class attendance." />
+    <div className="no-print"><PageHeader exportable={false} title="ID cards & hall tickets" description="Design with AI, preview, and print. Every card has a QR code for gate / class attendance." />
       <div className="fs-tabs">{[['cards', 'ID cards'], ['hall', 'Hall tickets']].map(([k, l]) => <button key={k} type="button" className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</div></div>
     {tab === 'cards' ? <Cards /> : <HallTickets />}
   </>

@@ -181,7 +181,7 @@ export default function AttendancePage({ type = 'STUDENT' }) {
   if (tenant && (!tenant.permissions?.[module]?.includes('view') || (isStudent && !tenant.permissions?.STUDENTS?.includes('view')))) return <><PageHeader title={`${label} attendance`} description="" /><NoAccess what={`${label.toLowerCase()} attendance`} /></>
   const pill = (txt, c, bg) => <span style={{ background: bg, color: c, padding: '5px 10px', borderRadius: 999, fontWeight: 700 }}>{txt}</span>
   return <>
-    <PageHeader title={`${label} attendance`} description={`Mark ${isStudent ? 'each student' : 'each staff member'} Present or Absent, then choose Forenoon / Afternoon if the day was split. Saving again for the same day updates it.`}
+    <PageHeader exportable={false} title={`${label} attendance`} description={`Mark ${isStudent ? 'each student' : 'each staff member'} Present or Absent, then choose Forenoon / Afternoon if the day was split. Saving again for the same day updates it.`}
       action={canCreate && <button className="secondary-button" onClick={() => setBulkOpen(open => !open)}><Upload size={15} /> Bulk upload</button>} />
     <div className="chip-row"><button className={tab === 'mark' ? 'on' : ''} onClick={() => setTab('mark')}>Mark attendance</button><button className={tab === 'summary' ? 'on' : ''} onClick={() => setTab('summary')}>Summary</button></div>
     <OkBox msg={ok} /><ErrorBox msg={err} />

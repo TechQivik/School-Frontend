@@ -29,7 +29,7 @@ export default function SchoolReportsPage() {
     ['Attendance (30 days)', d.attendanceLast30Days.presentPercentage == null ? '—' : d.attendanceLast30Days.presentPercentage + '%', CalendarCheck, 'blue'],
   ]
   if (loaded && !can('view')) return <><PageHeader title="Reports & analytics" description="" /><NoAccess what="Reports" /></>
-  return <><PageHeader title="Reports & analytics" description="Live numbers for your school." action={<>{branches.length > 1 && <select className="plain-input" style={{ width: 200 }} value={branchId} onChange={e => setBranchId(e.target.value)}><option value="">All branches</option>{branches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}</select>}
+  return <><PageHeader exportable={false} title="Reports & analytics" description="Live numbers for your school." action={<>{branches.length > 1 && <select className="plain-input" style={{ width: 200 }} value={branchId} onChange={e => setBranchId(e.target.value)}><option value="">All branches</option>{branches.map(b => <option key={b._id} value={b._id}>{b.name}</option>)}</select>}
       {d && <div style={{ display: 'flex', gap: 8 }}>
         <button className="secondary-button" onClick={() => csv('academic-performance-by-class.csv', d.academicByClass, reportHeaders.academic)}><Download size={16} /> Academic CSV</button>
         <button className="secondary-button" onClick={() => csv('fee-collection-by-class.csv', d.feesByClass, reportHeaders.fees)}><Download size={16} /> Fees CSV</button>
