@@ -5,6 +5,7 @@ import { GraduationCap, Users, BookOpen, CalendarCheck, Wallet, RefreshCw, Alert
 import PageHeader from '../../../components/common/PageHeader'
 import { Trend, compactMoney, fmtDate, fmtDateTime, humanize, money, monthLabel, timeAgo } from '../../../components/common/ui'
 import { api } from '../../../api/client'
+import { useAuth } from '../../../context/AuthContext'
 import AiInsightsPanel from './AiInsightsPanel'
 
 const Kpi = ({ label, value, icon: Icon, tone, caption }) => <div className="stat-card"><div className="stat-top"><span>{label}</span><div className={`stat-icon ${tone}`}><Icon size={19} /></div></div><div className="stat-value">{value}</div><div className="stat-bottom"><span>{caption}</span></div></div>
@@ -15,6 +16,8 @@ const Usage = ({ label, used, max }) => { const pct = Math.min(100, Math.round((
 const QUICK = [['STUDENTS', 'Add student', '/school/students'], ['FEES', 'Fee invoices', '/school/fee-invoices'], ['ADMISSIONS', 'Admissions', '/school/admissions'], ['EXAMS', 'Exams', '/school/exams'], ['NOTIFICATIONS', 'Send notice', '/school/notifications'], ['LEAVE', 'Leave requests', '/school/leaves']]
 
 export default function SchoolDashboardPage() {
+  const { user } = useAuth()
+  const showFees = user?.role !== 'TEACHER'
   const [d, setD] = useState(null), [err, setErr] = useState(''), [branches, setBranches] = useState([]), [branchId, setBranchId] = useState('')
   const [attTab, setAttTab] = useState('STUDENT')   // Today's attendance: Students / Staff tabs
   useEffect(() => { api('/branches').then(r => setBranches(r.data.items)).catch(() => {}) }, [])
@@ -38,14 +41,15 @@ export default function SchoolDashboardPage() {
   if (!d) return <div className="dashboard-page"><PageHeader title="School dashboard" description="Loading…" />
     {err ? <div className="form-error dash-error"><span>{err}</span><button className="secondary-button" onClick={() => load()}>Try again</button></div> : <><div className="kpi-row">{[0, 1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 110 }} />)}</div><div className="skeleton" style={{ height: 280 }} /></>}</div>
 
-  const sub = d.subscription, at = d.attendance?.today, fees = d.fees
+  const sub = d.subscription, at = d.attendance?.today, staffAt = d.staffAttendance?.today, fees = showFees ? d.fees : null
   const kpis = [
     d.people && ['Active students', d.people.students.toLocaleString('en-IN'), GraduationCap, 'violet', `${d.people.classes} class(es)`],
     d.teachers !== undefined && ['Staff', d.teachers.toLocaleString('en-IN'), Users, 'green', d.parents !== undefined ? `${d.parents} parent(s) on record` : 'on staff'],
-    d.attendance && ["Today's attendance", at.percentage == null ? '—' : `${at.percentage}%`, CalendarCheck, 'blue', at.marked ? `${at.present} present · ${at.absent} absent${at.partial ? ` · ${at.partial} one session` : ''}` : `Not marked yet (${at.classesMarked}/${at.classes} classes)`],
+    d.attendance && ['Student attendance', at.percentage == null ? '—' : `${at.percentage}%`, CalendarCheck, 'blue', at.marked ? `${at.present} present · ${at.absent} absent${at.partial ? ` · ${at.partial} one session` : ''}` : `Not marked yet (${at.classesMarked}/${at.classes} classes)`],
+    d.staffAttendance && ['Staff attendance', staffAt.percentage == null ? '—' : `${staffAt.percentage}%`, Users, 'green', `${staffAt.present} present · ${staffAt.absent} absent · ${staffAt.marked}/${staffAt.staff} staff marked`],
     fees && ['Fees collected', compactMoney(fees.collected), Wallet, 'orange', `${fees.collectionRate}% of ${compactMoney(fees.billed)} billed`],
   ].filter(Boolean)
-  const links = QUICK.filter(([m]) => sub.modules.includes(m))
+  const links = QUICK.filter(([m]) => sub.modules.includes(m) && (showFees || m !== 'FEES'))
 
   return <div className="dashboard-page">
     <PageHeader eyebrow={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase()} title={d.school?.name || 'School dashboard'} description={`${[d.school?.city, d.school?.state].filter(Boolean).join(', ') || 'Your school'} · live numbers for today`}
@@ -53,11 +57,11 @@ export default function SchoolDashboardPage() {
         <button className="secondary-button" onClick={() => load()}><RefreshCw size={15} /> Refresh</button></>} />
     {err && <div className="form-error">{err}</div>}
     {sub.daysLeft <= 30 && <div className="welcome-strip" style={{ background: '#fff7ed', borderColor: '#fed7aa' }}><div className="welcome-icon" style={{ background: '#ffedd5', color: '#c2410c' }}><AlertTriangle size={20} /></div><div><strong>Your {sub.plan} plan ends in {sub.daysLeft} day(s)</strong><span>It expires on {fmtDate(sub.endDate)}. Contact the platform owner to renew so your school keeps access.</span></div></div>}
-    {!!kpis.length && <div className="kpi-row">{kpis.map(([l, v, I, t, c]) => <Kpi key={l} label={l} value={v} icon={I} tone={t} caption={c} />)}</div>}
-    <AiInsightsPanel />
+    {!!kpis.length && <div className={`kpi-row${d.staffAttendance ? ' with-staff-attendance' : ''}`}>{kpis.map(([l, v, I, t, c]) => <Kpi key={l} label={l} value={v} icon={I} tone={t} caption={c} />)}</div>}
+    {showFees && <AiInsightsPanel />}
 
     <div className="dashboard-grid">
-      {d.fees ? <Panel title="Fee collection" sub="Payments received in the last 6 months" link={['/school/fee-invoices', 'Open invoices']}>
+      {fees ? <Panel title="Fee collection" sub="Payments received in the last 6 months" link={['/school/fee-invoices', 'Open invoices']}>
         <div className="revenue-summary"><strong>{money(fees.due)}</strong><small>still due · {fees.overdueInvoices} overdue invoice(s)</small></div>
         <div className="progress" style={{ height: 10, margin: '12px 0 4px' }}><i style={{ width: `${fees.collectionRate}%`, background: '#1d63ed' }} /></div>
         <div className="chart-wrap" style={{ height: 210 }}><ResponsiveContainer><BarChart data={fees.byMonth.map(m => ({ ...m, label: monthLabel(m.month) }))}><CartesianGrid stroke="#e3ebf7" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} /><YAxis width={52} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={compactMoney} /><Tooltip formatter={v => [money(v), 'Collected']} /><Bar dataKey="value" fill="#1d63ed" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div>
@@ -88,11 +92,11 @@ export default function SchoolDashboardPage() {
           <div className="quick-links"><Link to={tab === 'STAFF' ? '/school/staff-attendance' : '/school/attendance'}>Open {tab === 'STAFF' ? 'staff' : 'student'} attendance</Link></div>
         </Panel>
       })()}
-      {d.people && d.fees && <Panel title="Students by class" link={['/school/students', 'Students']}><div className="chart-wrap" style={{ height: 210 }}>{d.people.studentsByClass.length ? <ResponsiveContainer><BarChart data={d.people.studentsByClass}><CartesianGrid stroke="#e3ebf7" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} width={30} tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="students" fill="#22b8f0" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer> : <Empty>No students yet.</Empty>}</div></Panel>}
+      {d.people && fees && <Panel title="Students by class" link={['/school/students', 'Students']}><div className="chart-wrap" style={{ height: 210 }}>{d.people.studentsByClass.length ? <ResponsiveContainer><BarChart data={d.people.studentsByClass}><CartesianGrid stroke="#e3ebf7" vertical={false} /><XAxis dataKey="label" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} width={30} tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="students" fill="#22b8f0" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer> : <Empty>No students yet.</Empty>}</div></Panel>}
     </div>
 
     <div className="dashboard-grid lower-grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(280px,1fr))' }}>
-      {d.fees && <Panel title="Recent payments" link={['/school/fee-invoices', 'All']}>{d.fees.recentPayments.length ? <div className="list-rows">{d.fees.recentPayments.map((p, i) => <div key={i}><span><strong>{p.student || 'Student'}</strong><small>{p.mode} · {timeAgo(p.paidAt)}</small></span><strong>{money(p.amount)}</strong></div>)}</div> : <Empty>No payments yet.</Empty>}</Panel>}
+      {fees && <Panel title="Recent payments" link={['/school/fee-invoices', 'All']}>{fees.recentPayments.length ? <div className="list-rows">{fees.recentPayments.map((p, i) => <div key={i}><span><strong>{p.student || 'Student'}</strong><small>{p.mode} · {timeAgo(p.paidAt)}</small></span><strong>{money(p.amount)}</strong></div>)}</div> : <Empty>No payments yet.</Empty>}</Panel>}
       {d.admissions && <Panel title="Admissions" sub={`${d.admissions.pending} awaiting decision`} link={['/school/admissions', 'Open']}>{Object.keys(d.admissions.byStatus).length ? <div className="list-rows">{Object.entries(d.admissions.byStatus).map(([k, v]) => <div key={k}><span>{humanize(k)}</span><strong>{v}</strong></div>)}</div> : <Empty>No applications yet.</Empty>}</Panel>}
       {d.leaves && <Panel title="Pending leave requests" sub={`${d.leaves.pending} waiting`} link={['/school/leaves', 'Review']}>{d.leaves.items.length ? <div className="list-rows">{d.leaves.items.map(l => <div key={l._id}><span><strong>{l.applicantName || (l.applicantType === 'STAFF' ? 'Staff' : 'Student')}</strong><small>{l.applicantType === 'STAFF' ? 'Staff' : 'Student'} · {l.reason || 'No reason given'}</small></span><span>{fmtDate(l.fromDate)}</span></div>)}</div> : <Empty>Nothing pending.</Empty>}</Panel>}
       {d.exams && <Panel title="Upcoming exams" link={['/school/exams', 'All exams']}>{d.exams.length ? <div className="list-rows">{d.exams.map(x => <div key={x._id}><span><strong>{x.name}</strong><small>{x.published ? 'Results published' : 'Not published'}</small></span><span>{fmtDate(x.startDate)}</span></div>)}</div> : <Empty>No upcoming exams.</Empty>}</Panel>}

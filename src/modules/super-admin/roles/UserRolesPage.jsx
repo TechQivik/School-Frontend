@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react'
 import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, OkBox, humanize } from '../../../components/common/ui'
 import { api } from '../../../api/client'
-import TeacherAccessPanel from './TeacherAccessPanel'
 import { useConfirm } from '../../../components/common/ConfirmProvider'
 
 const ACTIONS = ['view', 'create', 'edit', 'delete']
@@ -84,10 +83,8 @@ function RolesBoard({ base }) {
 
 export default function UserRolesPage({ base = '/admin' }) {
   const isSchool = base === '/school'
-  const [tab, setTab] = useState('roles')
   return <>
     <PageHeader title="User roles" description={isSchool ? 'Choose which menus your teachers and parents see. Parents use the mobile app.' : 'Choose a school, then configure the School Admin, Principal, and Correspondent module access. Teacher and parent menus are set by the School Admin.'} />
-    {isSchool && <div className="chip-row"><button className={tab === 'roles' ? 'on' : ''} onClick={() => setTab('roles')}>Teacher & Parent menus</button><button className={tab === 'teacher' ? 'on' : ''} onClick={() => setTab('teacher')}>Individual teacher</button></div>}
-    {isSchool && tab === 'teacher' ? <TeacherAccessPanel base={base} /> : <RolesBoard base={base} />}
+    <RolesBoard base={base} />
   </>
 }

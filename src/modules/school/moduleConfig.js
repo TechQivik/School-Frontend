@@ -21,7 +21,7 @@ import MaintenanceHistoryPanel from './MaintenanceHistoryPanel'
 import StaffCertificatesPanel from './StaffCertificatesPanel'
 import StopPinsPanel from './StopPinsPanel'
 import TransportStopSelect, { TransportDropStopSelect } from './TransportStopSelect'
-import MediaFilesField from './MediaFilesField'
+import MediaFilesField, { MediaFilesViewer, PortfolioDetailsViewer } from './MediaFilesField'
 import CertificateDesignField from './CertificateDesignField'
 import { Eye, FileText, History } from 'lucide-react'
 
@@ -149,7 +149,11 @@ export const SCHOOL_MODULES = [
     fields: [['name', 'Group name', 'text', null, '*'], ['isActive', 'Active', 'checkbox']] },
   { key: 'subjects', module: 'STUDENTS', title: 'Subjects', path: 'subjects', cols: ['name', 'code', 'classId', 'teacherId', 'maxMarks'], fields: [['name', 'Subject', 'text', null, '*'], ['code', 'Code', 'text'], ['classId', 'Class', 'ref', 'classes'], ['teacherId', 'Teaching Staff', 'ref', 'teachers'], ['maxMarks', 'Max marks', 'number']] },
   { key: 'homework', module: 'HOMEWORK', title: 'Homework', path: 'homework', cols: ['title', 'classId', 'subjectId', 'assignedTeacherId', 'dueDate'], heads: { assignedTeacherId: 'Assigned teacher' }, lookups: ['teachers', 'subjects'],
-    render: { subjectId: (i, lk) => capWords(i.subjectName || (lk.subjects || []).find(s => String(s._id) === String(i.subjectId))?.name || '') || '—',
+    render: { subjectId: (i, lk) => {
+      const subject = i.subjectId && typeof i.subjectId === 'object' ? i.subjectId : null
+      const id = subject?._id || i.subjectId
+      return capWords(i.subjectName || subject?.name || (lk.subjects || []).find(s => String(s._id) === String(id))?.name || '') || '—'
+    },
       assignedTeacherId: (i, lk) => {
       const assigned = i.assignedTeacherId ?? i.assignedTeacher
       const id = assigned && typeof assigned === 'object' ? assigned._id : assigned
@@ -347,6 +351,7 @@ export const SCHOOL_MODULES = [
     validate: v => v.date && v.endDate && String(v.endDate).slice(0, 10) < String(v.date).slice(0, 10) ? 'The to date cannot be before the date.' : '',
     toForm: i => ({ ...i, isHoliday: i.type === 'HOLIDAY' }),
     toBody: b => { b.type = b.isHoliday ? 'HOLIDAY' : 'EVENT'; delete b.isHoliday; return b },
+    actions: [{ label: 'View photos', perm: 'view', viewOnly: true, show: i => !!i.gallery?.length, defaultValues: i => ({ gallery: i.gallery || [] }), fields: [['gallery', 'Event photos', 'custom', props => createElement(MediaFilesViewer, { ...props, fieldKey: 'gallery', label: 'Event photo' })]] }],
     fields: [['name', 'Event / holiday name', 'text', null, '*'], ['isHoliday', 'Holiday (no school, no bus reminders, shown on the parents\' calendar)', 'checkbox'], ['classIds', 'Classes / sections (leave empty for all)', 'multiRef', 'classes'], ['date', 'Date', 'date', null, '*'], ['endDate', 'To date (for several days)', 'date'], ['participatingSchool', 'Other participating school', 'text'], ['gallery', 'Event photos', 'custom', props => createElement(MediaFilesField, { ...props, fieldKey: 'gallery', label: 'Photos' })], ['description', 'Description', 'textarea']] },
   { key: 'certificates', branchFromStudent: true, module: 'CERTIFICATES', title: 'Certificates', singular: 'Certificate', path: 'certificates', cols: ['serialNo', 'classId', 'studentId', 'type', 'issuedOn', 'remark'], heads: { classId: 'Class', studentId: 'Student', type: 'Certificate', remark: 'Purpose / remarks' },
     lookups: ['classes', 'academic-years', 'students-all'],
@@ -377,7 +382,9 @@ export const SCHOOL_MODULES = [
     fields: [['classId', 'Class', 'hidden'], ['studentId', 'Student', 'custom', ClassStudentPicker, '*'], ['activity', 'Activity / event', 'text', null, '*'], ['category', 'Category', 'select', EXTRA_CATEGORIES], ['level', 'Level', 'select', EXTRA_LEVELS], ['position', 'Position / award', 'text'], ['achievement', 'Achievement details', 'text'], ['date', 'Date', 'date'], ['participatingSchool', 'Other participating school', 'text'], ['remarks', 'Remarks', 'text']],
     // Bulk upload (sheet 24 Dec #57): one row per student – give the admission number (or exact name)
     bulkFields: [['studentId', 'Student (admission no or name)', 'ref', 'students-all', '*'], ['activity', 'Activity / event', 'text', null, '*'], ['category', 'Category', 'select', EXTRA_CATEGORIES], ['level', 'Level', 'select', EXTRA_LEVELS], ['position', 'Position / award', 'text'], ['achievement', 'Achievement details', 'text'], ['date', 'Date', 'date'], ['participatingSchool', 'Other participating school', 'text'], ['remarks', 'Remarks', 'text']] },
-  { key: 'portfolio', module: 'PORTFOLIO', title: 'Student portfolio', path: 'portfolio', cols: ['classId', 'studentId', 'category', 'title', 'date', 'participatingSchool'], heads: { classId: 'Class / section', participatingSchool: 'Participating school' }, lookups: ['classes', 'students-all'], render: { classId: (i, lk) => classLabel((lk.classes || []).find(c => String(c._id) === String(i.classId))), studentId: (i, lk) => { const student = (lk['students-all'] || []).find(s => s._id === i.studentId); return student ? `${capWords(student.name)} (${student.admissionNo})` : '…' } }, fields: [['classId', 'Class', 'hidden', null, '*'], ['studentId', 'Class and student', 'custom', PortfolioStudentPicker, '*'], ['category', 'Achievement type', 'select', [['EXTRA_CURRICULAR', 'Extra-curricular'], ['CERTIFICATE', 'Certificate'], ['ACADEMIC', 'Academic'], ['AWARD', 'Award'], ['OTHER', 'Other']], '*'], ['title', 'Achievement title', 'text', null, '*'], ['description', 'Details', 'textarea'], ['date', 'Date', 'date'], ['participatingSchool', 'Other participating school', 'text'], ['mediaUrls', 'Certificates / photos', 'custom', props => createElement(MediaFilesField, { ...props, fieldKey: 'mediaUrls', label: 'Certificates / photos', allowPdf: true })]] },
+  { key: 'portfolio', module: 'PORTFOLIO', title: 'Student portfolio', path: 'portfolio', cols: ['classId', 'studentId', 'category', 'title', 'date', 'participatingSchool'], heads: { classId: 'Class / section', participatingSchool: 'Participating school' }, lookups: ['classes', 'students-all'], render: { classId: (i, lk) => classLabel((lk.classes || []).find(c => String(c._id) === String(i.classId))), studentId: (i, lk) => { const student = (lk['students-all'] || []).find(s => s._id === i.studentId); return student ? `${capWords(student.name)} (${student.admissionNo})` : '…' } },
+    actions: [{ label: 'View', perm: 'view', viewOnly: true, defaultValues: i => i, fields: [['details', 'Portfolio details', 'custom', PortfolioDetailsViewer]] }],
+    fields: [['classId', 'Class', 'hidden', null, '*'], ['studentId', 'Class and student', 'custom', PortfolioStudentPicker, '*'], ['category', 'Achievement type', 'select', [['EXTRA_CURRICULAR', 'Extra-curricular'], ['CERTIFICATE', 'Certificate'], ['ACADEMIC', 'Academic'], ['AWARD', 'Award'], ['OTHER', 'Other']], '*'], ['title', 'Achievement title', 'text', null, '*'], ['description', 'Details', 'textarea'], ['date', 'Date', 'date'], ['participatingSchool', 'Other participating school', 'text'], ['mediaUrls', 'Certificates / photos', 'custom', props => createElement(MediaFilesField, { ...props, fieldKey: 'mediaUrls', label: 'Certificates / photos', allowPdf: true })]] },
   { key: 'notifications', module: 'NOTIFICATIONS', title: 'Notifications', path: 'notifications', cols: ['title', 'audience', 'fromDate', 'toDate', 'state'], heads: { audience: 'Send to', fromDate: 'From date', toDate: 'To date', state: 'Status' },
     render: {
       audience: i => (AUDIENCES.find(([v]) => v === i.audience) || [, i.audience])[1],

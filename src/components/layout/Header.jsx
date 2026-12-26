@@ -211,9 +211,7 @@ export default function Header({ portal }) {
     if (!isRead) {
       setReadingId(String(item._id))
       try {
-        const response = await api(`/school/notifications/${item._id}/read`, { method: 'PATCH' })
-        setNotifications(items => items.map(notification => notification._id === item._id ? { ...notification, ...response.data.item } : notification))
-        setUnreadCount(count => Math.max(0, count - 1))
+        await api(`/school/notifications/${item._id}/read`, { method: 'PATCH' })
       } catch (error) {
         setNotificationsError(error.message)
         setReadingId('')
@@ -223,6 +221,13 @@ export default function Header({ portal }) {
     }
     dismissedNotificationIds.current.add(String(item._id))
     setNotifications(items => items.filter(notification => String(notification._id) !== String(item._id)))
+    try {
+      const response = await api('/school/notifications/unread-count')
+      setUnreadCount(response.data.count)
+    } catch (error) {
+      setNotificationsError(error.message)
+      if (!isRead) setUnreadCount(count => Math.max(0, count - 1))
+    }
     setNotificationsOpen(false)
     navigate('/school/notifications')
   }
