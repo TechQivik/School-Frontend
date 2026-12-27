@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Check, Plus, X } from 'lucide-react'
-import { humanize } from '../../../components/common/ui'
+import { Modal, humanize } from '../../../components/common/ui'
 import PageHeader from '../../../components/common/PageHeader'
 import { api } from '../../../api/client'
 import { useConfirm } from '../../../components/common/ConfirmProvider'
@@ -81,8 +81,7 @@ export default function PlansPage() {
       <ul>{plan.modules.slice(0, 8).map(key => <li key={key}><Check size={15} />{moduleName(key)}{modules.find(module => module.key === key && !module.isActive) ? ' · inactive' : ''}</li>)}{plan.modules.length > 8 && <li>+{plan.modules.length - 8} more</li>}</ul>
       <div style={{ display: 'flex', gap: 8 }}><button className="secondary-button full-button" onClick={() => open(plan)}>Edit</button><button className="secondary-button full-button" onClick={() => toggleActive(plan)}>{plan.isActive ? 'Deactivate' : 'Activate'}</button><button className="secondary-button full-button" style={{ color: '#c53030', borderColor: '#f3c4c4' }} onClick={() => remove(plan)}>Delete</button></div>
     </section>)}</div>
-    {show && <div className="modal-backdrop" onClick={() => setShow(false)}><div className="modal-card" style={{ maxHeight: '92vh', overflowY: 'auto' }} onClick={event => event.stopPropagation()}>
-      <div className="modal-heading"><h2>{editId ? 'Edit' : 'Create'} plan</h2><button className="icon-button" onClick={() => setShow(false)}><X size={19} /></button></div>
+    {show && <Modal title={`${editId ? 'Edit' : 'Create'} plan`} onClose={() => setShow(false)}>
       <form onSubmit={save}>
         <label className="field-label">Name<input className="plain-input" required value={form.name} onChange={event => setForm({ ...form, name: event.target.value })} /></label>
         {!editId && <label className="field-label">Code<input className="plain-input" required value={form.code} onChange={event => setForm({ ...form, code: event.target.value })} /></label>}
@@ -97,6 +96,6 @@ export default function PlansPage() {
         {editId && <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', fontSize: 13, margin: '14px 0 4px', lineHeight: 1.5 }}><input type="checkbox" style={{ width: 18, height: 18, marginTop: 2 }} checked={apply} onChange={event => setApply(event.target.checked)} /><span><strong>Also apply to the {form.schoolCount || 0} school(s) already on this plan</strong><br /><span style={{ color: '#64748b' }}>Their menus and User roles follow these modules and limits. This replaces any per-school “Module access” changes. Untick to affect only new subscriptions.</span></span></label>}
         <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setShow(false)}>Cancel</button><button className="primary-button">Save plan</button></div>
       </form>
-    </div></div>}
+    </Modal>}
   </>
 }
