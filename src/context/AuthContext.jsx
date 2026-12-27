@@ -29,7 +29,9 @@ export function AuthProvider({ children }) {
     resetTenantCache(); setUser(r.data.user); return r.data.user
   }
   const logout = async () => { try { await api('/auth/logout', { method: 'POST' }) } finally { resetTenantCache(); setUser(null) } }
-  const value = useMemo(() => ({ user, loading, login, logout }), [user, loading])
+  // Re-read the signed-in user (e.g. after renewing the school plan)
+  const refreshUser = async () => { const r = await api('/auth/me'); resetTenantCache(); setUser(WEB_ROLES.includes(r.data.user.role) ? r.data.user : null); return r.data.user }
+  const value = useMemo(() => ({ user, loading, login, logout, refreshUser }), [user, loading])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 export const useAuth = () => useContext(AuthContext)

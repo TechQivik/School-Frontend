@@ -25,7 +25,7 @@ export default function Login({ portal }) {
   const submit = async e => {
     e.preventDefault()
     if (!email.trim() || !password.trim()) { setError('Please enter your email and password.'); return }
-    try { setError(''); await login(portal, email, password); navigate(isSuper ? '/super-admin/dashboard' : isParent ? '/parent/chat' : '/school/dashboard') }
+    try { setError(''); const u = await login(portal, email, password); navigate(isSuper ? '/super-admin/dashboard' : isParent ? '/parent/chat' : u?.subscriptionExpired ? '/school/billing' : '/school/dashboard') }
     catch (err) { setError(err.message) }
   }
   return <div className="login-page">

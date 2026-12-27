@@ -3,6 +3,7 @@ import { Plus, Search } from 'lucide-react'
 import PageHeader from '../../../components/common/PageHeader'
 import { ErrorBox, Modal, OkBox, RowButtons, fmtDate, money } from '../../../components/common/ui'
 import { api } from '../../../api/client'
+import OnlinePlanPayments from './OnlinePlanPayments'
 
 const iso = v => new Date(v).toISOString().slice(0, 10)
 const small = { height: 32, padding: '0 12px', fontSize: 12 }
@@ -72,6 +73,7 @@ export default function SubscriptionsPage() {
             onEdit={() => openForm('edit', r)} onDelete={() => { setErr(''); setDeleting(r) }} /></td></tr>)}</tbody></table>
         {!shown.length && <div className="empty-state">{rows.length ? 'No subscriptions match this filter.' : 'No subscriptions yet.'}</div>}</div>
     </section>
+    <OnlinePlanPayments refreshKey={rows.length} />
 
     {dlg && <Modal title={dlg.edit ? 'Edit subscription' : dlg.renew ? 'Renew subscription' : 'Assign / renew subscription'} subtitle={dlg.edit ? `${dlg.edit.schoolId?.name || ''}` : 'A school can have only one active plan. Cancel the running plan before assigning a new one. Dates are optional — the plan’s billing cycle is used.'} onClose={() => setDlg(null)}>
       <form onSubmit={save}>

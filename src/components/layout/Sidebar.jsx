@@ -85,6 +85,7 @@ const schoolItems = [
     items: [
       ['Fee structures', '/school/fee-structures', Wallet],
       ['Fee invoices', '/school/fee-invoices', Wallet],
+      ['Online payments', '/school/online-payments', Wallet],
       ['Transport', '/school/transport', Bus],
       ['Live buses', '/school/live-buses', MapPin],
       ['Student locations', '/school/student-locations', MapPin],
@@ -111,7 +112,8 @@ const schoolItems = [
       ['Report card design', '/school/report-card-design', Palette],
       ['ID cards & hall tickets', '/school/id-cards', ClipboardCheck],
       ['UDISE+, privacy & WhatsApp', '/school/features', ShieldCheck],
-      ['Reports & analytics', '/school/reports', FileBarChart]
+      ['Reports & analytics', '/school/reports', FileBarChart],
+      ['Plan & billing', '/school/billing', Wallet]
     ]
   },
   {
@@ -150,6 +152,7 @@ const MODULE_OF = {
   timetable: 'TIMETABLE',
   'fee-structures': 'FEES',
   'fee-invoices': 'FEES',
+  'online-payments': 'FEES',
   transport: 'TRANSPORT',
   'live-buses': 'TRANSPORT',
   'student-locations': 'TRANSPORT',
@@ -224,7 +227,7 @@ export function getQuickSearchItems(portal, role, tenant) {
   const baseItems = schoolItems.flatMap(group => group.items.flatMap(([label, path]) => {
     const slug = path.split('/').pop()
     const module = MODULE_OF[slug]
-    if (!isAdmin && ['branches', 'accounts', 'roles', 'reports', 'report-card-design', 'promotions', 'features', 'id-cards'].includes(slug)) return []
+    if (!isAdmin && ['branches', 'accounts', 'roles', 'reports', 'report-card-design', 'promotions', 'features', 'id-cards', 'billing', 'online-payments'].includes(slug)) return []
     if (slug === 'student-leave-requests' && role !== 'TEACHER') return []
     if (slug === 'staff-leave-requests' && !isAdmin) return []
     if (slug === 'promotions' && !tenant?.permissions?.[module]?.includes('edit')) return []
@@ -264,6 +267,8 @@ export default function Sidebar({ portal, collapsed, onToggle }) {
 
   // These modules are visible only to School Admin
   const ADMIN_ONLY = [
+    'billing',
+    'online-payments',
     'branches',
     'accounts',
     'roles',

@@ -1,7 +1,8 @@
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 export default function ProtectedRoute({ allowedRole, children }) {
   const { user, loading } = useAuth()
+  const location = useLocation()
   if (loading) return null
   const allowedRoles = allowedRole ? (Array.isArray(allowedRole) ? allowedRole : [allowedRole]) : null
   const last = (() => { try { return localStorage.getItem('loginPortal') } catch { return null } })()
@@ -11,5 +12,7 @@ export default function ProtectedRoute({ allowedRole, children }) {
   if (!user) return <Navigate to={loginPath} replace />
   const homePath = user.role === 'SUPER_ADMIN' ? '/super-admin/dashboard' : user.role === 'PARENT' ? '/parent/chat' : '/school/dashboard'
   if (allowedRoles && !allowedRoles.includes(user.role)) return <Navigate to={homePath} replace />
+  // School plan has run out: the School Admin can only open Plan & billing until it is renewed.
+  if (user.subscriptionExpired && !['/school/billing', '/school/settings'].includes(location.pathname)) return <Navigate to="/school/billing" replace />
   return children ?? <Outlet />
 }

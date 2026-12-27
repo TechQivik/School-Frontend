@@ -41,6 +41,8 @@ import PageBuilder from './modules/website/admin/PageBuilder'
 import { WebsiteHome, TemplatesPage as WebsiteTemplates, DesignPage as WebsiteDesign, PagesPage as WebsitePages, MenusPage as WebsiteMenus, MediaPage as WebsiteMedia, EnquiriesPage as WebsiteEnquiries } from './modules/website/admin/WebsiteAdmin'
 import WebsitesPage from './modules/super-admin/websites/WebsitesPage'
 import ApplyPage from './modules/public/ApplyPage'
+import BillingPage from './modules/school/pages/BillingPage'
+import OnlinePaymentsPage from './modules/school/payments/OnlinePaymentsPage'
 import PrivacyPage from './modules/public/PrivacyPage'
 import { ConfirmProvider } from './components/common/ConfirmProvider'
 
@@ -89,6 +91,8 @@ export default function App() {
       <Route path="/school/staff-leave-requests" element={<ModulePage cfg={STAFF_LEAVE_REQUESTS} />} />
       <Route path="/school/timetable" element={<TimetablePage />} />
       <Route path="/school/chat" element={<ChatPage />} />
+      <Route path="/school/billing" element={<BillingPage />} />
+      <Route path="/school/online-payments" element={<OnlinePaymentsPage />} />
       <Route path="/school/live-buses" element={<LiveBusesPage />} />
       <Route path="/school/student-locations" element={<StudentLocationsPage />} />
       <Route path="/school/attendance" element={<AttendancePage key="student" type="STUDENT" />} />

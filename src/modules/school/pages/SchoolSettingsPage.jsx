@@ -8,6 +8,7 @@ import { useConfirm } from '../../../components/common/ConfirmProvider'
 import { api } from '../../../api/client'
 import { useAuth } from '../../../context/AuthContext'
 import { isSchoolAdminRole } from '../../../utils/roles'
+import OnlinePaymentSettings from '../payments/OnlinePaymentSettings'
 
 const refreshTenant = () => fetchTenant().then(data => data && window.dispatchEvent(new CustomEvent('school-tenant-updated', { detail: data }))).catch(() => {})
 
@@ -46,5 +47,6 @@ export default function SchoolSettingsPage() {
         <label className="field-label">Country<input className="plain-input" value={s.country || ''} onChange={e => set('country', e.target.value)} /></label>
         <label className="field-label" style={{ gridColumn: '1/-1' }}>Address<input className="plain-input" value={s.address || ''} onChange={e => set('address', e.target.value)} /></label>
         <div style={{ gridColumn: '1/-1' }}><OkBox msg={ok} /><ErrorBox msg={err} /><button className="primary-button" disabled={busy}>{busy ? 'Saving…' : 'Save school details'}</button></div></form>}
-      {!s && <ErrorBox msg={err} />}</section>}</>
+      {!s && <ErrorBox msg={err} />}</section>}
+    {isAdmin && !user.subscriptionExpired && <OnlinePaymentSettings />}</>
 }
