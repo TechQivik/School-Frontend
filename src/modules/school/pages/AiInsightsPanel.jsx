@@ -24,9 +24,9 @@ export default function AiInsightsPanel() {
         {d.stats.feesOverdue != null && <div><b>₹{Number(d.stats.feesOverdue || 0).toLocaleString('en-IN')}</b><span>fees overdue · {d.stats.feeDefaulters} families &gt; 30 days</span></div>}
       </div>
       {!!d.atRisk.length && <><h4>Students to follow up</h4>
-        <table className="data-table"><thead><tr><th>Student</th><th>Class</th><th>Why</th><th>Level</th></tr></thead>
+        <div className="table-scroll ai-ins-table"><table className="data-table"><thead><tr><th>Student</th><th>Class</th><th>Why</th><th>Level</th></tr></thead>
           <tbody>{list.map(x => <tr key={x.studentId}><td>{x.name}{x.admissionNo ? ` (${x.admissionNo})` : ''}</td><td>{x.className}</td><td>{x.reasons.join(' · ')}</td>
-            <td><span className="ai-lvl" style={{ background: LEVEL[x.level][0], color: LEVEL[x.level][1] }}>{LEVEL[x.level][2]}</span></td></tr>)}</tbody></table>
+            <td><span className="ai-lvl" style={{ background: LEVEL[x.level][0], color: LEVEL[x.level][1] }}>{LEVEL[x.level][2]}</span></td></tr>)}</tbody></table></div>
         {d.atRisk.length > 6 && <button className="link-button" onClick={() => setAll(a => !a)}>{all ? 'Show less' : `Show all ${d.atRisk.length}`}</button>}</>}
       {!!d.classTrend.length && <><h4>Classes with the lowest attendance</h4><div className="fs-bars">{d.classTrend.slice(0, 5).map(c => <div key={c.className}><span>{c.className}</span><i style={{ width: `${c.attendance || 0}%` }} /><b>{c.attendance ?? '—'}%</b></div>)}</div></>}
     </>}

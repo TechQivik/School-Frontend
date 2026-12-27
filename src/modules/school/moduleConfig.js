@@ -357,8 +357,8 @@ export const SCHOOL_MODULES = [
     lookups: ['classes', 'academic-years', 'students-all'],
     filters: [['type', 'All types', 'select', CERT_TYPES]],
     render: {
-      classId: (i, lk) => classLabel((lk.classes || []).find(c => c._id === (lk['students-all'] || []).find(s => s._id === i.studentId)?.classId)),
-      studentId: (i, lk) => { const s = (lk['students-all'] || []).find(x => x._id === i.studentId); return s ? `${capWords(s.name)} (${s.admissionNo})` : '…' },
+      classId: (i, lk) => i.className || classLabel((lk.classes || []).find(c => c._id === (lk['students-all'] || []).find(s => s._id === i.studentId)?.classId)) || '—',
+      studentId: (i, lk) => { if (i.studentName) return `${capWords(i.studentName)}${i.admissionNo ? ` (${i.admissionNo})` : ''}`; const s = (lk['students-all'] || []).find(x => x._id === i.studentId); return s ? `${capWords(s.name)} (${s.admissionNo})` : '…' },
       type: i => (CERT_TYPES.find(([v]) => v === i.type) || [, i.type])[1],
     },
     fields: [['classId', 'Class', 'hidden'], ['studentId', 'Student', 'custom', ClassStudentPicker, '*'], ['type', 'Certificate type', 'select', CERT_TYPES, '*'], ['remark', 'Purpose / remarks (printed on the certificate)', 'text'], ['issuedOn', 'Issue date', 'date'], ['serialNo', 'Serial no (leave blank to generate)', 'text']],

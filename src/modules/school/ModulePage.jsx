@@ -8,6 +8,7 @@ import { REF_SOURCES } from './moduleConfig'
 import { fmtTime, normText } from '../../utils/format'
 import { api } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
+import PushStatus from './PushStatus'
 import { isSchoolAdminRole } from '../../utils/roles'
 import LowStockPanel from './LowStockPanel'
 import BulkImportPanel from './BulkImportPanel'
@@ -38,6 +39,10 @@ const examDateConflict = (values, exams, currentId) => {
 export default function ModulePage({ cfg }) {
   const confirm = useConfirm()
   const { user } = useAuth()
+  useEffect(() => {   // sheet 27 Dec #62: opening Notifications clears the bell for this login
+    if (cfg.key !== 'notifications') return
+    api('/school/notifications/read-all', { method: 'PATCH' }).then(() => window.dispatchEvent(new Event('tq-notifications-read'))).catch(() => {})
+  }, [cfg.key])
   const isAdmin = isSchoolAdminRole(user)
   const accessRole = user?.permissionRole || user?.role
   const tenant = useTenant()
@@ -235,6 +240,7 @@ export default function ModulePage({ cfg }) {
       {headerButtons.map(h => <button key={h.label} type="button" className="secondary-button" onClick={() => openHeader(h)}>{h.label}</button>)}</div>}
     <OkBox msg={ok} /><ErrorBox msg={err} />
     {cfg.key === 'leaves' && isAdmin && can('edit') && <LeaveDuplicateSettings />}
+    {cfg.key === 'notifications' && isAdmin && <PushStatus />}
     {cfg.key === 'notifications' && isAdmin && tenant?.modules?.includes('INVENTORY') && tenant?.permissions?.INVENTORY?.includes('view') && <LowStockPanel />}
     {bulkOpen && <BulkImportPanel cfg={cfg} fields={bulkFields} lookups={lookups} branches={branches} onComplete={() => { setOk('CSV records imported.'); load() }} onClose={() => setBulkOpen(false)} />}
     <section className="panel listing-panel">

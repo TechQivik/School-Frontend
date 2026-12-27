@@ -15,7 +15,9 @@ export async function api(path, { method = 'GET', body } = {}) {
 export async function downloadFile(path, fallbackName = 'download') {
   const res = await fetch(BASE + path, { credentials: 'include' })
   if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.message || 'Download failed') }
-  const name = (res.headers.get('content-disposition') || '').match(/filename="?([^";]+)"?/)?.[1] || fallbackName
+  const cd = res.headers.get('content-disposition') || ''
+  const star = cd.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
+  const name = (star ? decodeURIComponent(star) : cd.match(/filename="?([^";]+)"?/)?.[1]) || fallbackName
   const url = URL.createObjectURL(await res.blob())
   const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 2000)

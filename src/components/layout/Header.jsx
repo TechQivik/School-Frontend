@@ -198,11 +198,19 @@ export default function Header({ portal }) {
     return () => clearInterval(timer)
   }, [canReadLowStock, canReadNotifications, loadLowStock, loadNotifications])
 
+  // sheet 27 Dec #62: opening the bell marks what this login can see as read (other logins keep their own count)
+  const markAllRead = useCallback(async () => {
+    try { await api('/school/notifications/read-all', { method: 'PATCH' }); setUnreadCount(0) } catch { /* older server: count stays */ }
+  }, [])
+  useEffect(() => {
+    const h = () => { setUnreadCount(0); setNotifications([]) }
+    window.addEventListener('tq-notifications-read', h); return () => window.removeEventListener('tq-notifications-read', h)
+  }, [])
   const toggleNotifications = () => {
     const next = !notificationsOpen
     setNotificationsOpen(next)
     setSearchOpen(false)
-    if (next && canReadNotifications) loadNotifications()
+    if (next && canReadNotifications) loadNotifications().then(markAllRead)
     if (next && canReadLowStock) loadLowStock()
   }
 
