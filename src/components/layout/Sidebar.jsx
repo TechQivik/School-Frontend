@@ -6,7 +6,7 @@ import { isSchoolAdminRole } from '../../utils/roles'
 import {
   LayoutDashboard, School, CreditCard, Layers, Settings, Users, CircleDollarSign,
   GraduationCap, CalendarCheck, BookOpen, Bus, MapPin, Wallet, Package, Clock3, ClipboardCheck, LogIn, Wrench,
-  MessageCircle, Bell, FileBarChart, ChevronDown, ChevronLeft,
+  MessageCircle, Bell, FileBarChart, ChevronDown, ChevronLeft, Truck, Fuel, IdCard,
   ShieldCheck, Lock, PenLine, Award, Sparkles, Palette, Globe, FileText, LayoutTemplate, Menu as MenuIcon, Image as ImageIcon, Inbox
 } from 'lucide-react'
 
@@ -100,6 +100,20 @@ const schoolItems = [
     ]
   },
   {
+    // Transport Logistics add-on (module LOGISTICS – the Super Admin enables it per school)
+    label: 'Transport Logistics',
+    items: [
+      ['Logistics dashboard', '/school/logistics', Truck],
+      ['Vehicles', '/school/vehicles', Bus],
+      ['Drivers & attendants', '/school/transport-staff', Users],
+      ['Fuel log', '/school/fuel-log', Fuel],
+      ['Vehicle maintenance', '/school/vehicle-maintenance', Wrench],
+      ['Transport expenses', '/school/transport-expenses', Wallet],
+      ['Special trips', '/school/special-trips', CalendarCheck],
+      ['Boarding cards', '/school/boarding-cards', IdCard]
+    ]
+  },
+  {
     label: 'Communication',
     items: [['Parent & school chat', '/school/chat', MessageCircle]]
   },
@@ -155,6 +169,14 @@ const MODULE_OF = {
   'online-payments': 'FEES',
   transport: 'TRANSPORT',
   'live-buses': 'TRANSPORT',
+  logistics: 'LOGISTICS',
+  vehicles: 'LOGISTICS',
+  'transport-staff': 'LOGISTICS',
+  'fuel-log': 'LOGISTICS',
+  'vehicle-maintenance': 'LOGISTICS',
+  'transport-expenses': 'LOGISTICS',
+  'special-trips': 'LOGISTICS',
+  'boarding-cards': 'LOGISTICS',
   'student-locations': 'TRANSPORT',
   payroll: 'PAYROLL',
   inventory: 'INVENTORY',
@@ -217,6 +239,14 @@ const getUniqueModuleScreens = (moduleKey, screens = []) => {
   })
 }
 
+// Transport Manager: Transport and Transport Logistics only. Teachers: only the Logistics page (student transport lists).
+function menuForRole(role, slug, module) {
+  const r = role?.role || role
+  if (r === 'TRANSPORT_MANAGER') return ['TRANSPORT', 'LOGISTICS'].includes(module)
+  if (r === 'TEACHER' && module === 'LOGISTICS') return slug === 'logistics'
+  return true
+}
+
 export function getQuickSearchItems(portal, role, tenant) {
   const isAdmin = isSchoolAdminRole(role)
   if (portal === 'super-admin') {
@@ -232,6 +262,7 @@ export function getQuickSearchItems(portal, role, tenant) {
     if (slug === 'staff-leave-requests' && !isAdmin) return []
     if (slug === 'promotions' && !tenant?.permissions?.[module]?.includes('edit')) return []
     if (role === 'STUDENT' && slug === 'leaves') return []
+    if (!menuForRole(role, slug, module)) return []
     if (module && !modules.has(module)) return []
     if (module && !canViewMenu(tenant, module, slug)) return []
     return [{ label, path, group: group.label, searchText: tenant?.moduleLabels?.[module] || '' }]
@@ -324,6 +355,9 @@ export default function Sidebar({ portal, collapsed, onToggle }) {
             return false
           }
           if (user?.role === 'STUDENT' && slug === 'leaves') {
+            return false
+          }
+          if (!menuForRole(user?.role, slug, module)) {
             return false
           }
 

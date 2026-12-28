@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { REF_SOURCES } from '../../modules/school/moduleConfig'
 import { normText, toTimeInput } from '../../utils/format'
-import { label } from './ui'
+import { label, useTenant } from './ui'
 import DatePicker from './DatePicker'
 
 // field = [key, label, type, opts, required, showIf?]
@@ -149,6 +149,9 @@ function Input({ f, value, onChange, lookups, excludedValues = [], classId, minD
 }
 
 export default function FormFields({ fields, values, setValues, lookups }) {
+  const tenant = useTenant()
+  // a dropdown from an add-on module the school does not have (e.g. Vehicle from Transport Logistics) is left out
+  const missingModule = src => REF_SOURCES[src]?.module && tenant && !(tenant.modules || []).includes(REF_SOURCES[src].module)
   const set = (k, v) => setValues(s => {
     const next = { ...s, [k]: v }
     if (k === 'appliedClass') {
@@ -165,6 +168,7 @@ export default function FormFields({ fields, values, setValues, lookups }) {
     const [key, text, type, opts, req, showIf] = f
     if (type === 'hidden') return null
     if (showIf && !showIf(values)) return null
+    if (type === 'ref' && missingModule(opts)) return null
     if (type === 'custom') { const Custom = opts; return <Custom key={key} values={values} setValues={setValues} lookups={lookups} /> }
     if (type === 'multiRef') return <div className="field-label" key={key}>
       <span>{text}<Req r={req} /></span>

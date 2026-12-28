@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { resetTenantCache } from '../components/common/ui'
 const AuthContext = createContext(null)
-const WEB_ROLES = ['SUPER_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'CORRESPONDENT', 'TEACHER', 'PARENT']
+const WEB_ROLES = ['SUPER_ADMIN', 'SCHOOL_ADMIN', 'PRINCIPAL', 'CORRESPONDENT', 'TEACHER', 'PARENT', 'TRANSPORT_MANAGER']
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -20,7 +20,8 @@ export function AuthProvider({ children }) {
     const role = r.data.user.role
     const reject = async msg => { await api('/auth/logout', { method: 'POST' }).catch(() => {}); throw new Error(msg) }
     if (!WEB_ROLES.includes(role)) await reject('Student logins are available in the mobile app only. Please use the school mobile app.')
-    if (portal === 'school' && role !== 'SCHOOL_ADMIN') await reject('This is the School Admin login. Please use the login page for your account role.')
+    // the Transport Manager (Transport Logistics add-on) signs in on the School login page too
+    if (portal === 'school' && role !== 'SCHOOL_ADMIN' && role !== 'TRANSPORT_MANAGER') await reject('This is the School Admin login. Please use the login page for your account role.')
     if (portal === 'teacher' && role !== 'TEACHER') await reject('This is the Teacher login. School administrators sign in at the School login page (/school/login).')
     if (portal === 'principal' && role !== 'PRINCIPAL') await reject('This is the Principal login. Please use the login page for your account role.')
     if (portal === 'correspondent' && role !== 'CORRESPONDENT') await reject('This is the Correspondent login. Please use the login page for your account role.')

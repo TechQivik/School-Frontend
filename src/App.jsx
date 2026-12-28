@@ -42,6 +42,7 @@ import { WebsiteHome, TemplatesPage as WebsiteTemplates, DesignPage as WebsiteDe
 import WebsitesPage from './modules/super-admin/websites/WebsitesPage'
 import ApplyPage from './modules/public/ApplyPage'
 import BillingPage from './modules/school/pages/BillingPage'
+import LogisticsPage from './modules/school/logistics/LogisticsPage'
 import OnlinePaymentsPage from './modules/school/payments/OnlinePaymentsPage'
 import PrivacyPage from './modules/public/PrivacyPage'
 import { ConfirmProvider } from './components/common/ConfirmProvider'
@@ -73,7 +74,7 @@ export default function App() {
       <Route path="/super-admin/settings" element={<SettingsPage />} />
       <Route path="/super-admin/*" element={<Navigate to="/super-admin/dashboard" replace />} />
     </Route>
-    <Route element={<ProtectedRoute allowedRole={['SCHOOL_ADMIN', 'PRINCIPAL', 'CORRESPONDENT', 'TEACHER']}><MainLayout portal="school" /></ProtectedRoute>}>
+    <Route element={<ProtectedRoute allowedRole={['SCHOOL_ADMIN', 'PRINCIPAL', 'CORRESPONDENT', 'TEACHER', 'TRANSPORT_MANAGER']}><MainLayout portal="school" /></ProtectedRoute>}>
       <Route path="/school/dashboard" element={<SchoolDashboardPage />} />
       <Route path="/school/features" element={<FeatureSettingsPage />} />
       <Route path="/school/id-cards" element={<IdCardsPage />} />
@@ -94,6 +95,7 @@ export default function App() {
       <Route path="/school/billing" element={<BillingPage />} />
       <Route path="/school/online-payments" element={<OnlinePaymentsPage />} />
       <Route path="/school/live-buses" element={<LiveBusesPage />} />
+      <Route path="/school/logistics" element={<LogisticsPage />} />
       <Route path="/school/student-locations" element={<StudentLocationsPage />} />
       <Route path="/school/attendance" element={<AttendancePage key="student" type="STUDENT" />} />
       <Route path="/school/promotions" element={<StudentPromotionPage />} />

@@ -249,7 +249,7 @@ export default function Header({ portal }) {
 
   return <header className="topbar">
     <div className="mobile-menu" aria-hidden="true"><Menu size={20} /></div>
-    <div className="breadcrumb">Workspace <span>/</span> <strong>{portal === 'super-admin' ? 'Super Admin' : portal === 'parent' ? 'Parent Portal' : user?.role === 'TEACHER' ? 'Staff' : user?.role === 'PRINCIPAL' ? 'Principal' : user?.role === 'CORRESPONDENT' ? 'Correspondent' : 'School Admin'}</strong></div>
+    <div className="breadcrumb">Workspace <span>/</span> <strong>{portal === 'super-admin' ? 'Super Admin' : portal === 'parent' ? 'Parent Portal' : user?.role === 'TEACHER' ? 'Staff' : user?.role === 'TRANSPORT_MANAGER' ? 'Transport Manager' : user?.role === 'PRINCIPAL' ? 'Principal' : user?.role === 'CORRESPONDENT' ? 'Correspondent' : 'School Admin'}</strong></div>
     <div className="topbar-actions">
       {portal === 'school' && tenant?.website?.enabled && isSchoolAdminRole(user) && <div className="ws-switch" role="tablist" aria-label="Workspace" data-testid="ws-switch">
         <button type="button" role="tab" aria-selected={!location.pathname.startsWith('/school/website')} className={!location.pathname.startsWith('/school/website') ? 'on' : ''} onClick={() => navigate('/school/dashboard')}><LayoutGrid size={14} /> ERP</button>

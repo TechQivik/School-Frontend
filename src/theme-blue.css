@@ -418,3 +418,44 @@ h1,h2,h3,.brand-name,.stat-value,.page-heading h1{font-family:'Manrope','Plus Ja
 .push-status p{margin:0;color:#475569;font-size:13px}
 .push-status-roles{display:flex;flex-wrap:wrap;gap:8px}
 .push-status-roles span{background:#f1f5f9;border-radius:999px;padding:4px 10px;font-size:12px;color:#334155}
+
+/* ---- Transport Logistics (LogisticsPage, DocumentsField) */
+.lg-tabs{display:flex;flex-wrap:wrap;gap:4px;background:#eef3fb;border-radius:12px;padding:4px;margin:0 0 14px}
+.lg-tabs button{border:0;background:transparent;border-radius:9px;padding:8px 13px;font-weight:700;font-size:13px;color:#475569;cursor:pointer}
+.lg-tabs button.on{background:#fff;color:var(--b800,#0f3a9a);box-shadow:0 1px 4px rgba(15,30,61,.12)}
+.lg-kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;margin-bottom:16px}
+.lg-kpi .stat-value{font-size:24px}
+.lg-kpi .stat-bottom span{font-size:12px;color:var(--muted)}
+.lg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px;margin-bottom:16px;align-items:start}
+.lg-grid>.panel{margin:0;min-width:0}
+.lg-row{display:grid;gap:2px;padding:9px 12px;border-left:3px solid var(--b200,#bcd0f2);background:#f8fafd;border-radius:8px}
+.lg-row strong{font-size:13px;color:var(--b950,#0b1b3a)}
+.lg-row span,.lg-row small{font-size:12px;color:#475569}
+.lg-row.sev-CRITICAL{border-left-color:#c53030;background:#fff5f5}
+.lg-row.sev-HIGH{border-left-color:#dd6b20;background:#fffaf0}
+.lg-row.sev-MEDIUM{border-left-color:#d69e2e}
+.lg-badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#eef2f7;color:#334155}
+.lg-badge.ok{background:#e6f6ec;color:#1e7a43}
+.lg-badge.sev-CRITICAL{background:#fde8e8;color:#b42318}
+.lg-badge.sev-HIGH{background:#fff1e0;color:#b54708}
+.lg-badge.sev-MEDIUM,.lg-badge.sev-LOW{background:#fef7e0;color:#946200}
+.lg-inline{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lg-inline .plain-input{width:auto;min-width:140px}
+.lg-actions{display:flex;flex-wrap:wrap;gap:6px}
+.lg-sm{height:32px!important;padding:0 11px!important;font-size:12px!important}
+.lg-check{display:inline-flex;gap:7px;align-items:center;font-size:13px;color:#334155}
+.lg-chips{display:flex;flex-wrap:wrap;gap:8px}
+.lg-chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--b100,#dbe6f7);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:#1e3a8a;text-decoration:none;cursor:pointer}
+.lg-chip.warn{background:#fffaf0;border-color:#f6d7a7;color:#9c4a00}
+.lg-chip.danger{background:#fff5f5;border-color:#f5b5b5;color:#b42318}
+.lg-form{display:grid;gap:12px}
+.lg-key{margin:8px 0;padding:10px;border-radius:10px;background:#fffbea;border:1px solid #f6e05e;font-size:13px;word-break:break-all}
+.lg-answer{margin-top:12px;padding:12px 14px;border-radius:12px;background:#f5f8ff;border:1px solid var(--b100,#dbe6f7);font-size:14px;line-height:1.55}
+.lg-answer p{margin:0 0 4px}
+.lg-recs{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}
+.lg-cost{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.lg-cost div{background:#f8fafd;border-radius:10px;padding:10px 12px;display:grid;gap:2px}
+.lg-cost span{font-size:12px;color:var(--muted)}
+.lg-cost b{font-size:16px;color:var(--b950,#0b1b3a)}
+.lg-doc-row{display:grid;grid-template-columns:minmax(130px,1.2fr) minmax(110px,1fr) 150px 36px;gap:6px;align-items:center}
+@media (max-width:760px){.lg-grid{grid-template-columns:1fr}.lg-doc-row{grid-template-columns:1fr 1fr}.lg-inline .plain-input{min-width:0;flex:1 1 140px}}

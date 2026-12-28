@@ -21,6 +21,7 @@ import MaintenanceHistoryPanel from './MaintenanceHistoryPanel'
 import StaffCertificatesPanel from './StaffCertificatesPanel'
 import StopPinsPanel from './StopPinsPanel'
 import TransportStopSelect, { TransportDropStopSelect } from './TransportStopSelect'
+import { StaffDocuments, VehicleDocuments } from './logistics/DocumentsField'
 import MediaFilesField, { MediaFilesViewer, PortfolioDetailsViewer } from './MediaFilesField'
 import CertificateDesignField from './CertificateDesignField'
 import { Eye, FileText, History } from 'lucide-react'
@@ -48,9 +49,24 @@ export const REF_SOURCES = {
   groups: { path: '/school/groups?active=true', label: g => g.name, value: g => g.name, empty: 'No active groups yet. Add or activate one in "Group master" first.' },   // stored by name
   'transport-routes': { path: '/school/transport-routes?limit=100', label: r => capWords(r.name), empty: 'No transport routes yet. Add one in "Transport" first.' },
   // live bus tracking: driver logins (User accounts → role Bus driver)
+  // Transport Logistics add-on (module LOGISTICS): ref fields of these sources are hidden when the school does not have it
+  vehicles: { module: 'LOGISTICS', path: '/school/logistics/vehicles?limit=100', label: v => `${v.regNo} · ${v.type === 'MINI_BUS' ? 'Mini bus' : capWords(String(v.type || '').toLowerCase())} · ${v.capacity} seats${v.status !== 'AVAILABLE' ? ' (' + String(v.status).toLowerCase().replace('_', ' ') + ')' : ''}`, empty: 'No vehicles yet. Add them in "Vehicles" first.' },
+  'crew-drivers': { module: 'LOGISTICS', path: '/school/logistics/staff?limit=100&kind=DRIVER', label: s => `${capWords(s.name)} · ${s.phone}`, empty: 'No drivers yet. Add them in "Drivers & attendants".' },
+  'crew-attendants': { module: 'LOGISTICS', path: '/school/logistics/staff?limit=100&kind=ATTENDANT', label: s => `${capWords(s.name)} · ${s.phone}`, empty: 'No attendants yet. Add them in "Drivers & attendants".' },
+  'crew-all': { module: 'LOGISTICS', path: '/school/logistics/staff?limit=100', label: s => `${capWords(s.name)} (${s.kind === 'DRIVER' ? 'driver' : 'attendant'})`, empty: 'No drivers or attendants yet.' },
+  attendants: { module: 'LOGISTICS', path: '/school/users?role=ATTENDANT&limit=100', label: u => `${capWords(u.name)}${u.email ? ' · ' + u.email : ''}`, empty: 'No attendant logins yet. Add one in "User accounts" with role "Bus attendant".' },
+  'attendant-logins': { module: 'LOGISTICS', path: '/school/users?role=ATTENDANT&limit=100', label: u => `${capWords(u.name)}${u.email ? ' · ' + u.email : ''}`, empty: 'No attendant logins yet (User accounts → Bus attendant).' },
   drivers: { path: '/school/users?role=DRIVER&limit=100', label: u => `${capWords(u.name)}${u.email ? ' · ' + u.email : ''}`, empty: 'No driver logins yet. Add one in "User accounts" with role "Bus driver".' },
 }
 
+// Transport Logistics option lists
+const LG_VEHICLE_TYPES = [['BUS', 'Bus'], ['MINI_BUS', 'Mini bus'], ['VAN', 'Van'], ['CAR', 'Car'], ['AUTO', 'Auto'], ['OTHER', 'Other']]
+const LG_VEHICLE_STATUS = [['AVAILABLE', 'Available'], ['ON_TRIP', 'On a trip'], ['MAINTENANCE', 'In maintenance'], ['BREAKDOWN', 'Breakdown'], ['INACTIVE', 'Inactive']]
+const LG_SERVICE_TYPES = [['SERVICE', 'Periodic service'], ['REPAIR', 'Repair'], ['TYRES', 'Tyres'], ['BATTERY', 'Battery'], ['INSURANCE_RENEWAL', 'Insurance renewal'], ['PERMIT_RENEWAL', 'Permit renewal'], ['FITNESS_RENEWAL', 'Fitness renewal'], ['INSPECTION', 'Inspection'], ['OTHER', 'Other']]
+const LG_SERVICE_STATUS = [['SCHEDULED', 'Scheduled'], ['IN_PROGRESS', 'In progress'], ['DONE', 'Done'], ['CANCELLED', 'Cancelled']]
+const LG_EXPENSES = [['REPAIR', 'Repairs'], ['SALARY', 'Driver / attendant salary'], ['TOLL', 'Toll'], ['PERMIT', 'Permit'], ['INSURANCE', 'Insurance'], ['TAX', 'Road tax'], ['PARKING', 'Parking'], ['CLEANING', 'Cleaning'], ['OTHER', 'Other']]
+const LG_TRIP_STATUS = [['SCHEDULED', 'Scheduled'], ['STARTED', 'Started'], ['COMPLETED', 'Completed'], ['CANCELLED', 'Cancelled']]
+const lgDate = d => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'
 const CERT_TYPES = [['BONAFIDE', 'Bonafide certificate'], ['TC', 'Transfer certificate (TC)'], ['CONDUCT', 'Conduct certificate'], ['ACHIEVEMENT', 'Achievement certificate']]
 const EXTRA_CATEGORIES = [['SPORTS', 'Sports'], ['ARTS', 'Arts & crafts'], ['MUSIC', 'Music'], ['DANCE', 'Dance'], ['CLUBS', 'Clubs'], ['NCC_NSS', 'NCC / NSS'], ['COMPETITION', 'Competition'], ['OTHER', 'Other']]
 const EXTRA_LEVELS = [['SCHOOL', 'School'], ['ZONE', 'Zone'], ['DISTRICT', 'District'], ['STATE', 'State'], ['NATIONAL', 'National'], ['INTERNATIONAL', 'International']]
@@ -319,6 +335,8 @@ export const SCHOOL_MODULES = [
       ['startPoint', 'Starting point', 'text'], ['endPoint', 'Ending point', 'text'],
       ['distanceKm', 'Route distance (km)', 'number'], ['durationMin', 'Estimated travel time (minutes)', 'number'],
       ['driverUserId', 'Driver login (the driver shares live location from the app)', 'ref', 'drivers'],
+      ['vehicleId', 'Vehicle (Transport Logistics – sets the vehicle no)', 'ref', 'vehicles'], ['attendantUserId', 'Bus attendant login (scans students as they board)', 'ref', 'attendants'],
+      ['shift', 'Shift', 'select', [['BOTH', 'Morning and afternoon'], ['MORNING', 'Morning only'], ['EVENING', 'Afternoon only']]],
       ['morningStart', 'Morning trip start time (driver is reminded if not started 5 min after)', 'time'],
       ['eveningStart', 'Evening trip start time', 'time'],
       ['runDays', 'Bus runs on', 'select', [['MON_SAT', 'Monday to Saturday'], ['MON_FRI', 'Monday to Friday'], ['EVERY_DAY', 'Every day']], null, values => !!(values.morningStart || values.eveningStart)],
@@ -345,6 +363,79 @@ export const SCHOOL_MODULES = [
     headerActions: [{ label: 'Run payroll', roles: ['SCHOOL_ADMIN'], fields: [['date', 'Any date in the month', 'date', null, '*']], submit: v => api('/school/payroll/run', { method: 'POST', body: { month: v.date.slice(0, 7) } }), done: r => r.message },
       { label: 'Salary register (Excel)', perm: 'view', roles: ['SCHOOL_ADMIN'], fields: [['date', 'Any date in the month', 'date', null, '*']], submit: v => downloadFile(`/school/payroll/register.xlsx?month=${v.date.slice(0, 7)}`, `salary-register-${v.date.slice(0, 7)}.xlsx`), done: 'Salary register downloaded.' },
       { label: 'Mark month paid', roles: ['SCHOOL_ADMIN'], fields: [['date', 'Any date in the month', 'date', null, '*']], submit: v => api('/school/payroll/mark-paid', { method: 'POST', body: { month: v.date.slice(0, 7) } }), done: r => r.message }] },
+  // ---- Transport Logistics add-on (module LOGISTICS, enabled per school by the Super Admin) – lists use the generic screen; dashboard etc. in LogisticsPage
+  { key: 'vehicles', module: 'LOGISTICS', title: 'Vehicles', singular: 'Vehicle', path: 'logistics/vehicles', cols: ['regNo', 'type', 'capacity', 'status', 'routes', 'odometerKm', 'nextExpiry'],
+    heads: { regNo: 'Reg. no', odometerKm: 'Odometer (km)', nextExpiry: 'Next document expiry', routes: 'Route(s)' },
+    filters: [['status', 'All statuses', 'select', LG_VEHICLE_STATUS], ['type', 'All types', 'select', LG_VEHICLE_TYPES]],
+    render: {
+      type: v => (LG_VEHICLE_TYPES.find(t => t[0] === v.type) || [])[1] || v.type,
+      status: v => (LG_VEHICLE_STATUS.find(t => t[0] === v.status) || [])[1] || v.status,
+      nextExpiry: v => v.nextExpiry ? `${(v.nextExpiry.type || '').replace('_', ' ').toLowerCase()} · ${lgDate(v.nextExpiry.expiresOn)}${new Date(v.nextExpiry.expiresOn) < new Date() ? ' ⛔ expired' : v.expiringDocs ? ' ⚠️' : ''}` : '—',
+    },
+    fields: [['regNo', 'Registration number (e.g. TN 38 AB 1234)', 'text', null, '*'], ['type', 'Vehicle type', 'select', LG_VEHICLE_TYPES, '*'], ['capacity', 'Seating capacity', 'number', null, '*'],
+      ['make', 'Make', 'text'], ['model', 'Model', 'text'], ['year', 'Model year', 'number'], ['color', 'Colour (shown to parents)', 'text'],
+      ['fuelType', 'Fuel', 'select', [['DIESEL', 'Diesel'], ['PETROL', 'Petrol'], ['CNG', 'CNG'], ['ELECTRIC', 'Electric'], ['OTHER', 'Other']]],
+      ['ownership', 'Ownership', 'select', [['OWNED', 'School owned'], ['HIRED', 'Hired / contract']]], ['vendorName', 'Contractor name', 'text', null, null, v => v.ownership === 'HIRED'],
+      ['status', 'Status', 'select', LG_VEHICLE_STATUS], ['odometerKm', 'Odometer (km)', 'number'], ['expectedKmpl', 'Expected mileage (km per litre) – for fuel alerts', 'number'],
+      ['gpsDeviceId', 'GPS tracker id (only if the bus has a GPS device)', 'text'], ['rfidReaderId', 'RFID / NFC reader id (only if fitted)', 'text'],
+      ['documents', 'Documents', 'custom', VehicleDocuments], ['notes', 'Notes', 'text']],
+    defaults: { type: 'BUS', status: 'AVAILABLE', fuelType: 'DIESEL', ownership: 'OWNED', documents: [] },
+    toForm: v => ({ ...v, type: v.type || 'BUS', status: v.status || 'AVAILABLE', fuelType: v.fuelType || 'DIESEL', ownership: v.ownership || 'OWNED', documents: v.documents || [] }) },
+  { key: 'transport-staff', module: 'LOGISTICS', title: 'Drivers & attendants', singular: 'Driver / attendant', path: 'logistics/staff', cols: ['name', 'kind', 'phone', 'licenceNo', 'licenceExpiry', 'verification', 'routeName', 'status'],
+    heads: { kind: 'Role', licenceNo: 'Licence no', licenceExpiry: 'Licence expiry', verification: 'Police verification', routeName: 'Route' },
+    filters: [['kind', 'Drivers & attendants', 'select', [['DRIVER', 'Drivers'], ['ATTENDANT', 'Attendants']]], ['status', 'All', 'select', [['ACTIVE', 'Active'], ['INACTIVE', 'Inactive']]]],
+    render: { kind: s => s.kind === 'DRIVER' ? 'Driver' : 'Attendant', licenceExpiry: s => s.licenceExpiry ? `${lgDate(s.licenceExpiry)}${s.licenceExpired ? ' ⛔ expired' : ''}` : '—', verification: s => ({ VERIFIED: '✅ Verified', REJECTED: '❌ Rejected' })[s.verification] || 'Pending' },
+    fields: [['kind', 'Role', 'select', [['DRIVER', 'Driver'], ['ATTENDANT', 'Attendant']], '*'], ['name', 'Name', 'text', null, '*'], ['phone', 'Phone', 'text', null, '*'], ['altPhone', 'Alternate phone', 'text'], ['address', 'Address', 'text'],
+      ['licenceNo', 'Driving licence number', 'text', null, '*', v => v.kind === 'DRIVER'], ['licenceType', 'Licence class (e.g. HTV / LMV)', 'text', null, null, v => v.kind === 'DRIVER'], ['licenceExpiry', 'Licence expiry', 'date', null, '*', v => v.kind === 'DRIVER'],
+      ['badgeNo', 'Badge number', 'text'], ['experienceYears', 'Experience (years)', 'number'],
+      ['verification', 'Police verification', 'select', [['PENDING', 'Pending'], ['VERIFIED', 'Verified'], ['REJECTED', 'Rejected']]], ['verifiedOn', 'Verified on', 'date', null, null, v => v.verification === 'VERIFIED'],
+      ['userId', 'App login (driver)', 'ref', 'drivers', null, v => v.kind === 'DRIVER'], ['userId', 'App login (attendant)', 'ref', 'attendant-logins', null, v => v.kind === 'ATTENDANT'],
+      ['routeId', 'Duty: route', 'ref', 'transport-routes'], ['vehicleId', 'Duty: vehicle', 'ref', 'vehicles'], ['shift', 'Shift', 'select', [['BOTH', 'Morning and afternoon'], ['MORNING', 'Morning'], ['EVENING', 'Afternoon']]],
+      ['emergencyName', 'Emergency contact name', 'text'], ['emergencyPhone', 'Emergency contact phone', 'text'], ['bloodGroup', 'Blood group', 'text'],
+      ['monthlySalary', 'Monthly salary (₹)', 'number'], ['joinedOn', 'Joined on', 'date'], ['status', 'Status', 'select', [['ACTIVE', 'Active'], ['INACTIVE', 'Inactive']]],
+      ['documents', 'Documents', 'custom', StaffDocuments]],
+    defaults: { kind: 'DRIVER', verification: 'PENDING', shift: 'BOTH', status: 'ACTIVE', documents: [] },
+    toForm: s => ({ ...s, kind: s.kind || 'DRIVER', verification: s.verification || 'PENDING', shift: s.shift || 'BOTH', status: s.status || 'ACTIVE', documents: s.documents || [] }) },
+  { key: 'fuel-log', module: 'LOGISTICS', title: 'Fuel log', singular: 'Fuel entry', path: 'logistics/fuel', cols: ['date', 'vehicle', 'litres', 'amount', 'odometerKm', 'kmpl', 'station'],
+    heads: { odometerKm: 'Odometer (km)', kmpl: 'Mileage (km/l)', amount: 'Amount (₹)' },
+    filters: [['vehicleId', 'All vehicles', 'ref', 'vehicles']],
+    render: { date: r => lgDate(r.date), kmpl: r => r.kmpl ? `${r.kmpl}${r.abnormal ? ' ⚠️ low' : ''}` : (r.fullTank === false ? 'part fill' : '—'), amount: r => `₹${Number(r.amount || 0).toLocaleString('en-IN')}` },
+    fields: [['vehicleId', 'Vehicle', 'ref', 'vehicles', '*'], ['date', 'Date', 'date', null, '*'], ['litres', 'Litres', 'number', null, '*'], ['pricePerLitre', 'Price per litre (₹)', 'number'], ['amount', 'Amount (₹) – blank = litres × price', 'number'],
+      ['odometerKm', 'Odometer reading (km)', 'number', null, '*'], ['fullTank', 'Tank filled full (needed for the mileage)', 'checkbox'], ['station', 'Fuel station', 'text'], ['billNo', 'Bill no', 'text'], ['note', 'Note', 'text']],
+    defaults: { fullTank: true, date: new Date().toISOString().slice(0, 10) },
+    toForm: r => ({ ...r, fullTank: r.fullTank !== false }) },
+  { key: 'vehicle-maintenance', module: 'LOGISTICS', title: 'Vehicle maintenance', singular: 'Service / repair', path: 'logistics/services', cols: ['date', 'vehicle', 'type', 'status', 'cost', 'vendor', 'nextDueDate'],
+    heads: { nextDueDate: 'Next due', cost: 'Cost (₹)' },
+    filters: [['status', 'All statuses', 'select', LG_SERVICE_STATUS], ['vehicleId', 'All vehicles', 'ref', 'vehicles']],
+    render: { date: r => lgDate(r.date), nextDueDate: r => [r.nextDueDate && lgDate(r.nextDueDate), r.nextDueKm && `${r.nextDueKm} km`].filter(Boolean).join(' / ') || '—', type: r => (LG_SERVICE_TYPES.find(t => t[0] === r.type) || [])[1] || r.type, status: r => (LG_SERVICE_STATUS.find(t => t[0] === r.status) || [])[1] || r.status, cost: r => `₹${Number(r.cost || 0).toLocaleString('en-IN')}` },
+    fields: [['vehicleId', 'Vehicle', 'ref', 'vehicles', '*'], ['type', 'Type', 'select', LG_SERVICE_TYPES, '*'], ['status', 'Status', 'select', LG_SERVICE_STATUS, '*'], ['date', 'Date', 'date', null, '*'],
+      ['odometerKm', 'Odometer (km)', 'number'], ['cost', 'Cost (₹)', 'number'], ['vendor', 'Garage / vendor', 'text'], ['invoiceNo', 'Invoice no', 'text'], ['description', 'Work done / problem', 'text'],
+      ['nextDueDate', 'Next due date (renewals: the new expiry date)', 'date'], ['nextDueKm', 'Next due at (km)', 'number']],
+    defaults: { type: 'SERVICE', status: 'SCHEDULED' },
+    toForm: r => ({ ...r, type: r.type || 'SERVICE', status: r.status || 'SCHEDULED' }) },
+  { key: 'transport-expenses', module: 'LOGISTICS', title: 'Transport expenses', singular: 'Expense', path: 'logistics/expenses', cols: ['date', 'category', 'amount', 'vehicleId', 'staffId', 'paidTo', 'note'],
+    heads: { vehicleId: 'Vehicle', staffId: 'Driver / attendant', amount: 'Amount (₹)' },
+    filters: [['category', 'All categories', 'select', LG_EXPENSES]],
+    render: { date: r => lgDate(r.date), category: r => (LG_EXPENSES.find(t => t[0] === r.category) || [])[1] || r.category, amount: r => `₹${Number(r.amount || 0).toLocaleString('en-IN')}` },
+    fields: [['category', 'Category (fuel goes in the Fuel log)', 'select', LG_EXPENSES, '*'], ['amount', 'Amount (₹)', 'number', null, '*'], ['date', 'Date', 'date', null, '*'], ['vehicleId', 'Vehicle', 'ref', 'vehicles'],
+      ['routeId', 'Route', 'ref', 'transport-routes'], ['staffId', 'Driver / attendant (salary)', 'ref', 'crew-all', null, v => v.category === 'SALARY'], ['paidTo', 'Paid to', 'text'], ['reference', 'Bill / reference no', 'text'], ['note', 'Note', 'text']],
+    headerActions: [{ label: "Add this month's salaries", perm: 'create', fields: [['month', 'Month', 'month', null, '*']], defaultValues: () => ({ month: new Date().toISOString().slice(0, 7) }),
+      submit: v => api('/school/logistics/expenses/salaries', { method: 'POST', body: { month: v.month } }), done: r => r.message }] },
+  { key: 'special-trips', module: 'LOGISTICS', title: 'Special trips', singular: 'Special trip', path: 'logistics/special-trips', cols: ['date', 'title', 'type', 'vehicle', 'driver', 'startTime', 'returnTime', 'students', 'status'],
+    heads: { startTime: 'Leaves', returnTime: 'Returns' },
+    filters: [['status', 'All', 'select', LG_TRIP_STATUS]],
+    render: { date: r => lgDate(r.date), status: r => (LG_TRIP_STATUS.find(t => t[0] === r.status) || [])[1] || r.status, type: r => capWords(String(r.type || '').toLowerCase().replace('_', ' ')) },
+    fields: [['title', 'Trip', 'text', null, '*'], ['type', 'Type', 'select', [['EXCURSION', 'Excursion / field trip'], ['EVENT', 'Event'], ['SPORTS', 'Sports'], ['EXAM', 'Exam centre'], ['EXTRA_CLASS', 'Extra class'], ['OTHER', 'Other']]],
+      ['date', 'Date', 'date', null, '*'], ['startTime', 'Leaves at', 'time'], ['returnTime', 'Returns at', 'time'], ['destination', 'Destination', 'text'],
+      ['vehicleId', 'Vehicle', 'ref', 'vehicles', '*'], ['driverStaffId', 'Driver', 'ref', 'crew-drivers'], ['attendantStaffId', 'Attendant', 'ref', 'crew-attendants'], ['expectedStudents', 'Number of students', 'number'],
+      ['status', 'Status (Started / Completed update the vehicle)', 'select', LG_TRIP_STATUS], ['startOdometer', 'Start odometer (km)', 'number', null, null, v => ['STARTED', 'COMPLETED'].includes(v.status)], ['endOdometer', 'End odometer (km)', 'number', null, null, v => v.status === 'COMPLETED'], ['notes', 'Notes', 'text']],
+    defaults: { status: 'SCHEDULED', type: 'EVENT' },
+    toForm: r => ({ ...r, status: r.status || 'SCHEDULED', type: r.type || 'EVENT' }) },
+  { key: 'boarding-cards', module: 'LOGISTICS', title: 'Boarding cards (RFID / NFC)', singular: 'Card', path: 'logistics/cards', cols: ['studentName', 'admissionNo', 'uid', 'tech', 'status'],
+    heads: { studentName: 'Student', admissionNo: 'Adm. no', uid: 'Card number (UID)', tech: 'Card type' },
+    fields: [['studentId', 'Student', 'ref', 'students', '*'], ['uid', 'Card number (UID printed on / read from the card)', 'text', null, '*'], ['tech', 'Card type', 'select', [['RFID', 'RFID'], ['NFC', 'NFC']]], ['status', 'Status', 'select', [['ACTIVE', 'Active'], ['LOST', 'Lost'], ['BLOCKED', 'Blocked']]]],
+    defaults: { tech: 'RFID', status: 'ACTIVE' },
+    toForm: r => ({ ...r, tech: r.tech || 'RFID', status: r.status || 'ACTIVE' }) },
   { key: 'inventory', module: 'INVENTORY', title: 'Inventory', path: 'inventory', cols: ['name', 'category', 'quantity', 'minStock'], fields: [['name', 'Item', 'text', null, '*'], ['category', 'Category', 'text'], ['quantity', 'Quantity', 'number'], ['minStock', 'Min stock', 'number'], ['unit', 'Unit', 'text']] },
   { key: 'events', module: 'EVENTS', title: 'Events & gallery', path: 'events', cols: ['name', 'classIds', 'date', 'endDate', 'participatingSchool', 'gallery', 'description'], heads: { classIds: 'Classes / sections', endDate: 'To date', participatingSchool: 'Participating school', gallery: 'Photos' }, lookups: ['classes'],
     render: { name: i => i.type === 'HOLIDAY' ? `${i.name} · Holiday` : i.name, classIds: (i, lk) => (i.classIds || []).map(id => classLabel((lk.classes || []).find(cls => String(cls._id) === String(id)))).filter(Boolean).join(', ') || 'All classes', gallery: i => `${(i.gallery || []).length} photo(s)`, description: i => i.description ? (i.description.length > 80 ? i.description.slice(0, 80) + '…' : i.description) : '—' },
